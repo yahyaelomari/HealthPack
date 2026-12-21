@@ -1,0 +1,158 @@
+{
+  "at.yawk.lz4:lz4-java GHSA-343h-94h5-c4wr": {
+    "version": "1.10.1",
+    "cvss": 3.7
+  },
+  "at.yawk.lz4:lz4-java GHSA-4v53-57pg-c464": {
+    "version": "1.10.1",
+    "cvss": 5.3
+  },
+  "at.yawk.lz4:lz4-java GHSA-6cx8-rjf8-pr8g": {
+    "version": "1.10.1",
+    "cvss": 5.3
+  },
+  "at.yawk.lz4:lz4-java GHSA-gm45-99xc-r7wv": {
+    "version": "1.10.1",
+    "cvss": 5.3
+  },
+  "at.yawk.lz4:lz4-java GHSA-mcr4-qmvw-px4g": {
+    "version": "1.10.1",
+    "cvss": 7.3
+  },
+  "at.yawk.lz4:lz4-java GHSA-xx22-p4ch-683r": {
+    "version": "1.10.1",
+    "cvss": 6.5
+  },
+  "com.fasterxml.jackson.core:jackson-core GHSA-7hhh-6rmp-j9qf": {
+    "version": "2.21.5",
+    "cvss": 7.5
+  },
+  "com.fasterxml.jackson.core:jackson-core GHSA-p6pp-m3f8-5c89": {
+    "version": "2.21.5",
+    "cvss": 7.5
+  },
+  "com.fasterxml.jackson.core:jackson-databind GHSA-cxp5-3px4-pw24": {
+    "version": "2.21.5",
+    "cvss": 7.5
+  },
+  "com.fasterxml.jackson.core:jackson-databind GHSA-gx83-3vf8-gh7j": {
+    "version": "2.21.5",
+    "cvss": 5.6
+  },
+  "com.fasterxml.jackson.core:jackson-databind GHSA-q4xh-88c3-wmh7": {
+    "version": "2.21.5",
+    "cvss": 7.5
+  },
+  "com.fasterxml.jackson.core:jackson-databind GHSA-wjgm-6hv5-3cvf": {
+    "version": "2.21.5",
+    "cvss": 5.3
+  },
+  "com.fasterxml.jackson.core:jackson-databind GHSA-wv8q-qhhj-9h54": {
+    "version": "2.21.5",
+    "cvss": 7.5
+  },
+  "com.google.guava:guava GHSA-xxph-c9ww-hj94": {
+    "version": "33.6.0-android",
+    "cvss": 8.2
+  },
+  "com.rabbitmq:amqp-client GHSA-5m9f-rphj-c435": {
+    "version": "5.30.0",
+    "cvss": 5.1
+  },
+  "com.rabbitmq:amqp-client GHSA-5xwg-cfvj-gff5": {
+    "version": "5.30.0",
+    "cvss": 0.0
+  },
+  "com.rabbitmq:amqp-client GHSA-68mj-5wr7-6fgg": {
+    "version": "5.30.0",
+    "cvss": 8.7
+  },
+  "com.rabbitmq:amqp-client GHSA-6g32-pxv4-2wfj": {
+    "version": "5.30.0",
+    "cvss": 7.5
+  },
+  "com.rabbitmq:amqp-client GHSA-7822-rcf6-97fx": {
+    "version": "5.30.0",
+    "cvss": 6.0
+  },
+  "com.rabbitmq:amqp-client GHSA-93j5-89vc-pph4": {
+    "version": "5.30.0",
+    "cvss": 8.7
+  },
+  "com.rabbitmq:amqp-client GHSA-cqgh-8p3p-mx4m": {
+    "version": "5.30.0",
+    "cvss": 4.9
+  },
+  "com.rabbitmq:amqp-client GHSA-h6w7-qmcm-q6xr": {
+    "version": "5.30.0",
+    "cvss": 5.7
+  },
+  "com.rabbitmq:amqp-client GHSA-jh4v-gfqj-7rhx": {
+    "version": "5.30.0",
+    "cvss": 8.7
+  },
+  "com.rabbitmq:amqp-client GHSA-qx7j-jv8m-fppr": {
+    "version": "5.30.0",
+    "cvss": 6.3
+  },
+  "io.opentelemetry:opentelemetry-api GHSA-ccrj-gw8r-854m": {
+    "version": "1.62.0",
+    "cvss": 5.3
+  },
+  "org.apache.tomcat.embed:tomcat-embed-core GHSA-9xv2-5v5q-p794": {
+    "version": "11.0.24",
+    "cvss": 9.8
+  },
+  "org.apache.tomcat.embed:tomcat-embed-core GHSA-f525-44xv-f2qj": {
+    "version": "11.0.24",
+    "cvss": 9.8
+  },
+  "org.apache.tomcat.embed:tomcat-embed-core GHSA-gcx9-497g-6cp6": {
+    "version": "11.0.24",
+    "cvss": 9.1
+  },
+  "org.apache.tomcat.embed:tomcat-embed-core GHSA-h3x4-894j-xpx5": {
+    "version": "11.0.24",
+    "cvss": 9.1
+  },
+  "org.xerial.snappy:snappy-java GHSA-gwq9-9ffj-mvrv": {
+    "version": "1.1.10.7",
+    "cvss": 7.5
+  },
+  "org.xerial.snappy:snappy-java GHSA-q233-g92q-qxp6": {
+    "version": "1.1.10.7",
+    "cvss": 7.5
+  },
+  "org.xerial.snappy:snappy-java GHSA-xqrx-qh46-34m7": {
+    "version": "1.1.10.7",
+    "cvss": 5.9
+  },
+  "tools.jackson.core:jackson-core GHSA-7hhh-6rmp-j9qf": {
+    "version": "3.1.5",
+    "cvss": 7.5
+  },
+  "tools.jackson.core:jackson-core GHSA-p6pp-m3f8-5c89": {
+    "version": "3.1.5",
+    "cvss": 7.5
+  },
+  "tools.jackson.core:jackson-databind GHSA-cxp5-3px4-pw24": {
+    "version": "3.1.5",
+    "cvss": 7.5
+  },
+  "tools.jackson.core:jackson-databind GHSA-gx83-3vf8-gh7j": {
+    "version": "3.1.5",
+    "cvss": 5.6
+  },
+  "tools.jackson.core:jackson-databind GHSA-q4xh-88c3-wmh7": {
+    "version": "3.1.5",
+    "cvss": 7.5
+  },
+  "tools.jackson.core:jackson-databind GHSA-wjgm-6hv5-3cvf": {
+    "version": "3.1.5",
+    "cvss": 5.3
+  },
+  "tools.jackson.core:jackson-databind GHSA-wv8q-qhhj-9h54": {
+    "version": "3.1.5",
+    "cvss": 7.5
+  }
+}

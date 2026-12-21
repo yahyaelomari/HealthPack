@@ -1,0 +1,111 @@
+{
+  "defaults": {
+    "retries": 2,
+    "backoffSeconds": [
+      10,
+      30
+    ],
+    "timeoutSeconds": 1500,
+    "stallSeconds": 300,
+    "preflightMinutes": 10,
+    "cooldownMinutes": 15,
+    "maxCooldownMinutes": 360,
+    "probeTimeoutSeconds": 30
+  },
+  "roles": {
+    "contract-author": {
+      "edits": true,
+      "trial": "pending",
+      "models": [
+        "omniroute/coding",
+        "omniroute/auto/kimi",
+        "freellmapi/nemotron-3-ultra-550b",
+        "omniroute/auto/glm",
+        "opencode/muse-ember-1.1-free",
+        "opencode/deepseek-v4.1-flash-free"
+      ],
+      "lastResort": "coder subagent (Opus)"
+    },
+    "coder": {
+      "edits": true,
+      "trial": "pending",
+      "models": [
+        "omniroute/coding",
+        "omniroute/auto/kimi",
+        "freellmapi/nemotron-3-ultra-550b",
+        "omniroute/auto/glm",
+        "omniroute/auto/qwen",
+        "opencode/muse-ember-1.1-free",
+        "opencode/deepseek-v4.1-flash-free"
+      ],
+      "lastResort": "coder subagent (Opus)"
+    },
+    "tester": {
+      "edits": true,
+      "trial": "pending",
+      "models": [
+        "omniroute/coding",
+        "freellmapi/nemotron-3-ultra-550b",
+        "omniroute/auto/qwen",
+        "omniroute/auto/kimi",
+        "opencode/muse-ember-1.1-free",
+        "opencode/deepseek-v4.1-flash-free"
+      ],
+      "lastResort": "coder subagent (Opus)"
+    },
+    "infra-ops": {
+      "edits": true,
+      "trial": "pending",
+      "models": [
+        "omniroute/auto/glm",
+        "omniroute/coding",
+        "freellmapi/nemotron-3-ultra-550b",
+        "opencode/deepseek-v4.1-flash-free"
+      ],
+      "lastResort": "coder subagent (Sonnet)"
+    },
+    "docs-keeper": {
+      "edits": true,
+      "trial": "pending",
+      "models": [
+        "freellmapi/auto",
+        "omniroute/auto/gemini",
+        "omniroute/auto/minimax",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/mimo-v2.6-flash-free"
+      ],
+      "lastResort": "coder subagent (Sonnet)"
+    },
+    "second-opinion": {
+      "edits": false,
+      "trial": "pending",
+      "models": [
+        "freellmapi/nemotron-3-ultra-550b",
+        "omniroute/auto/kimi",
+        "omniroute/auto/gpt",
+        "freellmapi/gemini-3.1-flash-lite"
+      ],
+      "lastResort": "skip it: spring-reviewer (Opus) still runs"
+    }
+  },
+  "claudeOnly": [
+    "**/config/SecurityConfig.java",
+    "platform/healthpack-common/src/main/java/**/security/**",
+    "services/edge-gateway/src/main/java/**/security/**",
+    "infra/keycloak/**",
+    "**/outbox/**",
+    "services/audit-service/src/main/**",
+    "services/identity-service/src/main/java/**/consent/**",
+    "services/billing-service/src/main/**",
+    "quality/**",
+    "scripts/**",
+    "evals/**",
+    "factory/**",
+    ".claude/**",
+    ".semgrepignore",
+    ".mcp.json",
+    "opencode.json",
+    "CLAUDE.md",
+    "AGENTS.md"
+  ]
+}

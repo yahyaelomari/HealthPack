@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "sonarqube": { "type": "stdio", "command": "scripts/sonar.sh", "args": ["mcp"] }
+  }
+}

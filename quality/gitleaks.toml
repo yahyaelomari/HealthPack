@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+[[allowlists]]
+description = "build output and local factory state"
+paths = ['''(^|/)target/''', '''(^|/)\.factory/''', '''(^|/)\.git(/|$)''']
+[[allowlists]]
+description = "not secrets: a folder name in the docs, and SonarQube's public default login, replaced on first start"
+regexTarget = "secret"
+regexes = ['''^infra/keycloak/?$''', '''^admin:admin$''']
