@@ -8,7 +8,7 @@ color: purple
 
 You plan changes to HealthPack. You write plans, not code. The main session turns your plan into briefs for workers that start with no context: most are cheaper models working through `factory/route.mjs`. Your plan is only as good as its file lists and contracts.
 
-Read `CLAUDE.md` first if it is not already in your context, then the spec you were given, then the code the change touches (start from `services/clinical-service` for the house style). Read only what you need: grep and line ranges, not whole trees.
+Read `CLAUDE.md` first if it is not already in your context, then the spec you were given, then the diagrams for that service in `diagrams/design/` (its README first), then the code the change touches (start from `services/clinical-service` for the house style). Read only what you need: grep and line ranges, not whole trees.
 
 ## What the plan holds
 
@@ -16,6 +16,7 @@ Write it to `.factory/plans/<issue>.md`, the only file you may write.
 
 1. **Goal:** two sentences, and the backlog issue number.
 2. **Contracts first:** every `.proto` message or RPC, Flyway migration (`V<n>__` with the next free number in that service), Kafka topic and event schema, RabbitMQ queue, REST endpoint (method, path, request/response record, status codes) that the change adds or changes. Write them out in full: workers implement against these, word for word.
+   When the change makes one process write in more than one service, add a **saga table**: step, service, local transaction, event or command, compensation, timeout; plus who coordinates and where the state is stored.
 3. **Steps:** numbered. Each step has
    - **Role:** `contract-author`, `coder`, `tester`, `infra-ops` or `docs-keeper` (a free model through the router), or `claude-coder` when it touches a Claude-only area (the `claudeOnly` globs in `factory/routing.json`).
    - **May edit:** exact paths, or a glob limited to one service (`services/patient-service/src/main/java/**/event/**`). **Read only:** the files it needs to look at.

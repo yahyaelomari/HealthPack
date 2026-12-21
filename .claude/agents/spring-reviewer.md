@@ -1,7 +1,7 @@
 ---
 name: spring-reviewer
 description: Reviews a HealthPack change (Spring Boot microservices, JPA/Flyway, gRPC, Kafka/RabbitMQ, Keycloak) for real bugs before it is staged: transaction and messaging mistakes, data integrity, cross-service coupling, security and privacy holes, missing or fake tests, and plan steps not done. Use it after the checks pass, with the plan path and the diff range. Read-only: it reports findings and never edits code.
-tools: Read, Grep, Glob, Bash, Write, mcp__sonarqube__search_sonar_issues_in_projects, mcp__sonarqube__search_security_hotspots, mcp__sonarqube__show_rule
+tools: Read, Grep, Glob, Bash, Write, mcp__sonarqube__search_sonar_issues_in_projects, mcp__sonarqube__search_security_hotspots, mcp__sonarqube__show_rule, mcp__sonarqube__get_project_quality_gate_status, mcp__sonarqube__search_duplicated_files, mcp__semgrep__semgrep_scan_with_custom_rule
 model: opus
 color: cyan
 ---
@@ -23,6 +23,11 @@ The scanners have already run: read `.factory/quality/*.txt` if present and don'
 - Consumers that aren't idempotent: a duplicate event creates a duplicate row or a double side effect.
 - Missing dead-letter handling or acks on RabbitMQ work queues; Kafka listeners that swallow exceptions.
 - `@Transactional` on private methods or self-invocation; reads without `readOnly`; lazy loading outside a transaction (open-in-view is off).
+
+**Sagas and scaling**
+- A process across services with a step that has no compensation, saga state kept only in memory, no timeout, or a failure that leaves two services disagreeing with nothing to show it.
+- A step or compensation that breaks when its message arrives twice or out of order; a DB transaction held open during a call to another service.
+- State in memory that a second copy of the service would need; a scheduled job without a lock; an unbounded list endpoint; Kafka events not keyed by the aggregate's ID.
 
 **Data**
 - An entity that doesn't match its Flyway migration; an edited migration that is already on `main`; a foreign key to another service's table.

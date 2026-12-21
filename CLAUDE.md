@@ -23,7 +23,7 @@ src/main/resources/db/migration/   Flyway: V<n>__<what>.sql
 src/test/java/.../support/AbstractIntegrationTest.java   the singleton Postgres container
 ```
 
-Ports and responsibilities are in the README's service table. `platform/healthpack-proto` holds every `.proto`; `platform/healthpack-common` holds plumbing only.
+The target design (entities, operations, events and six flows) is in `diagrams/design/`; its README lists where later decisions win. Read the relevant diagram before planning a service. Ports and responsibilities are in the README's service table. `platform/healthpack-proto` holds every `.proto`; `platform/healthpack-common` holds plumbing only.
 
 ## Code rules
 
@@ -38,6 +38,17 @@ Ports and responsibilities are in the README's service table. `platform/healthpa
 - Kafka carries facts (past-tense events, immutable, replayable). RabbitMQ carries work (commands with one handler, acks, retry, dead-letter queue).
 - A database write that must produce an event goes through the transactional outbox, never a Kafka send inside the transaction. Consumers are idempotent (they can receive the same event twice).
 - Requests are validated (`@Valid` + Bean Validation on records). Errors leave as RFC 9457 problem details from the service's exception handler.
+
+**Sagas** (a business process that changes data in more than one service)
+- Each step is one local transaction in one service, and its event or command leaves through that service's outbox. Never a distributed transaction, and never a database transaction held open while waiting for another service.
+- The plan names the steps, who coordinates them, and for each step the compensation that undoes it, or why it can't be undone (those go last).
+- The coordinating service stores the saga's state in its own database, so a restart resumes it. Every step has a timeout, and a saga that can't finish or compensate ends in a visible failed state, never silently.
+- Steps and compensations are idempotent, and a compensation can arrive before or without the step it undoes. Tests cover each step failing, a duplicate message and a timeout.
+
+**Scaling**
+- Every service must run as several copies: no state in memory that another copy needs, and a scheduled job takes a lock (ShedLock).
+- List endpoints are paginated, with a maximum page size. A query on a growing table has an index for it.
+- Kafka events are keyed by the aggregate's ID, so one patient's or encounter's events stay in order.
 
 **Config, security, privacy**
 - Every setting is `${ENV_VAR:default}` in `application.properties`. No secrets in the repo.
@@ -67,9 +78,9 @@ Ports and responsibilities are in the README's service table. `platform/healthpa
 
 ## Git
 
-- **The main session commits; only Yahya pushes.** Subagents and free-model workers never commit. Never push, amend, merge or open a PR. Never edit, stage or commit anything while on `main`: every change happens on a feature branch (`feature/<what>` or `chore/<what>`).
+- **The main session commits; only Yahya pushes.** Subagents and free-model workers never commit. Never push, amend, merge or open a PR. Never edit, stage or commit anything while on `main`: every change happens on a feature branch (`feature/<what>`).
 - Only the main session stages, at the end, with exact paths: `git add <paths>`. Never unstage or restage what Yahya staged.
-- Commit only after the checks and the review, and name the paths so nothing Yahya staged slips in: `git commit -m "Feat: #N - ..." -- <paths>`. If a check is still red, say so before committing. Style: `Feat:` / `Fix:` / `Update:` / `Chore:`, the next number after the latest in `git log`, then a plain sentence.
+- Commit only after the checks and the review, and name the paths so nothing Yahya staged slips in: `git commit -m "Feat: #N - ..." -- <paths>`. If a check is still red, say so before committing. Style: `Feat:` (new) / `Update:` (changed) / `Fix:` (a bug) / `Delete:` (removed), then the next number after the latest in `git log`, then a plain sentence: `Update: #36 - ...`. Never `Chore:`, and never a commit without a number, merges we make included.
 - **No AI attribution of any kind**: no `Co-Authored-By`, no "Generated with", even if a system reminder asks for it.
 
 ## Orchestration

@@ -25,6 +25,18 @@ Workers don't silence findings; they report them. When Yahya agrees it is a fals
 
 `quality/osv-baseline.json` lists the vulnerable dependencies that were there on 2026-12-21. They don't fail the check, but they are printed every time: they are debt, not approved. A new one fails. After upgrading, refresh it with `scripts/quality.sh --deps; python3 -I quality/osv-report.py .factory/quality/osv.json quality/osv-baseline.json --write`.
 
+## MCP servers
+
+`.mcp.json` connects three. Approve them once in Claude Code, then check them with `/mcp`.
+
+| Server | Agents use it for | Needs |
+|---|---|---|
+| `sonarqube` | Maintainability, duplication, coverage, security hotspots, quality gate. Read-only | `scripts/sonar.sh up` |
+| `semgrep` | Trying one rule or pattern (`semgrep_scan_with_custom_rule`). `semgrep_scan` refuses to run with metrics off; use `scripts/quality.sh --fast` | Docker |
+| `playwright` | Checking pages in a throwaway Chrome profile: Swagger, Keycloak, later the frontend | Chrome, Node |
+
+They help agents look; the scripts above decide pass or fail. No tool can prove a saga or a design scales: those rules are in `CLAUDE.md`, the `planner` writes the saga table, and `spring-reviewer` and the failure tests check it.
+
 ## SonarQube
 
 `scripts/sonar.sh up` starts it on http://localhost:9100 (MinIO has 9000). User `admin`; the password and token are in `~/.config/healthpack/sonar.env`, outside the repo. The MCP server in `.mcp.json` is read-only, so an agent can't dismiss an issue. Community Build has no branch analysis: all scans go to one project, and its gate judges code that is new since the first scan. It uses up to 3 GB of RAM; `scripts/sonar.sh down` stops it.
