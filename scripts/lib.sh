@@ -19,7 +19,8 @@ resolve_module() {   # clinical-service -> services/clinical-service
   echo "no module named '$1'" >&2; return 4
 }
 
-base_ref() { git merge-base HEAD main 2>/dev/null || git merge-base HEAD origin/main; }
+# GitHub's main first: a local main that wasn't pulled makes merged files look new.
+base_ref() { git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main; }
 
 changed_modules() {  # committed on this branch, staged, unstaged and new files
   { git diff --name-only "$(base_ref)"; git ls-files --others --exclude-standard; } |

@@ -7,7 +7,7 @@
 #   scripts/sonar.sh down     stop it; data is kept
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source scripts/lib.sh; source quality/images.env
+source scripts/lib.sh; source scripts/stamp.sh; source quality/images.env
 export DOCKER_HOST="${DOCKER_HOST:-unix:///var/run/docker.sock}"
 url=http://localhost:9100; key=healthpack; cred="$HOME/.config/healthpack/sonar.env"
 compose() { docker compose -f quality/sonar-compose.yml "$@"; }
@@ -34,6 +34,7 @@ case "${1:-}" in
     echo "sonar: up at $url" ;;
   scan)
     load; use_jdk25; maven_lock
+    stamp_begin $(all_modules)
     ./mvnw -B -ntp -q -T1C test-compile
     rm -f target/sonar/report-task.txt
     SONAR_TOKEN="$SONAR_TOKEN" ./mvnw -B -ntp -q sonar:sonar -Dsonar.host.url="$url" -Dsonar.projectKey="$key" -Dsonar.projectName=HealthPack
@@ -44,14 +45,21 @@ case "${1:-}" in
       [[ "$state" == PENDING || "$state" == IN_PROGRESS ]] || break; sleep 2
     done
     [[ "$state" == SUCCESS ]] || { echo "sonar: analysis $state" >&2; exit 2; }
-    exec "$0" gate ;;
+    "$0" gate
+    stamp_pass sonar ;;   # only reached when the gate is OK; the commit hook looks for it
   gate)
     load
     status=$(api "$url/api/qualitygates/project_status?projectKey=$key" | jq -r .projectStatus.status)
     echo "sonar: quality gate $status"
     api "$url/api/issues/search?componentKeys=$key&resolved=false&ps=1&facets=impactSeverities,impactSoftwareQualities" |
       jq -r '"issues: \(.total)", (.facets[]|"\(.property): " + ([.values[]|"\(.val)=\(.count)"]|join(" ")))'
-    [[ "$status" == OK ]] ;;
+    [[ "$status" == OK ]] && exit 0
+    # Say what failed and where, so nobody has to guess
+    api "$url/api/qualitygates/project_status?projectKey=$key" |
+      jq -r '.projectStatus.conditions[]|select(.status=="ERROR")|"failed: \(.metricKey) is \(.actualValue), limit \(.errorThreshold)"'
+    api "$url/api/measures/component_tree?component=$key&qualifiers=FIL&ps=500&metricKeys=new_uncovered_lines,new_lines_to_cover,new_uncovered_conditions,new_duplicated_lines,new_violations" |
+      jq -r '.components[]|.path as $p|[.measures[]|select((.period.value|tonumber)>0)|"\(.metric)=\(.period.value)"]|select(any(test("uncovered|duplicated|violations")))|"  \($p): "+join(" ")'
+    exit 1 ;;
   mcp)
     load
     export SONARQUBE_TOKEN="$SONAR_TOKEN" SONARQUBE_URL="$url"

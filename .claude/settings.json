@@ -30,7 +30,11 @@
       "Read(/.env.*)",
       "Read(~/.secrets/**)",
       "Read(~/.config/opencode/secrets/**)",
-      "Read(~/.config/healthpack/**)"
+      "Read(~/.config/healthpack/**)",
+      "Bash(git commit *--no-verify*)",
+      "Bash(git commit -n *)",
+      "Bash(git commit * -n *)",
+      "Bash(git -c *)"
     ]
   }
 }

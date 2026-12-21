@@ -32,3 +32,22 @@ jobs:
       # already running, so no extra setup step is needed here.
       - name: Build and test
         run: ./mvnw -B verify
+
+  # The same scanners the pre-commit hook and the agents run. SonarQube is local only.
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # quality.sh compares with main
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Static analysis, secrets and vulnerable dependencies
+        run: scripts/quality.sh

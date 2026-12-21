@@ -3,6 +3,7 @@ package com.yahyaelomari.healthpack.scheduling.api;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentVersionConflictException;
 import com.yahyaelomari.healthpack.scheduling.exception.PatientNotFoundException;
+import com.yahyaelomari.healthpack.scheduling.exception.PatientServiceUnavailableException;
 import com.yahyaelomari.healthpack.scheduling.exception.PractitionerNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.exception.SlotUnavailableException;
 import org.springframework.http.HttpStatus;
@@ -48,6 +49,11 @@ public class SchedulingExceptionHandler {
     @ExceptionHandler(AppointmentVersionConflictException.class)
     public ProblemDetail handleVersionConflict(AppointmentVersionConflictException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(PatientServiceUnavailableException.class)
+    public ProblemDetail handlePatientServiceUnavailable(PatientServiceUnavailableException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -1,9 +1,5 @@
-package com.yahyaelomari.healthpack.clinical.api;
+package com.yahyaelomari.healthpack.clinical.exception;
 
-import com.yahyaelomari.healthpack.clinical.exception.ConditionNotFoundException;
-import com.yahyaelomari.healthpack.clinical.exception.EncounterClosedException;
-import com.yahyaelomari.healthpack.clinical.exception.EncounterNotFoundException;
-import com.yahyaelomari.healthpack.clinical.exception.PatientNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -38,6 +34,11 @@ public class ClinicalExceptionHandler {
     @ExceptionHandler(EncounterClosedException.class)
     public ProblemDetail handleEncounterClosed(EncounterClosedException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(PatientServiceUnavailableException.class)
+    public ProblemDetail handlePatientServiceUnavailable(PatientServiceUnavailableException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

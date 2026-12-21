@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Runs before every commit. Turn it on once per clone: git config core.hooksPath scripts/hooks
+#
+#   everyone  Semgrep and the secret scan, on exactly the content being committed (needs Docker)
+#   agents    also: scripts/check.sh and the SonarQube gate must have passed for exactly this code
+#
+# Claude Code sets CLAUDECODE=1 in the commands it runs; that is how an agent's commit is recognised.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+source scripts/stamp.sh
+
+mapfile -t files < <(git diff --cached --name-only)
+(( ${#files[@]} )) || exit 0
+mapfile -t modules < <(printf '%s\n' "${files[@]}" | { grep -Eo '^(services|platform)/[^/]+' || true; } | sort -u |
+  while read -r d; do [[ -f "$d/pom.xml" ]] && echo "$d"; done)
+# The root pom affects every module
+printf '%s\n' "${files[@]}" | grep -qx pom.xml && mapfile -t modules < <(all_modules)
+
+if [[ -n "${CLAUDECODE:-}" ]]; then
+  missing=()
+  for m in "${modules[@]}"; do
+    stamp_ok check "$m" || missing+=("${m##*/}: scripts/check.sh ${m##*/}")
+    stamp_ok sonar "$m" || missing+=("${m##*/}: scripts/sonar.sh scan")
+  done
+  if (( ${#missing[@]} )); then
+    echo "commit blocked: these have not passed for exactly the code being committed:" >&2
+    printf '  %s\n' "${missing[@]}" >&2
+    echo "Commit every change in the module, or run them again if the code changed since." >&2
+    exit 1
+  fi
+fi
+
+# Scan a copy of what is being committed, not the working tree, which may hold other changes.
+mkdir -p .factory
+copy=$(mktemp -d "$PWD/.factory/commit.XXXXXX"); trap 'rm -rf "$copy"' EXIT
+git checkout-index -a --prefix="$copy/"
+unset GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE
+echo "pre-commit: Semgrep and secret scan"
+rc=0; "$copy/scripts/quality.sh" --fast "${modules[@]##*/}" || rc=$?
+(( rc == 0 )) || { echo "commit blocked: $([[ $rc == 1 ]] && echo 'fix the findings above' || echo 'a scanner failed to run; is Docker up?')" >&2; exit 1; }

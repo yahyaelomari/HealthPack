@@ -15,6 +15,17 @@ Everything is free and runs on this machine. Scanner images are pinned by digest
 
 Details of the last run are in `.factory/quality/` and `.factory/dast/<service>/`.
 
+## When they run
+
+| When | What | Blocks |
+|---|---|---|
+| Every commit | Semgrep and gitleaks, on exactly the content being committed | The commit |
+| An agent's commit | Also: `check.sh` and the SonarQube gate must have passed for exactly this code (stamps in `.factory/stamps/`) | The commit |
+| Before pushing a REST API change | `scripts/dast.sh <service>` | Nothing: the agent fixes or reports |
+| Pull request, and `main` | Tests and `quality.sh`, in GitHub Actions | The merge, once both jobs are required checks on GitHub |
+
+Turn the hook on once per clone: `git config core.hooksPath scripts/hooks`. It needs Docker. After changing `scripts/hooks/` or `scripts/stamp.sh`, run `scripts/test-hook.sh`.
+
 ## Exit codes
 
 0 clean, 1 findings, **2 a tool failed**. Never read 2 as clean. OSV-Scanner taught us this: given bare pom files it can't resolve the modules and reports zero vulnerabilities, so `quality.sh` feeds it a resolved SBOM and refuses an SBOM that is suspiciously small.

@@ -9,7 +9,7 @@
 # One Maven run at a time: parallel workers share target/, so a second run waits for the first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source scripts/lib.sh
+source scripts/lib.sh; source scripts/stamp.sh
 export DOCKER_HOST="${DOCKER_HOST:-unix:///var/run/docker.sock}"   # the docker CLI here points at a dead Docker Desktop socket
 use_jdk25
 
@@ -39,7 +39,9 @@ if (( fast )); then
   scripts/quality.sh --fast "${paths[@]}"
 else
   echo "check: verify ${paths[*]:-the whole repo} (tests included)"
+  if (( ${#paths[@]} )); then stamp_begin "${paths[@]}"; else stamp_begin $(all_modules); fi
   ./mvnw "${args[@]}" verify
   scripts/quality.sh "${paths[@]}"
+  stamp_pass check   # the commit hook looks for this
 fi
 echo "check: OK"

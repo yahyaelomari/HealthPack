@@ -57,6 +57,13 @@
             <artifactId>spring-boot-starter-amqp</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- Only for GrpcCalls; services that call others get it through healthpack-proto -->
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-stub</artifactId>
+            <optional>true</optional>
+        </dependency>
+
         <!-- Only for the reactive half of the JWT role converter (edge-gateway) -->
         <dependency>
             <groupId>io.projectreactor</groupId>

@@ -9,8 +9,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * A real Keycloak container, imported from the same realm export already
@@ -28,14 +26,17 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * the request actually reach a downstream service) is {@link GatewayRoutingTest}'s
  * concern, not this one's.
  */
-@Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
 class GatewayJwtSecurityTest {
 
-    @Container
+    // Started once and never stopped here: Ryuk removes it when the test run ends.
     static final KeycloakContainer KEYCLOAK = new KeycloakContainer("quay.io/keycloak/keycloak:26.4")
             .withRealmImportFile("healthpack-realm.json");
+
+    static {
+        KEYCLOAK.start();
+    }
 
     @DynamicPropertySource
     static void overrideIssuer(DynamicPropertyRegistry registry) {
