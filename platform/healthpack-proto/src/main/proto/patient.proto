@@ -10,6 +10,10 @@ option java_multiple_files = true;
 // calls it directly.
 service PatientLookupService {
   rpc GetPatient (GetPatientRequest) returns (GetPatientResponse);
+  // Up to 100 IDs. Found patients come back in request order, de-duplicated;
+  // IDs with no patient are listed in missing_ids. Missing IDs are not an error.
+  // More than the maximum, or a malformed UUID, is INVALID_ARGUMENT.
+  rpc BatchGetPatients (BatchGetPatientsRequest) returns (BatchGetPatientsResponse);
 }
 
 message GetPatientRequest {
@@ -22,4 +26,14 @@ message GetPatientResponse {
   string mrn = 3;
   string first_name = 4;
   string last_name = 5;
+}
+
+message BatchGetPatientsRequest {
+  repeated string ids = 1;
+}
+
+message BatchGetPatientsResponse {
+  // Each entry has found = true (same message as GetPatient, per the spec).
+  repeated GetPatientResponse patients = 1;
+  repeated string missing_ids = 2;
 }
