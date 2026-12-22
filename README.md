@@ -106,7 +106,7 @@ a dead-letter queue matter.
 |---|---|---|---|---|
 | `edge-gateway` | 8500 | — | Routing, JWT validation, rate limiting | ⬜ M2 |
 | `identity-service` | 8501 | 9501 | Subject↔patient links, consent | ⬜ M9 |
-| `patient-service` | 8502 | 9502 | Patient identity and demographics | 🚧 M1 |
+| `patient-service` | 8502 | 9502 | Patient identity and demographics | ✅ M1 |
 | `scheduling-service` | 8503 | — | Availability, slots, appointments | ⬜ M3 |
 | `clinical-service` | 8504 | 9504 | Encounters, observations, conditions | ⬜ M6 |
 | `lab-service` | 8505 | — | Lab orders, HL7 v2 ingestion, critical values | ⬜ M7 |

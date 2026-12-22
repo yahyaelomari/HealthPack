@@ -8,12 +8,17 @@ import com.yahyaelomari.healthpack.patient.api.dto.RegisterPatientRequest;
 import com.yahyaelomari.healthpack.patient.api.dto.UpdatePatientRequest;
 import com.yahyaelomari.healthpack.patient.domain.Gender;
 import com.yahyaelomari.healthpack.patient.domain.PatientStatus;
+import com.yahyaelomari.healthpack.patient.service.PatientFhirService;
 import com.yahyaelomari.healthpack.patient.service.PatientService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,7 +39,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PatientController {
 
+    private static final String FHIR_JSON = "application/fhir+json";
+
     private final PatientService patientService;
+    private final PatientFhirService patientFhirService;
 
     @PostMapping
     public ResponseEntity<PatientResponse> register(@Valid @RequestBody RegisterPatientRequest request) {
@@ -45,6 +53,16 @@ public class PatientController {
     @GetMapping("/{id}")
     public PatientResponse findById(@PathVariable UUID id) {
         return patientService.findById(id);
+    }
+
+    @GetMapping(value = "/{id}/fhir", produces = FHIR_JSON)
+    @Operation(summary = "Read one patient as a FHIR R4 Patient resource")
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = FHIR_JSON))
+    @ApiResponse(responseCode = "404", description = "No patient with this ID")
+    public ResponseEntity<String> exportAsFhir(@PathVariable UUID id) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(FHIR_JSON))
+                .body(patientFhirService.exportAsFhirJson(id));
     }
 
     // If-Match carries the version the caller last read, not a real ETag —

@@ -6,6 +6,7 @@ import com.yahyaelomari.healthpack.patient.domain.Gender;
 import com.yahyaelomari.healthpack.patient.domain.PatientStatus;
 import com.yahyaelomari.healthpack.patient.exception.PatientNotFoundException;
 import com.yahyaelomari.healthpack.patient.exception.PatientVersionConflictException;
+import com.yahyaelomari.healthpack.patient.service.PatientFhirService;
 import com.yahyaelomari.healthpack.patient.service.PatientService;
 import org.junit.jupiter.api.Test;
 import java.util.List;
@@ -27,7 +28,9 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -56,6 +59,9 @@ class PatientControllerTest {
 
     @MockitoBean
     private PatientService patientService;
+
+    @MockitoBean
+    private PatientFhirService patientFhirService;
 
     @Test
     void registerReturns201WithALocationHeader() throws Exception {
@@ -120,5 +126,40 @@ class PatientControllerTest {
                 LocalDate.of(1990, 1, 1), 36, Gender.MALE, PatientStatus.ACTIVE, null,
                 new ContactInfoDto("john@example.com", null, null),
                 Instant.now(), Instant.now(), 0L);
+    }
+
+    @Test
+    void exportAsFhirReturns200WithFhirJsonContentTypeAndMrn() throws Exception {
+        UUID id = UUID.randomUUID();
+        String fhirJson = """
+                {
+                  "resourceType": "Patient",
+                  "identifier": [
+                    {
+                      "system": "urn:healthpack:mrn",
+                      "value": "P-2026-000001",
+                      "use": "official"
+                    }
+                  ]
+                }
+                """;
+        when(patientFhirService.exportAsFhirJson(id)).thenReturn(fhirJson);
+
+        mockMvc.perform(get("/api/v1/patients/{id}/fhir", id))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/fhir+json"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("urn:healthpack:mrn")));
+    }
+
+    @Test
+    void exportAsFhirReturns404WhenPatientNotFound() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(patientFhirService.exportAsFhirJson(id)).thenThrow(new PatientNotFoundException(id));
+
+        mockMvc.perform(get("/api/v1/patients/{id}/fhir", id))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Not Found"));
     }
 }
