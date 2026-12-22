@@ -8,6 +8,9 @@ import com.yahyaelomari.healthpack.patient.exception.PatientNotFoundException;
 import com.yahyaelomari.healthpack.patient.exception.PatientVersionConflictException;
 import com.yahyaelomari.healthpack.patient.service.PatientService;
 import org.junit.jupiter.api.Test;
+import java.util.List;
+import org.springframework.data.core.TypeInformation;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -102,6 +105,14 @@ class PatientControllerTest {
                                 }
                                 """))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void anUnknownSortFieldReturns400InsteadOf500() throws Exception {
+        when(patientService.search(any(), any())).thenThrow(new PropertyReferenceException("sort", TypeInformation.OBJECT, List.of()));
+
+        mockMvc.perform(get("/api/v1/patients").param("sort", "sort"))
+                .andExpect(status().isBadRequest());
     }
 
     private PatientResponse sampleResponse(UUID id) {

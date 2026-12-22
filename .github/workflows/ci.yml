@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # SonarCloud needs the history to tell new code from old
 
       - name: Set up JDK 25
         uses: actions/setup-java@v4
@@ -33,7 +35,20 @@ jobs:
       - name: Build and test
         run: ./mvnw -B verify
 
-  # The same scanners the pre-commit hook and the agents run. SonarQube is local only.
+      # Reads the test coverage that verify just wrote, and fails the job if the quality gate fails.
+      # Skipped where the token is missing (a pull request from a fork gets no secrets).
+      - name: SonarCloud analysis and quality gate
+        if: env.SONAR_TOKEN != ''
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          ./mvnw -B -ntp sonar:sonar
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'yahyaelomari' }}
+          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'yahyaelomari_HealthPack' }}
+          -Dsonar.qualitygate.wait=true
+
+  # The same scanners the pre-commit hook and the agents run.
   quality:
     runs-on: ubuntu-latest
     steps:
@@ -51,3 +66,37 @@ jobs:
 
       - name: Static analysis, secrets and vulnerable dependencies
         run: scripts/quality.sh
+
+  # OWASP ZAP attacks each REST service through scripts/dast.sh, the same script as locally:
+  # a throwaway Postgres + Keycloak + the service on a private Docker network, logged in as a demo user.
+  dast:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [patient-service, scheduling-service, clinical-service]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: ZAP scan of ${{ matrix.service }}
+        run: scripts/dast.sh ${{ matrix.service }}
+
+      - name: Keep the ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-${{ matrix.service }}
+          path: |
+            .factory/dast/${{ matrix.service }}/report.html
+            .factory/dast/${{ matrix.service }}/report.json
+            .factory/dast/${{ matrix.service }}/service.log
+          if-no-files-found: ignore

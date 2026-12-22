@@ -3,10 +3,12 @@ package com.yahyaelomari.healthpack.scheduling.service;
 import com.yahyaelomari.healthpack.scheduling.api.dto.PractitionerResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RegisterPractitionerRequest;
 import com.yahyaelomari.healthpack.scheduling.domain.Practitioner;
+import com.yahyaelomari.healthpack.scheduling.exception.DuplicateNpiException;
 import com.yahyaelomari.healthpack.scheduling.exception.PractitionerNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.mapper.PractitionerMapper;
 import com.yahyaelomari.healthpack.scheduling.repository.PractitionerRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -29,7 +31,20 @@ public class PractitionerService {
                 .specialty(request.specialty())
                 .build();
 
-        return practitionerMapper.toResponse(practitionerRepository.save(practitioner));
+        return practitionerMapper.toResponse(saveOrThrowIfNpiTaken(practitioner));
+    }
+
+    // The unique constraint decides, not a lookup first: two concurrent registrations can't both win.
+    // saveAndFlush makes the violation surface here instead of at commit, after this method returns.
+    private Practitioner saveOrThrowIfNpiTaken(Practitioner practitioner) {
+        try {
+            return practitionerRepository.saveAndFlush(practitioner);
+        } catch (DataIntegrityViolationException e) {
+            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains("uk_practitioner_npi")) {
+                throw new DuplicateNpiException(e);
+            }
+            throw e;
+        }
     }
 
     @Transactional(readOnly = true)

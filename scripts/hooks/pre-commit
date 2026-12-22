@@ -35,6 +35,9 @@ mkdir -p .factory
 copy=$(mktemp -d "$PWD/.factory/commit.XXXXXX"); trap 'rm -rf "$copy"' EXIT
 git checkout-index -a --prefix="$copy/"
 unset GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE
+# Semgrep applies a rule's paths: include/exclude only inside a git repository; without one,
+# every exclusion is ignored and rules fire in places they were written to skip.
+git -C "$copy" init -q
 echo "pre-commit: Semgrep and secret scan"
 rc=0; "$copy/scripts/quality.sh" --fast "${modules[@]##*/}" || rc=$?
 (( rc == 0 )) || { echo "commit blocked: $([[ $rc == 1 ]] && echo 'fix the findings above' || echo 'a scanner failed to run; is Docker up?')" >&2; exit 1; }

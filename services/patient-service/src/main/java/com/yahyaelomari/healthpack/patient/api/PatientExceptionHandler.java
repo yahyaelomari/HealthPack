@@ -3,6 +3,7 @@ package com.yahyaelomari.healthpack.patient.api;
 import com.yahyaelomari.healthpack.patient.exception.PatientNotFoundException;
 import com.yahyaelomari.healthpack.patient.exception.PatientVersionConflictException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -47,5 +48,11 @@ public class PatientExceptionHandler {
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining(", "));
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
+    }
+
+    // An unknown ?sort= field reaches Spring Data as a PropertyReferenceException: the client's mistake, so 400.
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ProblemDetail handleUnknownSortField(PropertyReferenceException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Unknown sort field");
     }
 }

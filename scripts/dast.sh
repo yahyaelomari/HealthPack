@@ -5,7 +5,8 @@
 #
 #   scripts/dast.sh clinical-service [user]     user: dr.doe (default), pat.jones or admin.user
 #
-# Works for REST services that need only Postgres and Keycloak to start.
+# Works for REST services that need only Postgres and Keycloak to start. A service that calls
+# patient-service over gRPC gets a real patient-service beside it, so its calls answer instead of 503.
 # Exit: 0 clean, 1 findings, 2 the scan did not run properly. Reports: .factory/dast/<service>/
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,17 +17,20 @@ mod="$(resolve_module "$1")"; svc="$(basename "$mod")"; user="${2:-dr.doe}"
 port=$(sed -nE 's/^server\.port=\$\{SERVER_PORT:([0-9]+)\}.*/\1/p' "$mod/src/main/resources/application.properties")
 [[ -n "$port" ]] || { echo "dast: no server.port in $mod" >&2; exit 2; }
 db="${svc%-service}"; net="hp-dast-$$"; out="$PWD/.factory/dast/$svc"
+props="$mod/src/main/resources/application.properties"; patient=""
+[[ $svc != patient-service ]] && grep -q PATIENT_GRPC_TARGET "$props" && patient=services/patient-service
 rm -rf "$out"; mkdir -p "$out"; chmod 777 "$out"   # ZAP writes as its own user
 
 use_jdk25
-( maven_lock; ./mvnw -B -ntp -q -pl "$mod" -am package -DskipTests )
+( maven_lock; ./mvnw -B -ntp -q -pl "$mod${patient:+,$patient}" -am package -DskipTests )
 jar=$(ls "$mod"/target/*.jar | grep -v original | head -1); cp "$jar" "$out/app.jar"
+if [[ -n $patient ]]; then jar=$(ls "$patient"/target/*.jar | grep -v original | head -1); cp "$jar" "$out/patient.jar"; fi
 
 cleanup() {
   docker logs "$net-app" > "$out/service.log" 2>&1 || true
-  docker rm -fv "$net-app" "$net-kc" "$net-db" >/dev/null 2>&1 || true
+  docker rm -fv "$net-app" "$net-patient" "$net-kc" "$net-db" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
-  rm -f "$out/app.jar"
+  rm -f "$out/app.jar" "$out/patient.jar"
 }
 trap cleanup EXIT
 docker network create "$net" >/dev/null
@@ -44,8 +48,18 @@ wait_for() {   # url, container; gives up at once if the container has exited
 }
 issuer=http://keycloak:8080/realms/healthpack
 wait_for "$issuer" "$net-kc"
+kc_env=(-e KEYCLOAK_ISSUER_URI="$issuer" -e KEYCLOAK_JWKS_URI="$issuer/protocol/openid-connect/certs")
+grpc_env=()
+if [[ -n $patient ]]; then
+  until docker exec "$net-db" pg_isready -q -U healthpack -d "$db"; do sleep 1; done
+  docker exec "$net-db" createdb -U healthpack patient
+  docker run -d --name "$net-patient" --network "$net" --network-alias patient -v "$out/patient.jar:/app.jar:ro,z" \
+    -e DB_URL="jdbc:postgresql://db:5432/patient" "${kc_env[@]}" "$JRE_IMAGE" java -jar /app.jar >/dev/null
+  wait_for "http://patient:8502/v3/api-docs" "$net-patient"
+  grpc_env=(-e PATIENT_GRPC_TARGET=static://patient:9502)
+fi
 docker run -d --name "$net-app" --network "$net" --network-alias app -v "$out/app.jar:/app.jar:ro,z" \
-  -e DB_URL="jdbc:postgresql://db:5432/$db" -e KEYCLOAK_ISSUER_URI="$issuer" -e KEYCLOAK_JWKS_URI="$issuer/protocol/openid-connect/certs" \
+  -e DB_URL="jdbc:postgresql://db:5432/$db" "${kc_env[@]}" "${grpc_env[@]}" \
   "$JRE_IMAGE" java -jar /app.jar >/dev/null
 wait_for "http://app:$port/v3/api-docs" "$net-app"
 
@@ -71,7 +85,7 @@ else echo "dast: no $seed; requests for existing rows will only see 404"; fi
 echo "dast: attacking $svc as $user"
 rc=0
 docker run --rm --network "$net" -v "$out:/zap/wrk:rw,z" -e ZAP_AUTH_HEADER_VALUE="Bearer $token" -e ZAP_AUTH_HEADER_SITE=app \
-  "$ZAP_IMAGE" zap-api-scan.py -t openapi.json -f openapi -T 4 -J report.json -r report.html > "$out/zap.log" 2>&1 || rc=$?
+  "$ZAP_IMAGE" zap-api-scan.py -t openapi.json -f openapi -T 4 -z "-silent" -J report.json -r report.html > "$out/zap.log" 2>&1 || rc=$?
 [[ -s "$out/report.json" ]] || { tail -15 "$out/zap.log" >&2; echo "dast: ZAP wrote no report (exit $rc)" >&2; exit 2; }
 docker logs "$net-app" > "$out/service.log" 2>&1
 grep -oE 'Total of [0-9]+ URLs' "$out/zap.log" || true

@@ -22,9 +22,19 @@ Details of the last run are in `.factory/quality/` and `.factory/dast/<service>/
 | Every commit | Semgrep and gitleaks, on exactly the content being committed | The commit |
 | An agent's commit | Also: `check.sh` and the SonarQube gate must have passed for exactly this code (stamps in `.factory/stamps/`) | The commit |
 | Before pushing a REST API change | `scripts/dast.sh <service>` | Nothing: the agent fixes or reports |
-| Pull request, and `main` | Tests and `quality.sh`, in GitHub Actions | The merge, once both jobs are required checks on GitHub |
+| Pull request, and `main` | GitHub Actions (`.github/workflows/ci.yml`): tests then the SonarCloud gate (`build`), `quality.sh` (`quality`), and `dast.sh` for each REST service (`dast`) | The merge, once the jobs are required checks on GitHub |
 
 Turn the hook on once per clone: `git config core.hooksPath scripts/hooks`. It needs Docker. After changing `scripts/hooks/` or `scripts/stamp.sh`, run `scripts/test-hook.sh`.
+
+The hook scans a copy of the staged files, made into a git repository: Semgrep applies a rule's `paths:` include and exclude only inside one.
+
+### SonarCloud in CI
+
+SonarQube on `localhost:9100` is for agents; GitHub can't reach it, so CI uses SonarCloud with the same `sonar.*` settings from the root `pom.xml`. One-time setup: import the repository on sonarcloud.io, turn off its Automatic Analysis (CI does the analysis), and add the token as the repository secret `SONAR_TOKEN`. The organisation and project key default to `yahyaelomari` and `yahyaelomari_HealthPack`; the repository variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` override them. Without the secret (a fork's pull request) the step is skipped.
+
+### ZAP
+
+`dast.sh` starts a real patient-service beside any service that reads `PATIENT_GRPC_TARGET`, so its gRPC calls answer instead of failing with 503. ZAP runs with `-silent` (no update check, news or telemetry), which also stops it hanging at start. Run one scan at a time: two at once, or one beside a SonarQube scan, starve ZAP and it never starts. In CI each service's report is attached to the run as `zap-<service>`.
 
 ## Exit codes
 

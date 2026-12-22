@@ -25,6 +25,16 @@ class PractitionerRepositoryTest extends AbstractIntegrationTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    // PractitionerService recognises a duplicate NPI by this constraint name in the driver's message.
+    @Test
+    void duplicateNpiViolationNamesTheNpiConstraint() {
+        practitionerRepository.saveAndFlush(newPractitioner("5555555555"));
+
+        assertThatThrownBy(() -> practitionerRepository.saveAndFlush(newPractitioner("5555555555")))
+                .isInstanceOfSatisfying(DataIntegrityViolationException.class, e ->
+                        assertThat(e.getMostSpecificCause().getMessage()).contains("uk_practitioner_npi"));
+    }
+
     @Test
     void findByNpiReturnsTheMatchingPractitioner() {
         practitionerRepository.saveAndFlush(newPractitioner("9999999999"));
