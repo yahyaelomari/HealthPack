@@ -2,7 +2,7 @@
 
 @README.md
 
-HealthPack is built by an agent factory: Claude orchestrates, plans and reviews; workers on free models (OmniRoute, FreeLLMAPI, OpenCode) write most of the code. Yahya approves specs, answers open questions, runs the services and pushes. He must be able to explain every part in an interview, so every milestone ends with an interview-coach session.
+HealthPack is built by an agent factory: Claude orchestrates, plans and reviews; workers on free models (OmniRoute, FreeLLMAPI, OpenCode) write most of the code. Yahya approves specs, answers open questions, runs the services and merges. He must be able to explain every part in an interview, so every milestone ends with an interview-coach session.
 
 ## Layout of one service
 
@@ -69,7 +69,7 @@ The target design (entities, operations, events and six flows) is in `diagrams/d
 | `scripts/check.sh --changed` | The modules changed since `main`, uncommitted work included |
 | `scripts/quality.sh <module>` | Static analysis alone: Semgrep, gitleaks, SpotBugs + FindSecBugs, formatting of new files, and vulnerable dependencies when a pom changed. Exit 2 means a tool failed, which is never a clean result |
 | `scripts/sonar.sh scan` | SonarQube analysis and quality gate (`scripts/sonar.sh up` first). The `sonarqube` MCP server reads the results |
-| `scripts/dast.sh <service>` | OWASP ZAP against a throwaway copy of the service. Before Yahya pushes a change to a REST API, and at milestone end |
+| `scripts/dast.sh <service>` | OWASP ZAP against a throwaway copy of the service. Before a change to a REST API is pushed, and at milestone end |
 | `node evals/reviewer/run.mjs` | Evals for `spring-reviewer` (about $3). Run after changing the agent, these rules or its model |
 
 - Maven runs one at a time (a lock in `.factory/`): a second run waits. `docs/quality.md` explains the tools and how to handle a finding.
@@ -78,7 +78,7 @@ The target design (entities, operations, events and six flows) is in `diagrams/d
 
 ## Git
 
-- **The main session commits; only Yahya pushes.** Subagents and free-model workers never commit. Never push, amend, merge or open a PR. Never edit, stage or commit anything while on `main`: every change happens on a feature branch (`feature/<what>`).
+- **The main session commits, pushes its feature branch and opens the pull request into `main`; only Yahya merges.** Subagents and free-model workers never commit, push or open a PR. Never merge, amend, force-push or push to `main`. Never edit, stage or commit anything while on `main`: every change happens on a feature branch (`feature/<what>`).
 - Only the main session stages, at the end, with exact paths: `git add <paths>`. Never unstage or restage what Yahya staged.
 - Commit only after the checks and the review, and name the paths so nothing Yahya staged slips in: `git commit -m "Feat: #N - ..." -- <paths>`. The hook in `scripts/hooks/pre-commit` scans every commit, and blocks an agent's commit unless `scripts/check.sh` and `scripts/sonar.sh scan` passed for exactly that code. Never bypass it (`--no-verify`). Style: `Feat:` (new) / `Update:` (changed) / `Fix:` (a bug) / `Delete:` (removed), then the next number after the latest in `git log`, then a plain sentence: `Update: #36 - ...`. Never `Chore:`, and never a commit without a number, merges we make included.
 - **No AI attribution of any kind**: no `Co-Authored-By`, no "Generated with", even if a system reminder asks for it.
@@ -105,7 +105,7 @@ The main session is the orchestrator. It talks with Yahya, writes briefs, launch
 5. **Dispatch:** launch one `dispatcher` per step with: task slug, role, brief path, allowed globs, module(s) to check. Launch `coder` (Opus) instead for Claude-only steps.
 6. **After each phase:** `git status --short`. A file changed that no step owned means a worker left its scope: stop and look. Then `scripts/check.sh --changed`, and before the review `scripts/sonar.sh scan`.
 7. **Review:** `spring-reviewer` with the plan path and the diff range. Real findings go back to the step's worker: a dispatcher with `route.mjs continue` (same model and session first), or `coder`. Small ones the main session fixes itself. Stop after two review rounds and report what is left.
-8. **Hand over:** stage and commit exact paths, then tell Yahya the commit is ready to push and what to try: which service to run, which Swagger calls or gRPC calls, what he should see.
+8. **Hand over:** stage and commit exact paths, push the branch, open the pull request into `main` (no AI attribution in its body), watch CI, then tell Yahya the PR link and what to try: which service to run, which Swagger calls or gRPC calls, what he should see.
    If the change touched a REST API, run `scripts/dast.sh <service>` first and fix or report what it finds.
 9. **Milestone end:** `/code-review`, `scripts/dast.sh` for each service that changed, then interview-coach, then update the README status table (docs-keeper).
 
