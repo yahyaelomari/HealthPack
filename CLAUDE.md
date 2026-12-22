@@ -2,7 +2,7 @@
 
 @README.md
 
-HealthPack is built by an agent factory: Claude orchestrates, plans and reviews; workers on free models (OmniRoute, FreeLLMAPI, OpenCode) write most of the code. Yahya approves specs, answers open questions, runs the services and merges. He must be able to explain every part in an interview, so every milestone ends with an interview-coach session.
+HealthPack is built by an agent factory: Claude orchestrates, plans and reviews; workers on free models (OmniRoute, FreeLLMAPI, OpenCode) write most of the code. Yahya approves specs, answers open questions and runs the services. He must be able to explain every part in an interview, so every milestone ends with an interview-coach session.
 
 ## Layout of one service
 
@@ -78,7 +78,7 @@ The target design (entities, operations, events and six flows) is in `diagrams/d
 
 ## Git
 
-- **The main session commits, pushes its feature branch and opens the pull request into `main`; only Yahya merges.** Subagents and free-model workers never commit, push or open a PR. Never merge, amend, force-push or push to `main`. Never edit, stage or commit anything while on `main`: every change happens on a feature branch (`feature/<what>`).
+- **The main session commits, pushes its feature branch, opens the pull request into `main`, and merges it once CI is green.** Subagents and free-model workers never commit, push, open or merge a PR. Never amend, force-push or push to `main`. Never delete a branch right after merging it; deleting branches already merged into `main` is a separate cleanup. Never edit, stage or commit anything while on `main`: every change happens on a feature branch (`feature/<what>`).
 - Only the main session stages, at the end, with exact paths: `git add <paths>`. Never unstage or restage what Yahya staged.
 - Commit only after the checks and the review, and name the paths so nothing Yahya staged slips in: `git commit -m "Feat: #N - ..." -- <paths>`. The hook in `scripts/hooks/pre-commit` scans every commit, and blocks an agent's commit unless `scripts/check.sh` and `scripts/sonar.sh scan` passed for exactly that code. Never bypass it (`--no-verify`). Style: `Feat:` (new) / `Update:` (changed) / `Fix:` (a bug) / `Delete:` (removed), then the next number after the latest in `git log`, then a plain sentence: `Update: #36 - ...`. Never `Chore:`, and never a commit without a number, merges we make included.
 - **No AI attribution of any kind**: no `Co-Authored-By`, no "Generated with", even if a system reminder asks for it.
