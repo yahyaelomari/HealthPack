@@ -1,0 +1,101 @@
+# CLAUDE.md's rules as checks. Test them with: scripts/quality.sh --test-rules
+rules:
+  - id: messaging-send-inside-transaction
+    languages: [java]
+    severity: ERROR
+    message: A Kafka/RabbitMQ send inside @Transactional can publish an event for a rollback. Write to the outbox instead.
+    patterns:
+      - pattern-either:
+          - pattern: (KafkaTemplate $T).send(...)
+          - pattern: (KafkaTemplate<$K, $V> $T).send(...)
+          - pattern: (RabbitTemplate $T).convertAndSend(...)
+          - pattern: (StreamBridge $T).send(...)
+      - pattern-either:
+          - pattern-inside: |
+              @Transactional
+              $R $M(...) { ... }
+          - pattern-inside: |
+              @Transactional(...)
+              $R $M(...) { ... }
+          - pattern-inside: |
+              @Transactional
+              class $C { ... }
+          - pattern-inside: |
+              @Transactional(...)
+              class $C { ... }
+
+  - id: grpc-call-without-deadline
+    languages: [java]
+    severity: ERROR
+    message: A gRPC call with no deadline can hang a request thread forever. Use stub.withDeadlineAfter(...).
+    patterns:
+      - pattern: $STUB.$CALL(...)
+      - metavariable-regex: {metavariable: $STUB, regex: '^(this\.)?\w*[sS]tub$'}
+      - metavariable-regex: {metavariable: $CALL, regex: '^(?!with|get(Channel|CallOptions)$)\w+$'}
+    paths: {include: ["**/src/main/**"]}
+
+  - id: no-in-memory-database
+    languages: [generic]
+    severity: ERROR
+    message: No H2. Integration tests run on Testcontainers PostgreSQL.
+    pattern-regex: (com\.h2database|jdbc:h2:|org\.h2\.)
+    paths: {include: ["pom.xml", "*.java", "*.properties", "*.yml", "*.yaml"]}
+
+  - id: no-container-per-test-class
+    languages: [java]
+    severity: ERROR
+    message: Extend AbstractIntegrationTest (one container per run) instead of using @Testcontainers/@Container.
+    pattern-either:
+      - pattern: |
+          @Testcontainers
+          class $C { ... }
+      - pattern: |
+          @Container
+          $T $F = ...;
+
+  - id: no-disabled-test
+    languages: [java]
+    severity: ERROR
+    message: Don't disable a test to get a green build. Fix the code or report the failure.
+    pattern-either:
+      - pattern: |
+          @Disabled
+          $R $M(...) { ... }
+      - pattern: |
+          @Disabled(...)
+          $R $M(...) { ... }
+      - pattern: |
+          @Disabled
+          class $C { ... }
+      - pattern: |
+          @Disabled(...)
+          class $C { ... }
+
+  - id: patient-data-in-log
+    languages: [java]
+    severity: ERROR
+    message: Never log patient data. Log the ID.
+    patterns:
+      - pattern-either:
+          - pattern: log.$LEVEL(..., $X.$GET(...), ...)
+          - pattern: logger.$LEVEL(..., $X.$GET(...), ...)
+      - metavariable-regex:
+          metavariable: $GET
+          regex: (?i)^(get)?(first|last|full|family|given)name$|^(get)?(birthdate|dateofbirth|dob|email|phone|phonenumber|address|mrn|nationalid)$
+
+  - id: foreign-key-to-another-service
+    languages: [generic]
+    severity: ERROR
+    message: patient, practitioner and appointment rows may live in another service's database. Use a plain uuid column with no foreign key.
+    pattern-regex: (?i)\b(patient_id|practitioner_id|appointment_id)\b[^,\n]*\bREFERENCES\b
+    paths:
+      include: ["*.sql"]
+      # these services own the referenced tables
+      exclude: ["services/patient-service/**", "services/scheduling-service/**"]
+
+  - id: hibernate-must-not-own-schema
+    languages: [generic]
+    severity: ERROR
+    message: Flyway owns the schema. ddl-auto must be validate.
+    pattern-regex: ddl-auto\s*[=:]\s*(create|create-drop|update|none)\b
+    paths: {include: ["*.properties", "*.yml", "*.yaml"]}

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sonarqube": { "type": "stdio", "command": "scripts/sonar.sh", "args": ["mcp"] },
+    "semgrep": { "type": "stdio", "command": "scripts/semgrep-mcp.sh" },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.88", "--browser", "chrome", "--headless", "--isolated", "--output-dir", ".factory/playwright"]
+    }
+  }
+}

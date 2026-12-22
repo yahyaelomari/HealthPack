@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Agent factory (plans, briefs, reports, model health) ###
+.factory/
+.sonar/

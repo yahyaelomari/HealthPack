@@ -12,6 +12,7 @@ import com.yahyaelomari.healthpack.patient.service.PatientService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -62,7 +63,7 @@ public class PatientController {
                                                 @RequestParam(required = false) LocalDate birthDate,
                                                 @RequestParam(required = false) Gender gender,
                                                 @RequestParam(required = false) PatientStatus status,
-                                                Pageable pageable) {
+                                                @ParameterObject Pageable pageable) {
         PatientSearchCriteria criteria = new PatientSearchCriteria(mrn, lastName, firstName, birthDate, gender, status);
         return patientService.search(criteria, pageable);
     }

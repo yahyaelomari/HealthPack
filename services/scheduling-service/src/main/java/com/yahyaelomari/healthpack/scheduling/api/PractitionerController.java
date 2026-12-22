@@ -6,6 +6,7 @@ import com.yahyaelomari.healthpack.scheduling.service.PractitionerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,7 +38,7 @@ public class PractitionerController {
     }
 
     @GetMapping
-    public Page<PractitionerResponse> findAll(Pageable pageable) {
+    public Page<PractitionerResponse> findAll(@ParameterObject Pageable pageable) {
         return practitionerService.findAll(pageable);
     }
 }

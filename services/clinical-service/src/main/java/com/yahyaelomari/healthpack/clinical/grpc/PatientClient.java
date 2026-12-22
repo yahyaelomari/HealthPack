@@ -1,24 +1,33 @@
 package com.yahyaelomari.healthpack.clinical.grpc;
+
+import com.yahyaelomari.healthpack.clinical.exception.PatientServiceUnavailableException;
+import com.yahyaelomari.healthpack.common.grpc.GrpcCalls;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientRequest;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientResponse;
 import com.yahyaelomari.healthpack.proto.patient.PatientLookupServiceGrpc;
+import java.time.Duration;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.grpc.client.GrpcChannelFactory;
 import org.springframework.stereotype.Component;
-
-import java.util.UUID;
 
 @Component
 public class PatientClient {
 
     private final PatientLookupServiceGrpc.PatientLookupServiceBlockingStub stub;
+    private final Duration deadline;
 
-    public PatientClient(GrpcChannelFactory channelFactory) {
-        this.stub= PatientLookupServiceGrpc.newBlockingStub(channelFactory.createChannel("patient"));
+    public PatientClient(GrpcChannelFactory channels, @Value("${healthpack.grpc.patient.deadline}") Duration deadline) {
+        this.stub = PatientLookupServiceGrpc.newBlockingStub(channels.createChannel("patient"));
+        this.deadline = deadline;
     }
 
     public boolean exists(UUID patientId) {
-        GetPatientRequest request = GetPatientRequest.newBuilder().setId(patientId.toString()).build();
-        GetPatientResponse response = stub.getPatient(request);
-        return response.getFound();
+        GetPatientRequest request =
+                GetPatientRequest.newBuilder().setId(patientId.toString()).build();
+        return GrpcCalls.find(
+                        stub, deadline, timed -> timed.getPatient(request), PatientServiceUnavailableException::new)
+                .map(GetPatientResponse::getFound)
+                .orElse(false);
     }
 }

@@ -11,6 +11,7 @@ import com.yahyaelomari.healthpack.clinical.mapper.EncounterMapper;
 import com.yahyaelomari.healthpack.clinical.repository.EncounterRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -28,6 +29,8 @@ public class EncounterService {
     private final PatientClient patientClient;
 
 
+    // No transaction here: the gRPC patient check must not hold a database connection. save() runs in its own.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public EncounterResponse open(OpenEncounterRequest request) {
 
         if (!patientClient.exists(request.patientId())) {

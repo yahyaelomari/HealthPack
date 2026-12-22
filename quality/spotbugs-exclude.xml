@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Each exclusion says why. Add one only for a false positive, never to get past a real finding. -->
+<FindBugsFilter>
+    <!-- Generated: protobuf/gRPC stubs and MapStruct implementations -->
+    <Match><Package name="~com\.yahyaelomari\.healthpack\.proto.*"/></Match>
+    <Match><Class name="~.*MapperImpl"/></Match>
+    <!-- Spring injects shared singletons through constructors by design -->
+    <Match><Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/></Match>
+    <!-- Constructors that validate and throw: finalizer attacks don't apply (finalization is deprecated) -->
+    <Match><Bug pattern="CT_CONSTRUCTOR_THROW"/></Match>
+    <!-- FindSecBugs marks every controller method as an endpoint; informational only -->
+    <Match><Bug pattern="SPRING_ENDPOINT"/></Match>
+</FindBugsFilter>

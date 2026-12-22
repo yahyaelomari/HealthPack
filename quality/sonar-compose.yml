@@ -1,0 +1,20 @@
+# SonarQube Community Build for local use only. Driven by scripts/sonar.sh.
+# Port 9100, because MinIO uses 9000 and 9001.
+name: healthpack-quality
+services:
+  sonar-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: sonar, POSTGRES_PASSWORD: sonar, POSTGRES_DB: sonar }
+    volumes: [ "sonar-db:/var/lib/postgresql/data" ]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U sonar"], interval: 3s, retries: 20 }
+  sonarqube:
+    image: sonarqube@sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc
+    depends_on: { sonar-db: { condition: service_healthy } }
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonar
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: sonar
+    ports: [ "127.0.0.1:9100:9000" ]
+    volumes: [ "sonar-data:/opt/sonarqube/data", "sonar-extensions:/opt/sonarqube/extensions" ]
+    mem_limit: 3g
+volumes: { sonar-db: {}, sonar-data: {}, sonar-extensions: {} }

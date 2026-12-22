@@ -5,6 +5,7 @@ import com.yahyaelomari.healthpack.clinical.domain.EncounterStatus;
 import com.yahyaelomari.healthpack.clinical.domain.EncounterType;
 import com.yahyaelomari.healthpack.clinical.exception.EncounterClosedException;
 import com.yahyaelomari.healthpack.clinical.exception.PatientNotFoundException;
+import com.yahyaelomari.healthpack.clinical.exception.PatientServiceUnavailableException;
 import com.yahyaelomari.healthpack.clinical.service.EncounterService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -86,6 +87,23 @@ class EncounterControllerTest {
     }
 
     @Test
+    void openReturns503WhenThePatientServiceIsUnavailable() throws Exception {
+        when(encounterService.open(any())).thenThrow(new PatientServiceUnavailableException(null));
+
+        mockMvc.perform(post("/api/v1/encounters")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "patientId": "%s",
+                                  "practitionerId": "%s",
+                                  "type": "AMBULATORY",
+                                  "startedAt": "2026-01-01T10:00:00Z"
+                                }
+                                """.formatted(UUID.randomUUID(), UUID.randomUUID())))
+                .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
     void finishReturns409WhenTheEncounterIsAlreadyClosed() throws Exception {
         UUID id = UUID.randomUUID();
         when(encounterService.finish(eq(id), any())).thenThrow(new EncounterClosedException(id));
@@ -96,6 +114,19 @@ class EncounterControllerTest {
                                 { "endedAt": "2026-01-01T10:30:00Z" }
                                 """))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void finishReturns400WhenTheEndIsBeforeTheStart() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(encounterService.finish(eq(id), any())).thenThrow(new IllegalArgumentException("endedAt is before startedAt"));
+
+        mockMvc.perform(post("/api/v1/encounters/{id}/finish", id)
+                        .contentType("application/json")
+                        .content("""
+                                { "endedAt": "2026-01-01T09:00:00Z" }
+                                """))
+                .andExpect(status().isBadRequest());
     }
 
     private EncounterResponse sampleResponse(UUID id) {

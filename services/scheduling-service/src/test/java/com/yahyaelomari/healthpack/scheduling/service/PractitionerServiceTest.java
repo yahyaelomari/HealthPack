@@ -3,7 +3,9 @@ package com.yahyaelomari.healthpack.scheduling.service;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RegisterPractitionerRequest;
 import com.yahyaelomari.healthpack.scheduling.domain.Practitioner;
 import com.yahyaelomari.healthpack.scheduling.domain.Specialty;
+import com.yahyaelomari.healthpack.scheduling.exception.DuplicateNpiException;
 import com.yahyaelomari.healthpack.scheduling.exception.PractitionerNotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.yahyaelomari.healthpack.scheduling.mapper.PractitionerMapper;
 import com.yahyaelomari.healthpack.scheduling.repository.PractitionerRepository;
 import org.junit.jupiter.api.Test;
@@ -35,12 +37,12 @@ class PractitionerServiceTest {
 
     @Test
     void registerSavesAPractitionerWithTheGivenNpi() {
-        when(practitionerRepository.save(any(Practitioner.class))).thenAnswer(call -> call.getArgument(0));
+        when(practitionerRepository.saveAndFlush(any(Practitioner.class))).thenAnswer(call -> call.getArgument(0));
 
         practitionerService.register(
                 new RegisterPractitionerRequest("1234567890", "Dr. Jamie Doe", Specialty.CARDIOLOGY));
 
-        verify(practitionerRepository).save(argThat(p -> p.getNpi().equals("1234567890")));
+        verify(practitionerRepository).saveAndFlush(argThat(p -> p.getNpi().equals("1234567890")));
     }
 
     @Test
@@ -50,5 +52,25 @@ class PractitionerServiceTest {
 
         assertThatThrownBy(() -> practitionerService.findById(id))
                 .isInstanceOf(PractitionerNotFoundException.class);
+    }
+
+    @Test
+    void registerThrowsDuplicateNpiWhenTheNpiConstraintIsViolated() {
+        when(practitionerRepository.saveAndFlush(any(Practitioner.class)))
+                .thenThrow(new DataIntegrityViolationException("x", new RuntimeException("violates unique constraint \"uk_practitioner_npi\"")));
+
+        assertThatThrownBy(() -> practitionerService.register(
+                new RegisterPractitionerRequest("1234567890", "Dr. Jamie Doe", Specialty.CARDIOLOGY)))
+                .isInstanceOf(DuplicateNpiException.class);
+    }
+
+    @Test
+    void registerRethrowsOtherIntegrityViolations() {
+        when(practitionerRepository.saveAndFlush(any(Practitioner.class)))
+                .thenThrow(new DataIntegrityViolationException("x", new RuntimeException("violates not-null constraint")));
+
+        assertThatThrownBy(() -> practitionerService.register(
+                new RegisterPractitionerRequest("1234567890", "Dr. Jamie Doe", Specialty.CARDIOLOGY)))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

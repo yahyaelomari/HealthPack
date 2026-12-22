@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -29,6 +30,8 @@ public class AppointmentService {
     private final AppointmentMapper appointmentMapper;
     private final PatientClient patientClient;
 
+    // No transaction here: the gRPC patient check must not hold a database connection. save() runs in its own.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AppointmentResponse book(BookAppointmentRequest request) {
         if (!patientClient.exists(request.patientId())) {
             throw new PatientNotFoundException(request.patientId());

@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(scripts/check.sh)",
+      "Bash(scripts/check.sh *)",
+      "Bash(scripts/quality.sh)",
+      "Bash(scripts/quality.sh *)",
+      "Bash(scripts/sonar.sh scan)",
+      "Bash(scripts/sonar.sh gate)",
+      "Bash(scripts/dast.sh *)",
+      "Bash(node evals/reviewer/run.mjs --check)",
+      "Bash(node factory/route.mjs *)",
+      "Bash(./mvnw *)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git ls-files *)",
+      "Edit(/services/**)",
+      "Edit(/platform/**)",
+      "Edit(/infra/**)",
+      "Edit(/docs/**)",
+      "Edit(/diagrams/**)",
+      "Edit(/.factory/**)"
+    ],
+    "deny": [
+      "Read(/.env)",
+      "Read(/.env.*)",
+      "Read(~/.secrets/**)",
+      "Read(~/.config/opencode/secrets/**)",
+      "Read(~/.config/healthpack/**)",
+      "Bash(git commit *--no-verify*)",
+      "Bash(git commit -n *)",
+      "Bash(git commit * -n *)",
+      "Bash(git -c *)"
+    ]
+  }
+}
