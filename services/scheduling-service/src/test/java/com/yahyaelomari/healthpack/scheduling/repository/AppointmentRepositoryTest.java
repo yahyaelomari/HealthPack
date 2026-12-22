@@ -56,8 +56,9 @@ class AppointmentRepositoryTest extends AbstractIntegrationTest {
         Instant end = start.plusSeconds(1800);
         appointmentRepository.saveAndFlush(newAppointment(first.getId(), start, end));
 
-        // No exception expected: different practitioner, identical time is fine.
-        appointmentRepository.saveAndFlush(newAppointment(second.getId(), start, end));
+        // Different practitioner, identical time is fine.
+        Appointment saved = appointmentRepository.saveAndFlush(newAppointment(second.getId(), start, end));
+        assertThat(appointmentRepository.findById(saved.getId())).isPresent();
     }
 
     @Test
@@ -70,8 +71,9 @@ class AppointmentRepositoryTest extends AbstractIntegrationTest {
         first.cancel("patient asked to reschedule");
         appointmentRepository.saveAndFlush(first);
 
-        // No exception expected: cancelling freed the slot.
-        appointmentRepository.saveAndFlush(newAppointment(practitioner.getId(), start, end));
+        // Cancelling freed the slot.
+        Appointment rebooked = appointmentRepository.saveAndFlush(newAppointment(practitioner.getId(), start, end));
+        assertThat(appointmentRepository.findById(rebooked.getId())).isPresent();
     }
 
     /**
