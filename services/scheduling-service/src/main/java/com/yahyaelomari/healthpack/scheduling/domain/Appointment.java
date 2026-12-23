@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -67,6 +68,10 @@ public class Appointment {
     @Column(name = "reason", length = 500)
     private String reason;
 
+    /** When to remind the patient. Null once that has happened, or when no reminder is needed. */
+    @Column(name = "remind_at")
+    private Instant remindAt;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -104,6 +109,7 @@ public class Appointment {
         }
         this.status = AppointmentStatus.CANCELLED;
         this.reason = reason;
+        this.remindAt = null;
     }
 
     public void complete() {
@@ -111,6 +117,7 @@ public class Appointment {
             throw new StatusConflictException("only a confirmed appointment can be completed, was " + status);
         }
         this.status = AppointmentStatus.COMPLETED;
+        this.remindAt = null;
     }
 
     public void reschedule(Instant newStart, Instant newEnd) {
@@ -119,6 +126,12 @@ public class Appointment {
         }
         this.slotStart = Objects.requireNonNull(newStart, "slotStart is required");
         this.slotEnd = requireAfterStart(newEnd, this.slotStart);
+    }
+
+    /** For a new time. An appointment closer than the lead time gets none: the patient has only just arranged it. */
+    public void planReminder(Duration leadTime, Instant now) {
+        Instant time = slotStart.minus(leadTime);
+        this.remindAt = time.isAfter(now) ? time : null;
     }
 
     // ── derived values ───────────────────────────────────────────────────────

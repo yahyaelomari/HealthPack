@@ -3,6 +3,7 @@ package com.yahyaelomari.healthpack.scheduling.service;
 import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.BookAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentRequest;
+import com.yahyaelomari.healthpack.scheduling.config.ReminderProperties;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
 import com.yahyaelomari.healthpack.scheduling.domain.Slot;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
@@ -46,6 +47,7 @@ public class AppointmentService {
     private final SlotHolds slotHolds;
     private final Clock clinicClock;
     private final PatientNotices notices;
+    private final ReminderProperties reminders;
     private final TransactionOperations transaction;
 
     // No transaction here: the gRPC patient check must not hold a database connection. Only the save has one.
@@ -156,6 +158,7 @@ public class AppointmentService {
     // no_double_booking (V1__scheduling.sql) checks, and both can lose that
     // race the same two ways — see SlotUnavailableException's javadoc.
     private Appointment saveOrThrowIfSlotTaken(Appointment appointment) {
+        appointment.planReminder(reminders.leadTime(), clinicClock.instant());
         try {
             return appointmentRepository.saveAndFlush(appointment);
         } catch (DataIntegrityViolationException | CannotAcquireLockException e) {

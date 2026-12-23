@@ -36,6 +36,10 @@ public class PatientNotices {
         send("appointment-cancelled", "APPOINTMENT_CANCELLED", appointment);
     }
 
+    public void comingUp(Appointment appointment) {
+        send("appointment-reminder", "APPOINTMENT_REMINDER", appointment);
+    }
+
     private void send(String type, String template, Appointment appointment) {
         Practitioner practitioner =
                 practitioners.findById(appointment.getPractitionerId()).orElseThrow();
