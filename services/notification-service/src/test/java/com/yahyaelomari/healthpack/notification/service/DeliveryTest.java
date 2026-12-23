@@ -3,22 +3,23 @@ package com.yahyaelomari.healthpack.notification.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.yahyaelomari.healthpack.notification.config.DeliveryProperties;
-import com.yahyaelomari.healthpack.notification.domain.DeliveryAttempt;
+import com.yahyaelomari.healthpack.notification.domain.Channel;
 import com.yahyaelomari.healthpack.notification.domain.NotificationPreference;
 import com.yahyaelomari.healthpack.notification.domain.NotificationRequest;
 import com.yahyaelomari.healthpack.notification.domain.NotificationStatus;
 import com.yahyaelomari.healthpack.notification.domain.NotificationTemplate;
 import com.yahyaelomari.healthpack.notification.domain.Priority;
 import com.yahyaelomari.healthpack.notification.domain.RecipientType;
+import com.yahyaelomari.healthpack.notification.exception.ChannelFailedException;
+import com.yahyaelomari.healthpack.notification.exception.NoAddressException;
 import com.yahyaelomari.healthpack.notification.exception.PatientServiceUnavailableException;
 import com.yahyaelomari.healthpack.notification.grpc.Contact;
 import com.yahyaelomari.healthpack.notification.grpc.PatientClient;
@@ -31,12 +32,10 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.ArgumentCaptor;
 import org.springframework.mail.MailSendException;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -46,102 +45,100 @@ class DeliveryTest {
     private static final Instant NOON = Instant.parse("2099-01-05T12:00:00Z");
     private static final UUID ID = UUID.randomUUID();
     private static final UUID PATIENT = UUID.randomUUID();
-    private static final String ADDRESS = "pat@example.com";
-    private static final Email EMAIL = new Email("subject", "text", "<p>html</p>");
+    private static final Contact CONTACT = new Contact("pat@example.com", false);
 
     private final NotificationRequestRepository requests = mock(NotificationRequestRepository.class);
     private final PreferenceService preferences = mock(PreferenceService.class);
     private final PatientClient patients = mock(PatientClient.class);
-    private final EmailWriter writer = mock(EmailWriter.class);
-    private final EmailSender sender = mock(EmailSender.class);
+    private final ChannelSender email = mock(ChannelSender.class);
+    private final ChannelSender push = mock(ChannelSender.class);
     private final DeliveryRecorder recorder = mock(DeliveryRecorder.class);
     private final Delivery delivery = new Delivery(
             requests,
             preferences,
             patients,
-            writer,
-            sender,
+            List.of(email, push),
             recorder,
             new DeliveryProperties(Duration.ofSeconds(2), List.of(Duration.ofMinutes(1), Duration.ofMinutes(5))),
             Clock.fixed(NOON, ZoneOffset.UTC));
 
     @BeforeEach
-    void aPatientWhoWantsEmailAndHasAnAddress() {
-        prefer(true, null, null);
-        when(patients.contactOf(PATIENT)).thenReturn(Optional.of(new Contact(ADDRESS, false)));
-        when(writer.write(any(), any())).thenReturn(EMAIL);
+    void aPatientWhoWantsEmailAndHasNoBrowser() {
+        when(email.channel()).thenReturn(Channel.EMAIL);
+        when(push.channel()).thenReturn(Channel.PUSH);
+        when(email.isWanted(any(), any())).thenReturn(true);
+        preferQuiet(null, null);
+        when(patients.contactOf(PATIENT)).thenReturn(Optional.of(CONTACT));
     }
 
     @Test
     void itIsSentAndTheAttemptIsRecorded() {
         NotificationRequest request = deliver(request(Priority.ROUTINE, null));
 
-        verify(sender).send(ID, ADDRESS, EMAIL);
+        verify(email).send(request, CONTACT);
+        verify(push, never()).send(any(), any());
+        verify(recorder).succeeded(ID, Channel.EMAIL);
         assertThat(request.getStatus()).isEqualTo(NotificationStatus.SENT);
-        assertThat(recordedFor(request).isSuccessful()).isTrue();
     }
 
     @Test
     void afterItsLastUsefulMomentItIsDropped() {
-        NotificationRequest request = deliver(request(Priority.CRITICAL, NOON));
-
-        assertDropped(request, NotificationStatus.EXPIRED);
+        assertDropped(deliver(request(Priority.CRITICAL, NOON)), NotificationStatus.EXPIRED);
     }
 
     @Test
-    void someoneWhoSwitchedEmailOffGetsNone() {
-        prefer(false, null, null);
+    void someoneWhoWantsNoChannelGetsNothing() {
+        when(email.isWanted(any(), any())).thenReturn(false);
 
         assertDropped(deliver(request(Priority.ROUTINE, null)), NotificationStatus.SUPPRESSED);
     }
 
     @Test
-    void inTheQuietHoursItWaitsForTheirEnd() {
-        prefer(true, LocalTime.of(11, 0), LocalTime.of(14, 0));
+    void inTheQuietHoursItWaitsForTheirEndUnlessItIsCritical() {
+        preferQuiet(LocalTime.of(11, 0), LocalTime.of(14, 0));
 
-        NotificationRequest request = deliver(request(Priority.ROUTINE, null));
+        NotificationRequest routine = deliver(request(Priority.ROUTINE, null));
 
-        assertDropped(request, NotificationStatus.PENDING);
-        assertThat(request.getNextAttemptAt()).isEqualTo(Instant.parse("2099-01-05T14:00:00Z"));
-        assertThat(request.getAttempts()).isZero();
-    }
-
-    @Test
-    void aCriticalMessageIgnoresPreferencesAndQuietHours() {
-        NotificationRequest request = deliver(request(Priority.CRITICAL, null));
-
-        verifyNoInteractions(preferences);
-        assertThat(request.getStatus()).isEqualTo(NotificationStatus.SENT);
+        assertDropped(routine, NotificationStatus.PENDING);
+        assertThat(routine.getNextAttemptAt()).isEqualTo(Instant.parse("2099-01-05T14:00:00Z"));
+        assertThat(routine.getAttempts()).isZero();
+        assertThat(deliver(request(Priority.CRITICAL, null)).getStatus()).isEqualTo(NotificationStatus.SENT);
     }
 
     @Test
     void nobodyWritesToAPatientWhoHasDied() {
-        when(patients.contactOf(PATIENT)).thenReturn(Optional.of(new Contact(ADDRESS, true)));
+        when(patients.contactOf(PATIENT)).thenReturn(Optional.of(new Contact("pat@example.com", true)));
 
         assertDropped(deliver(request(Priority.ROUTINE, null)), NotificationStatus.SUPPRESSED);
     }
 
-    @ParameterizedTest(name = "found: {0}")
-    @ValueSource(booleans = {true, false})
-    void withoutAnAddressThereIsNothingToTryAgain(boolean found) {
-        when(patients.contactOf(PATIENT)).thenReturn(found ? Optional.of(new Contact(null, false)) : Optional.empty());
+    @Test
+    void withoutAnAddressThereIsNothingToTryAgain() {
+        doThrow(new NoAddressException()).when(email).send(any(), any());
 
         NotificationRequest request = deliver(request(Priority.ROUTINE, null));
 
         assertThat(request.getStatus()).isEqualTo(NotificationStatus.FAILED);
-        assertThat(recordedFor(request).getProblem()).isEqualTo("NoAddress");
-        verifyNoInteractions(sender);
+        verify(recorder).failed(ID, Channel.EMAIL, "NoAddress");
+    }
+
+    @Test
+    void oneChannelWithoutAnAddressDoesNotMatterWhenAnotherWorks() {
+        when(push.isWanted(any(), any())).thenReturn(true);
+        doThrow(new NoAddressException()).when(email).send(any(), any());
+
+        assertThat(deliver(request(Priority.ROUTINE, null)).getStatus()).isEqualTo(NotificationStatus.SENT);
     }
 
     @Test
     void aFailureIsTriedAgainLaterAndLaterUntilItIsGivenUp() {
         // The answer of a mail server names the address, so only the kind of failure may be kept
-        doThrow(new MailSendException("550 no mailbox " + ADDRESS)).when(sender).send(any(), any(), any());
-        NotificationRequest request = request(Priority.ROUTINE, null);
+        doThrow(new MailSendException("550 no mailbox pat@example.com"))
+                .when(email)
+                .send(any(), any());
+        NotificationRequest request = deliver(request(Priority.ROUTINE, null));
 
-        deliver(request);
         assertThat(request.getNextAttemptAt()).isEqualTo(NOON.plus(Duration.ofMinutes(1)));
-        assertThat(recordedFor(request).getProblem()).isEqualTo("MailSendException");
         delivery.deliver(ID);
         assertThat(request.getNextAttemptAt()).isEqualTo(NOON.plus(Duration.ofMinutes(5)));
         assertThat(request.getStatus()).isEqualTo(NotificationStatus.PENDING);
@@ -149,31 +146,56 @@ class DeliveryTest {
 
         assertThat(request.getStatus()).isEqualTo(NotificationStatus.FAILED);
         assertThat(request.getAttempts()).isEqualTo(3);
+        verify(recorder, times(3)).failed(ID, Channel.EMAIL, "MailSendException");
         assertThatThrownBy(request::sent).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
-    void whenPatientServiceIsDownItIsTriedAgain() {
-        when(patients.contactOf(PATIENT)).thenThrow(new PatientServiceUnavailableException(null));
-
+    void onlyTheChannelThatFailedIsTriedAgain() {
+        when(push.isWanted(any(), any())).thenReturn(true);
+        doThrow(new ChannelFailedException(500)).when(push).send(any(), any());
         NotificationRequest request = deliver(request(Priority.ROUTINE, null));
-
         assertThat(request.getStatus()).isEqualTo(NotificationStatus.PENDING);
-        assertThat(request.getNextAttemptAt()).isAfter(NOON);
+
+        when(recorder.channelsThatWorked(ID)).thenReturn(Set.of(Channel.EMAIL));
+        delivery.deliver(ID);
+        delivery.deliver(ID);
+
+        verify(email, times(1)).send(any(), any());
+        verify(push, times(3)).send(any(), any());
+        assertThat(request.getStatus()).as("the email arrived").isEqualTo(NotificationStatus.SENT);
     }
 
     @Test
-    void aPractitionerCannotBeReachedYet() {
-        NotificationRequest request = request(Priority.ROUTINE, null);
-        ReflectionTestUtils.setField(request, "recipientType", RecipientType.PRACTITIONER);
+    void whenPatientServiceIsDownItIsTriedAgainUntilItIsGivenUp() {
+        when(patients.contactOf(PATIENT)).thenThrow(new PatientServiceUnavailableException(null));
 
-        assertThat(deliver(request).getStatus()).isEqualTo(NotificationStatus.FAILED);
-        verifyNoInteractions(patients, sender);
+        NotificationRequest request = deliver(request(Priority.ROUTINE, null));
+        assertThat(request.getStatus()).isEqualTo(NotificationStatus.PENDING);
+        assertThat(request.getNextAttemptAt()).isAfter(NOON);
+        delivery.deliver(ID);
+        delivery.deliver(ID);
+
+        assertThat(request.getStatus()).isEqualTo(NotificationStatus.FAILED);
+        verify(email, never()).send(any(), any());
     }
 
-    private void prefer(boolean email, LocalTime quietStart, LocalTime quietEnd) {
+    @Test
+    void aPersonWithoutAPatientRecordHasNoContact() {
+        Contact nobody = new Contact(null, false);
+        when(patients.contactOf(PATIENT)).thenReturn(Optional.empty());
+        NotificationRequest unknown = deliver(request(Priority.ROUTINE, null));
+        verify(email).send(unknown, nobody);
+
+        NotificationRequest practitioner = request(Priority.ROUTINE, null);
+        ReflectionTestUtils.setField(practitioner, "recipientType", RecipientType.PRACTITIONER);
+        deliver(practitioner);
+        verify(patients, times(1)).contactOf(any());
+    }
+
+    private void preferQuiet(LocalTime start, LocalTime end) {
         when(preferences.of(PATIENT))
-                .thenReturn(new NotificationPreference(PATIENT, email, quietStart, quietEnd, ZoneId.of("UTC")));
+                .thenReturn(new NotificationPreference(PATIENT, true, start, end, ZoneId.of("UTC")));
     }
 
     private NotificationRequest deliver(NotificationRequest request) {
@@ -185,15 +207,7 @@ class DeliveryTest {
     private void assertDropped(NotificationRequest request, NotificationStatus status) {
         assertThat(request.getStatus()).isEqualTo(status);
         verify(recorder).save(request);
-        verify(recorder, never()).save(any(), any());
-        verifyNoInteractions(sender);
-    }
-
-    private DeliveryAttempt recordedFor(NotificationRequest request) {
-        ArgumentCaptor<DeliveryAttempt> attempt = ArgumentCaptor.forClass(DeliveryAttempt.class);
-        verify(recorder).save(eq(request), attempt.capture());
-        assertThat(attempt.getValue().getRequestId()).isEqualTo(ID);
-        return attempt.getValue();
+        verify(email, never()).send(any(), any());
     }
 
     private static NotificationRequest request(Priority priority, Instant expiresAt) {

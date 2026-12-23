@@ -119,17 +119,17 @@ public class NotificationRequest {
         finish(NotificationStatus.SENT);
     }
 
-    /** One more failure: wait for the next delay, or give up when there is none left. */
-    public void failed(List<Duration> retryDelays, Instant now) {
-        if (attempts < retryDelays.size()) {
-            postponeTo(now.plus(retryDelays.get(attempts)));
-        } else {
-            finish(NotificationStatus.FAILED);
-        }
+    /** @param retryDelays how long to wait after the first try, the second and so on */
+    public boolean hasTriesLeft(List<Duration> retryDelays) {
+        return attempts < retryDelays.size();
+    }
+
+    public void tryAgain(List<Duration> retryDelays, Instant now) {
+        postponeTo(now.plus(retryDelays.get(attempts)));
         attempts++;
     }
 
-    /** For a failure that trying again won't change. */
+    /** It reached nobody, and trying again won't change that or has been done often enough. */
     public void giveUp() {
         attempts++;
         finish(NotificationStatus.FAILED);

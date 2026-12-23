@@ -24,6 +24,9 @@ public class SecurityConfig {
                         // PreferenceController lets a patient in for their own preferences only
                         .requestMatchers("/api/v1/notifications/preferences/**")
                         .hasAnyRole(PATIENT, ADMIN)
+                        // The same goes for the browsers a patient subscribes
+                        .requestMatchers("/api/v1/push-subscriptions/**")
+                        .hasRole(PATIENT)
                         .requestMatchers(HttpMethod.GET, "/api/v1/notifications")
                         .hasRole(ADMIN));
     }
