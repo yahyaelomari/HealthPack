@@ -1,29 +1,24 @@
 package com.yahyaelomari.healthpack.clinical.config;
 
+import static com.yahyaelomari.healthpack.common.security.Roles.PRACTITIONER;
+
+import com.yahyaelomari.healthpack.common.security.ServiceSecurity;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
+/** Who may call what. The public paths and the JWT check are in {@link ServiceSecurity}. */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private static final String[] PUBLIC_PATHS = {
-            "/swagger-ui/**",
-            "/swagger-ui.html",
-            "/v3/api-docs/**",
-            "/actuator/health/**"
-    };
-
+    // Clinical data is for the people who treat the patient. An admin runs the clinic and has no reason to read it.
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-                .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(PUBLIC_PATHS).permitAll()
-                        .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> {}));
-        return http.build();
+        return ServiceSecurity.build(http, requests -> requests
+                .requestMatchers("/api/v1/encounters/**", "/api/v1/conditions/**")
+                .hasRole(PRACTITIONER));
     }
 }

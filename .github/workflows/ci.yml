@@ -67,7 +67,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [patient-service, scheduling-service, clinical-service]
+        # The demo user whose role reaches most of the service
+        include:
+          - { service: patient-service, user: dr.doe }
+          - { service: scheduling-service, user: admin.user }
+          - { service: clinical-service, user: dr.doe }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -76,7 +80,7 @@ jobs:
         uses: ./.github/actions/setup-build
 
       - name: ZAP scan of ${{ matrix.service }}
-        run: scripts/dast.sh ${{ matrix.service }}
+        run: scripts/dast.sh ${{ matrix.service }} ${{ matrix.user }}
 
       - name: Keep the ZAP report
         if: always()
