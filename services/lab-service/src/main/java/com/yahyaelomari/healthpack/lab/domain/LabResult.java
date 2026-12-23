@@ -70,6 +70,11 @@ public class LabResult {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** The patient is in danger now. */
+    public boolean isCritical() {
+        return flag != null && flag.isCritical();
+    }
+
     /**
      * Compares a value with everything that is known about it. Whoever sees the bigger problem wins: a laboratory may
      * know something about the sample that we don't, and some laboratories never mark a dangerous value.

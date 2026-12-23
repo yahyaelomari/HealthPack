@@ -7,7 +7,7 @@ where it's needed, when it's needed.
 HealthPack is an integrated care platform built as **15 Spring Boot microservices** that keep those
 pieces in sync by broadcasting to each other, so nobody has to remember to notify anybody.
 
-> **Status:** M6 — whatever happens to a patient, an appointment or a visit is published as a fact in Kafka, and an audit log keeps all of it in a chain that shows every later change. Visits, measurements and diagnoses are one timeline, with official codes. Next: lab and pharmacy (M7).
+> **Status:** M6 — whatever happens to a patient, an appointment or a visit is published as a fact in Kafka, and an audit log keeps all of it in a chain that shows every later change. Visits, measurements and diagnoses are one timeline, with official codes. Laboratories report results, and a dangerous one raises an alert. Next: prescriptions (M7).
 > **Roadmap:** v0.1 Nov 2026 · v0.2 Dec 2026 · v0.3 Mar 2027 · v1.0 mid-2027
 > Built one service at a time. The table below marks what exists and what doesn't.
 
@@ -109,7 +109,7 @@ a dead-letter queue matter.
 | `patient-service` | 8502 | 9502 | Patient identity and demographics | ✅ M1 |
 | `scheduling-service` | 8503 | — | Availability, slots, appointments | ✅ M3 |
 | `clinical-service` | 8504 | 9504 | Encounters, observations, conditions, timeline | ✅ M6 |
-| `lab-service` | 8505 | — | Lab orders, HL7 v2 ingestion, critical values ([docs](docs/lab-results.md)) | 🚧 orders and results done, critical values next |
+| `lab-service` | 8505 | — | Lab orders, HL7 v2 ingestion, critical values ([docs](docs/lab-results.md)) | ✅ M7 |
 | `pharmacy-service` | 8506 | — | Prescriptions, interaction checks | ⬜ M7 |
 | `billing-service` | 8507 | — | Invoices, Stripe payments | ⬜ M10 |
 | `terminology-service` | 8508 | 9508 | ICD-10, RxNorm, LOINC lookups, drug interactions ([docs](docs/terminology.md)) | ✅ M7 |

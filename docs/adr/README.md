@@ -17,3 +17,4 @@ One page per decision that would be expensive to change: what the problem was, w
 | 11 | [The browser never sees a token](0011-the-browser-never-sees-a-token.md) |
 | 12 | [A fact is published once, for everyone, and kept](0012-facts-in-kafka.md) |
 | 13 | [A changed audit log can be noticed, even by whoever runs the database](0013-audit-chain.md) |
+| 14 | [An alert can arrive twice, but never not at all](0014-critical-values-with-kafka-streams.md) |

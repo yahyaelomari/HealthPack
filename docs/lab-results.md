@@ -53,6 +53,12 @@ The patient's name and birth date in `PID` are never read, stored or logged.
 
 Three sources are compared, and whoever sees the biggest problem wins: the reference range, the laboratory's own mark in `OBX-8` (`N`, `L`, `H`, `LL`, `HH`), and HealthPack's table `critical_limit`. Not every laboratory marks dangerous values, so the table is a second pair of eyes. It has 13 common limits for adults, **as a demo and not for the care of real patients**. A limit only counts for a value in the same unit.
 
+## When a patient is in danger
+
+A critical value causes the fact `lab-result.critical` on the Kafka topic `healthpack.lab-alerts`, a second or two after it was saved. It names the order, the patient, the practitioner and the visit, and not the test or the value.
+
+Measured again within 15 minutes, the same test of the same patient causes no second alert. It does if the value was too high and is now too low, and it does again after 15 minutes. `CRITICAL_VALUE_DEDUPE_WINDOW` changes the time. [ADR 14](adr/0014-critical-values-with-kafka-streams.md) explains how this works, and why an alert can arrive twice but never get lost.
+
 ## The answer
 
 It is an HL7 message as well, and `MSA-1` says how it went.

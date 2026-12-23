@@ -29,7 +29,9 @@ public class OutboxRelay {
     private final RabbitSender sender;
 
     /** Only one copy of the service at a time, otherwise two could send the same messages out of order. */
-    @Scheduled(fixedDelayString = "${healthpack.outbox.interval:1s}")
+    @Scheduled(
+            initialDelayString = "${healthpack.outbox.interval:1s}",
+            fixedDelayString = "${healthpack.outbox.interval:1s}")
     @SchedulerLock(name = "outbox-relay", lockAtMostFor = "2m")
     public void sendWaiting() {
         long end = System.nanoTime() + LONGEST_RUN.toNanos();

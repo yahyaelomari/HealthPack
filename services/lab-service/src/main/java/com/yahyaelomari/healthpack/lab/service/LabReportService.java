@@ -10,6 +10,7 @@ import com.yahyaelomari.healthpack.lab.domain.CriticalLimit;
 import com.yahyaelomari.healthpack.lab.domain.LabOrder;
 import com.yahyaelomari.healthpack.lab.domain.LabResult;
 import com.yahyaelomari.healthpack.lab.domain.OrderStatus;
+import com.yahyaelomari.healthpack.lab.event.CriticalValues;
 import com.yahyaelomari.healthpack.lab.event.LabOrderFacts;
 import com.yahyaelomari.healthpack.lab.hl7.LabMessages;
 import com.yahyaelomari.healthpack.lab.hl7.LabReport;
@@ -47,6 +48,7 @@ public class LabReportService {
     private final ReceivedMessages received;
     private final CriticalLimits criticalLimits;
     private final LabOrderFacts facts;
+    private final CriticalValues criticalValues;
     private final TransactionOperations transaction;
 
     /**
@@ -91,10 +93,11 @@ public class LabReportService {
         }
         order.markResulted();
         List<CriticalLimit> limits = criticalLimits.of(tests.keySet());
-        results.saveAll(reported.values().stream()
+        List<LabResult> saved = results.saveAll(reported.values().stream()
                 .map(value -> resultOf(order, value, tests.get(value.code()), limitOf(value, limits)))
                 .toList());
         facts.finalized(order);
+        saved.stream().filter(LabResult::isCritical).forEach(result -> criticalValues.found(order, result));
     }
 
     private Map<String, CodedConcept> testsIn(LabReport report) {

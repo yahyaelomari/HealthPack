@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -60,6 +61,9 @@ class LabReportApiTest extends AbstractIntegrationTest {
 
     @Autowired
     private LabResultRepository results;
+
+    @Autowired
+    private JdbcClient jdbc;
 
     @MockitoBean
     private CodeLookup codes;
@@ -116,6 +120,16 @@ class LabReportApiTest extends AbstractIntegrationTest {
 
         mockMvc.perform(as("PATIENT", get("/api/v1/lab-orders/{id}/results", order.getId())))
                 .andExpect(jsonPath("$[*].flag").value(contains("NORMAL", "CRITICAL_HIGH")));
+        assertThat(criticalValuesOf(order)).isOne();
+    }
+
+    @Test
+    void anAbnormalValueThatIsNoDangerCausesNoAlert() throws Exception {
+        LabOrder order = order(Priority.STAT, NINE);
+
+        send(Messages.results(controlId, patient, order.getId()));
+
+        assertThat(criticalValuesOf(order)).isZero();
     }
 
     @Test
@@ -263,6 +277,16 @@ class LabReportApiTest extends AbstractIntegrationTest {
                 .priority(priority)
                 .orderedAt(orderedAt)
                 .build());
+    }
+
+    /** What waits to be judged by the stream, which doesn't run here. */
+    private int criticalValuesOf(LabOrder order) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM outbox_event
+                        WHERE topic = 'lab-service.critical-values' AND event -> 'data' ->> 'labOrderId' = :order""")
+                .param("order", order.getId().toString())
+                .query(Integer.class)
+                .single();
     }
 
     private OrderStatus statusOf(LabOrder order) {
