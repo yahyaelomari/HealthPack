@@ -31,7 +31,7 @@ import org.springframework.stereotype.Service;
 public class Delivery {
 
     /** Somebody without a record, or one we can't look up. */
-    private static final Contact UNKNOWN = new Contact(null, false);
+    private static final Contact UNKNOWN = new Contact(null, null, false);
 
     private final NotificationRequestRepository requests;
     private final PreferenceService preferences;

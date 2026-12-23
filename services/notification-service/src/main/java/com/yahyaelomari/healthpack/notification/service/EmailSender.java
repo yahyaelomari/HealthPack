@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 public class EmailSender implements ChannelSender {
 
     private final JavaMailSender mail;
-    private final EmailWriter writer;
+    private final MessageWriter writer;
     private final EmailProperties settings;
 
     @Override
@@ -37,7 +37,7 @@ public class EmailSender implements ChannelSender {
         if (contact.email() == null) {
             throw new NoAddressException();
         }
-        Email email = writer.write(request.getTemplate(), request.getVariables());
+        Email email = writer.email(request.getTemplate(), request.getVariables());
         String domain = settings.from().substring(settings.from().indexOf('@'));
         mail.send(message -> {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());

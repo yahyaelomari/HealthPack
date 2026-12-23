@@ -51,4 +51,6 @@ message GetPatientContactResponse {
   string email = 2;
   // True for a patient who has died. Nobody should write to them any more.
   bool do_not_contact = 3;
+  // As it was typed in, or empty when there is none.
+  string phone = 4;
 }

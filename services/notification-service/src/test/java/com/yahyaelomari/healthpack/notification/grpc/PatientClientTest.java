@@ -57,9 +57,9 @@ class PatientClientTest {
 
     @Test
     void aPatientIsReachedByEmailUnlessThereIsNoneOrTheyHaveDied() {
-        assertThat(client.contactOf(WITH_EMAIL)).contains(new Contact("pat@example.com", false));
-        assertThat(client.contactOf(WITHOUT_EMAIL)).contains(new Contact(null, false));
-        assertThat(client.contactOf(DIED)).contains(new Contact("pat@example.com", true));
+        assertThat(client.contactOf(WITH_EMAIL)).contains(new Contact("pat@example.com", "+33612345678", false));
+        assertThat(client.contactOf(WITHOUT_EMAIL)).contains(new Contact(null, null, false));
+        assertThat(client.contactOf(DIED)).contains(new Contact("pat@example.com", null, true));
         assertThat(client.contactOf(UUID.randomUUID())).isEmpty();
     }
 
@@ -71,7 +71,7 @@ class PatientClientTest {
 
     @Test
     void anAddressDoesNotReachTheLogByAccident() {
-        assertThat(new Contact("pat@example.com", false)).asString().doesNotContain("pat");
+        assertThat(new Contact("pat@example.com", null, false)).asString().doesNotContain("pat");
     }
 
     private static class FakePatientService extends PatientLookupServiceGrpc.PatientLookupServiceImplBase {
@@ -92,6 +92,9 @@ class PatientClientTest {
                     .setDoNotContact(id.equals(DIED));
             if (id.equals(WITH_EMAIL) || id.equals(DIED)) {
                 response.setEmail("pat@example.com");
+            }
+            if (id.equals(WITH_EMAIL)) {
+                response.setPhone("+33612345678");
             }
             observer.onNext(response.build());
             observer.onCompleted();

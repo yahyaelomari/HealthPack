@@ -7,6 +7,7 @@ import java.time.LocalTime;
 /** Quiet hours are null for someone who has none. */
 public record PreferenceResponse(
         boolean emailEnabled,
+        boolean smsEnabled,
         @Schema(type = "string", example = "22:00") LocalTime quietStart,
         @Schema(type = "string", example = "07:00") LocalTime quietEnd,
         String timeZone) {
@@ -14,6 +15,7 @@ public record PreferenceResponse(
     public static PreferenceResponse of(NotificationPreference preference) {
         return new PreferenceResponse(
                 preference.isEmailEnabled(),
+                preference.isSmsEnabled(),
                 preference.getQuietStart(),
                 preference.getQuietEnd(),
                 preference.getTimeZone().getId());

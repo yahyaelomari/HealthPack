@@ -31,6 +31,9 @@ public class NotificationPreference {
     @Column(name = "email_enabled", nullable = false)
     private boolean emailEnabled;
 
+    @Column(name = "sms_enabled", nullable = false)
+    private boolean smsEnabled;
+
     /** Both are null for someone without quiet hours. */
     @Column(name = "quiet_start")
     private LocalTime quietStart;
@@ -50,20 +53,28 @@ public class NotificationPreference {
     private Instant updatedAt;
 
     public NotificationPreference(
-            UUID recipientId, boolean emailEnabled, LocalTime quietStart, LocalTime quietEnd, ZoneId timeZone) {
+            UUID recipientId,
+            boolean emailEnabled,
+            boolean smsEnabled,
+            LocalTime quietStart,
+            LocalTime quietEnd,
+            ZoneId timeZone) {
         this.recipientId = Objects.requireNonNull(recipientId, "recipientId is required");
-        set(emailEnabled, quietStart, quietEnd, timeZone);
+        set(emailEnabled, smsEnabled, quietStart, quietEnd, timeZone);
     }
 
-    public void change(boolean emailEnabled, LocalTime quietStart, LocalTime quietEnd, ZoneId timeZone) {
-        set(emailEnabled, quietStart, quietEnd, timeZone);
+    public void change(
+            boolean emailEnabled, boolean smsEnabled, LocalTime quietStart, LocalTime quietEnd, ZoneId timeZone) {
+        set(emailEnabled, smsEnabled, quietStart, quietEnd, timeZone);
     }
 
-    private void set(boolean emailEnabled, LocalTime quietStart, LocalTime quietEnd, ZoneId timeZone) {
+    private void set(
+            boolean emailEnabled, boolean smsEnabled, LocalTime quietStart, LocalTime quietEnd, ZoneId timeZone) {
         if ((quietStart == null) != (quietEnd == null)) {
             throw new IllegalArgumentException("quiet hours need a start and an end");
         }
         this.emailEnabled = emailEnabled;
+        this.smsEnabled = smsEnabled;
         this.quietStart = quietStart;
         this.quietEnd = quietEnd;
         this.timeZone = Objects.requireNonNull(timeZone, "timeZone is required");

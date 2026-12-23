@@ -45,7 +45,7 @@ class DeliveryTest {
     private static final Instant NOON = Instant.parse("2099-01-05T12:00:00Z");
     private static final UUID ID = UUID.randomUUID();
     private static final UUID PATIENT = UUID.randomUUID();
-    private static final Contact CONTACT = new Contact("pat@example.com", false);
+    private static final Contact CONTACT = new Contact("pat@example.com", null, false);
 
     private final NotificationRequestRepository requests = mock(NotificationRequestRepository.class);
     private final PreferenceService preferences = mock(PreferenceService.class);
@@ -107,7 +107,7 @@ class DeliveryTest {
 
     @Test
     void nobodyWritesToAPatientWhoHasDied() {
-        when(patients.contactOf(PATIENT)).thenReturn(Optional.of(new Contact("pat@example.com", true)));
+        when(patients.contactOf(PATIENT)).thenReturn(Optional.of(new Contact("pat@example.com", null, true)));
 
         assertDropped(deliver(request(Priority.ROUTINE, null)), NotificationStatus.SUPPRESSED);
     }
@@ -182,7 +182,7 @@ class DeliveryTest {
 
     @Test
     void aPersonWithoutAPatientRecordHasNoContact() {
-        Contact nobody = new Contact(null, false);
+        Contact nobody = new Contact(null, null, false);
         when(patients.contactOf(PATIENT)).thenReturn(Optional.empty());
         NotificationRequest unknown = deliver(request(Priority.ROUTINE, null));
         verify(email).send(unknown, nobody);
@@ -195,7 +195,7 @@ class DeliveryTest {
 
     private void preferQuiet(LocalTime start, LocalTime end) {
         when(preferences.of(PATIENT))
-                .thenReturn(new NotificationPreference(PATIENT, true, start, end, ZoneId.of("UTC")));
+                .thenReturn(new NotificationPreference(PATIENT, true, false, start, end, ZoneId.of("UTC")));
     }
 
     private NotificationRequest deliver(NotificationRequest request) {

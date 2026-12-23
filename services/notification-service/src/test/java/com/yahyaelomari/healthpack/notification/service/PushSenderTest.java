@@ -53,7 +53,7 @@ class PushSenderTest {
 
     private static final Instant NOON = Instant.parse("2099-01-05T12:00:00Z");
     private static final UUID PATIENT = UUID.randomUUID();
-    private static final Contact NOBODY = new Contact(null, false);
+    private static final Contact NOBODY = new Contact(null, null, false);
 
     private static Map<String, String> keys;
 

@@ -70,7 +70,7 @@ class DeliveryJobTest extends AbstractIntegrationTest {
 
     @Test
     void whatIsDueArrivesOnceAndOneFailureDoesNotStopTheRest() {
-        when(patients.contactOf(any())).thenReturn(Optional.of(new Contact("pat@example.com", false)));
+        when(patients.contactOf(any())).thenReturn(Optional.of(new Contact("pat@example.com", null, false)));
         NotificationRequest broken = save("1", Instant.now().minusSeconds(60), "yesterday");
         NotificationRequest due = save("2", Instant.now().minusSeconds(30), "2099-01-05T09:00:00Z");
         NotificationRequest later = save("3", Instant.now().plusSeconds(3600), "2099-01-05T09:00:00Z");

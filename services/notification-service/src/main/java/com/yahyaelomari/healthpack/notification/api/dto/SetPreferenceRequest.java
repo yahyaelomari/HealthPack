@@ -8,6 +8,7 @@ import java.time.ZoneId;
 
 public record SetPreferenceRequest(
         @NotNull Boolean emailEnabled,
+        @NotNull Boolean smsEnabled,
         @Schema(type = "string", example = "22:00") LocalTime quietStart,
         @Schema(type = "string", example = "07:00") LocalTime quietEnd,
         @NotNull @Schema(example = "Europe/Paris") String timeZone) {

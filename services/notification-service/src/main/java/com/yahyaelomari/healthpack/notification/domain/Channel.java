@@ -4,5 +4,8 @@ public enum Channel {
     EMAIL,
 
     /** A message in the patient's browser. */
-    PUSH
+    PUSH,
+
+    /** A text message, for whoever asked for it. */
+    SMS
 }

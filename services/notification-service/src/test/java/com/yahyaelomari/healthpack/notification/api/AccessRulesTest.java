@@ -99,7 +99,7 @@ class AccessRulesTest {
                 .content(
                         path.contains("push")
                                 ? PushSubscriptionControllerTest.subscriptionOf(ME)
-                                : "{\"emailEnabled\":true,\"timeZone\":\"Europe/Paris\"}");
+                                : "{\"emailEnabled\":true,\"smsEnabled\":false,\"timeZone\":\"Europe/Paris\"}");
     }
 
     private int status(MockHttpServletRequestBuilder request) {

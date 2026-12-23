@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Configuration;
     NotificationProperties.class,
     DeliveryProperties.class,
     EmailProperties.class,
-    WebPushProperties.class
+    WebPushProperties.class,
+    SmsProperties.class
 })
 public class ClockConfig {
 
