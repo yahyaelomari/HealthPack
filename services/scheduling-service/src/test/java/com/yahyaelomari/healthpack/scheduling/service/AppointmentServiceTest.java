@@ -18,9 +18,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Instant;
 import java.util.List;
@@ -58,6 +60,12 @@ class AppointmentServiceTest {
 
     @Mock
     private SlotHolds slotHolds;
+
+    @Mock
+    private PatientNotices notices;
+
+    @Spy
+    private TransactionOperations transaction = TransactionOperations.withoutTransaction();
 
     @InjectMocks
     private AppointmentService appointmentService;

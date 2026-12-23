@@ -17,7 +17,7 @@ public interface NotificationRequestRepository extends JpaRepository<Notificatio
 
     /** The status is written out and not a parameter, so that PostgreSQL can use the index on waiting rows. */
     @Query("select r.id from NotificationRequest r where r.status = PENDING and r.nextAttemptAt <= :now"
-            + " order by r.nextAttemptAt")
+            + " order by r.nextAttemptAt, r.createdAt")
     List<UUID> findDue(Instant now, Limit limit);
 
     Page<NotificationRequest> findByStatus(NotificationStatus status, Pageable pageable);

@@ -5,6 +5,7 @@ import java.util.Set;
 /** The messages this service can write. A command that names another one ends in the dead-letter queue. */
 public enum NotificationTemplate {
     APPOINTMENT_BOOKED,
+    APPOINTMENT_MOVED,
     APPOINTMENT_CANCELLED,
     APPOINTMENT_REMINDER;
 
@@ -17,7 +18,7 @@ public enum NotificationTemplate {
     /** Where the practice is, such as Europe/Paris, because that is the clock the patient goes by. */
     public static final String TIME_ZONE = "timeZone";
 
-    /** What the wording needs. All three messages are about an appointment, so it is the same for each. */
+    /** What the wording needs. Every message is about an appointment, so they are the same for all. */
     public Set<String> variables() {
         return Set.of(PRACTITIONER, STARTS_AT, TIME_ZONE);
     }

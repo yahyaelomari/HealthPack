@@ -64,6 +64,9 @@ class AppointmentListsTest extends AbstractIntegrationTest {
     @MockitoBean
     private SlotHolds slotHolds;
 
+    @MockitoBean
+    private PatientNotices notices;
+
     private UUID practitionerId;
     private UUID patientId;
 

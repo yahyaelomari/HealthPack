@@ -1,5 +1,5 @@
 {
-  "dedupeKey": "appointment-booked:dddddddd-0000-4000-8000-000000000007",
+  "dedupeKey": "appointment-booked:dddddddd-0000-4000-8000-000000000007:0",
   "recipientType": "PATIENT",
   "recipientId": "bbbbbbbb-0000-4000-8000-000000000001",
   "template": "APPOINTMENT_BOOKED",
