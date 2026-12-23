@@ -4,6 +4,8 @@ export interface Settings {
   /** Where browsers reach this app. Redirects are built from it, never from the request's Host header. */
   appUrl: string;
   gatewayUrl: string;
+  /** Where browsers open the live connection of the chat: the gateway, seen from outside. */
+  chatUrl: string;
   issuer: string;
   clientId: string;
   sessionSecret: string;
@@ -24,6 +26,7 @@ export function settings(): Settings {
   return {
     appUrl: withoutSlash(process.env.APP_URL ?? 'http://localhost:3030'),
     gatewayUrl: withoutSlash(process.env.GATEWAY_URL ?? 'http://localhost:8500'),
+    chatUrl: process.env.CHAT_URL ?? 'ws://localhost:8500/ws/chat',
     issuer: withoutSlash(process.env.KEYCLOAK_ISSUER_URI ?? 'http://localhost:8580/realms/healthpack'),
     clientId: process.env.KEYCLOAK_CLIENT_ID ?? 'healthpack-web',
     sessionSecret,

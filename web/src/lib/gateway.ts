@@ -3,6 +3,7 @@ import createClient, { type ClientOptions } from 'openapi-fetch';
 import { cookies } from 'next/headers';
 import type { paths as AuditPaths } from '@/api/audit';
 import type { paths as BillingPaths } from '@/api/billing';
+import type { paths as ChatPaths } from '@/api/chat';
 import type { paths as DocumentPaths } from '@/api/document';
 import type { paths as IdentityPaths } from '@/api/identity';
 import type { paths as LabPaths } from '@/api/lab';
@@ -42,6 +43,7 @@ function options(): ClientOptions {
 
 export const audit = () => createClient<AuditPaths>(options());
 export const billing = () => createClient<BillingPaths>(options());
+export const chat = () => createClient<ChatPaths>(options());
 export const documents = () => createClient<DocumentPaths>(options());
 export const identity = () => createClient<IdentityPaths>(options());
 export const lab = () => createClient<LabPaths>(options());

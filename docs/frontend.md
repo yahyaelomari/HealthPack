@@ -17,6 +17,7 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 |---|---|---|
 | `APP_URL` | `http://localhost:3030` | Where browsers reach the app |
 | `GATEWAY_URL` | `http://localhost:8500` | |
+| `CHAT_URL` | `ws://localhost:8500/ws/chat` | Where browsers open the live connection of the chat: the gateway, seen from outside |
 | `KEYCLOAK_ISSUER_URI` | `http://localhost:8580/realms/healthpack` | |
 | `CLINIC_TIME_ZONE` | `UTC` | The same as the services have |
 | `SESSION_SECRET` | only in development | At least 32 characters, the same for every copy of the app |
@@ -45,8 +46,9 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 | Patient | ✅ Settings, Messages: by email, text or on this device, and quiet hours | 30 |
 | Patient | ✅ Settings, Privacy: whether the AI assistant may read the record | 76 |
 | Patient | The whole record on one page | 55 |
-| Patient | Chat and AI assistant | 74 |
+| Patient | ✅ Chat with a practitioner, and with the AI assistant | 74 |
 | Practitioner | ✅ Today's appointments | 29 |
+| Practitioner | ✅ Chat with a patient | 74 |
 | Practitioner | Visit: observations, conditions, orders, prescriptions | 55, 73 |
 | Pharmacist | ✅ Hand out: find the patient, see what is ready, hand it out | 73 |
 | Administrator | ✅ Find a patient | 29 |

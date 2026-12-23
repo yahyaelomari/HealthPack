@@ -47,6 +47,7 @@ describe('the menu', () => {
       'Lab results',
       'Prescriptions',
       'Documents',
+      'Chat',
       'Invoices',
       'Settings',
     ]);
@@ -59,7 +60,7 @@ describe('the menu', () => {
     path.current = '/';
     render(<Navigation roles={['PRACTITIONER']} />);
 
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Today']);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Chat']);
   });
 });
 

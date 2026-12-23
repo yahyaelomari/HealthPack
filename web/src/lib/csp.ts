@@ -3,7 +3,7 @@ import { settings } from './settings';
 
 /** Only this app's own scripts run, and only the ones the server marked for this very answer. */
 export function contentSecurityPolicy(nonce: string): string {
-  const { appUrl, issuer } = settings();
+  const { appUrl, chatUrl, issuer } = settings();
   const development = process.env.NODE_ENV === 'development';
   const rules = [
     "default-src 'self'",
@@ -12,7 +12,7 @@ export function contentSecurityPolicy(nonce: string): string {
     `style-src 'self' ${development ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self' ${new URL(chatUrl).origin}`,
     "object-src 'none'",
     "base-uri 'none'",
     // Logging out is a form whose answer leads to Keycloak.
