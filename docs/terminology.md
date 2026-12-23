@@ -32,6 +32,18 @@ The caches only save work. When Redis is down, the database answers. An unknown 
 
 A search goes straight to the database. A trigram index finds any part of a word among 90,000 texts: "myocardial infarction" takes about 6 ms, and "fracture", which is in thousands of them, about 0.1 seconds.
 
+## Which drugs act on each other
+
+An interaction belongs to ingredients, not to products. "Sulfamethoxazole 800 MG / trimethoprim 160 MG" acts on warfarin because of its first ingredient. So each drug is split into its ingredients, and every pair is compared with a table.
+
+**That table is a demo of 49 well-known pairs, put together by hand. It is not for the care of real patients.** The National Library of Medicine ended its free interaction service in January 2024, and complete lists are sold by companies such as First Databank. A real clinic would put one of those behind the same gRPC call.
+
+| Severity | Means |
+|---|---|
+| `CONTRAINDICATED` | Never together. It takes a written reason to prescribe it anyway |
+| `MAJOR` | Can do lasting harm. Avoid it, or watch the patient closely |
+| `MODERATE` | Can make a condition worse, or a drug work less well |
+
 ## Sources
 
 - **ICD-10-CM**, fiscal year 2027: National Center for Health Statistics, [CDC](https://www.cdc.gov/nchs/icd/icd-10-cm/files.html). Public domain.

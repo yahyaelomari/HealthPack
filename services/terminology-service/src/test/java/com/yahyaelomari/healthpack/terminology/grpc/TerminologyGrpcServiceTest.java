@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
+import com.yahyaelomari.healthpack.proto.terminology.CheckInteractionsRequest;
+import com.yahyaelomari.healthpack.proto.terminology.CheckInteractionsResponse;
 import com.yahyaelomari.healthpack.proto.terminology.Code;
 import com.yahyaelomari.healthpack.proto.terminology.ConceptCategory;
 import com.yahyaelomari.healthpack.proto.terminology.ConceptInfo;
+import com.yahyaelomari.healthpack.proto.terminology.DrugInteraction;
 import com.yahyaelomari.healthpack.proto.terminology.LookUpConceptsRequest;
 import com.yahyaelomari.healthpack.proto.terminology.LookUpConceptsResponse;
 import com.yahyaelomari.healthpack.proto.terminology.SearchConceptsRequest;
@@ -15,6 +18,7 @@ import com.yahyaelomari.healthpack.proto.terminology.TerminologyServiceGrpc.Term
 import com.yahyaelomari.healthpack.proto.terminology.Vocabulary;
 import com.yahyaelomari.healthpack.terminology.domain.Category;
 import com.yahyaelomari.healthpack.terminology.domain.CodeSystem;
+import com.yahyaelomari.healthpack.terminology.domain.Severity;
 import com.yahyaelomari.healthpack.terminology.support.AbstractIntegrationTest;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
@@ -150,6 +154,55 @@ class TerminologyGrpcServiceTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void drugsThatActOnEachOtherAreFoundThroughTheirIngredients() {
+        // Warfarin tablets, tablets with sulfamethoxazole and trimethoprim, and amoxicillin, which is harmless here
+        CheckInteractionsResponse answer = check("855332", "198335", "308191");
+
+        assertThat(answer.getUnknownList()).isEmpty();
+        assertThat(answer.getInteractionsList()).singleElement().satisfies(found -> {
+            assertThat(List.of(found.getRxnormCodeA(), found.getRxnormCodeB()))
+                    .containsExactlyInAnyOrder("855332", "198335");
+            assertThat(List.of(found.getIngredientA(), found.getIngredientB()))
+                    .containsExactlyInAnyOrder("warfarin", "sulfamethoxazole");
+            assertThat(found.getSeverity()).isEqualTo(DrugInteraction.Severity.MAJOR);
+            assertThat(found.getEffect()).contains("INR");
+        });
+    }
+
+    @Test
+    void theWorstInteractionComesFirst() {
+        // Simvastatin with amlodipine, amiodarone and clarithromycin
+        assertThat(check("36567", "17767", "703", "21212").getInteractionsList())
+                .extracting(DrugInteraction::getSeverity)
+                .startsWith(DrugInteraction.Severity.CONTRAINDICATED)
+                .endsWith(DrugInteraction.Severity.MODERATE)
+                .isSorted();
+    }
+
+    @Test
+    void theOrderOfTheQuestionDoesNotMatter() {
+        assertThat(check("11289", "1191").getInteractionsList())
+                .hasSize(1)
+                .isEqualTo(check("1191", "11289").getInteractionsList());
+    }
+
+    @Test
+    void aDrugDoesNotActOnItself() {
+        assertThat(check("855332", "855332")).isEqualTo(CheckInteractionsResponse.getDefaultInstance());
+    }
+
+    @Test
+    void aDrugThatNobodyKnowsIsReported() {
+        assertThat(check("855332", "999999999").getUnknownList()).containsExactly("999999999");
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    void everySeverityHasACounterpart(Severity severity) {
+        assertThat(DrugInteraction.Severity.valueOf(severity.name())).isNotNull();
+    }
+
+    @Test
     void aBadRequestIsRefused() {
         TerminologyServiceBlockingStub stub = stubAs("SERVICE");
         LookUpConceptsRequest tooMany = LookUpConceptsRequest.newBuilder()
@@ -168,6 +221,9 @@ class TerminologyGrpcServiceTest extends AbstractIntegrationTest {
 
         assertRefused(() -> stub.lookUpConcepts(tooMany), Status.Code.INVALID_ARGUMENT);
         assertRefused(() -> stub.lookUpConcepts(noVocabulary), Status.Code.INVALID_ARGUMENT);
+        assertRefused(() -> check("855332"), Status.Code.INVALID_ARGUMENT);
+        assertRefused(
+                () -> check(Collections.nCopies(101, "855332").toArray(String[]::new)), Status.Code.INVALID_ARGUMENT);
         assertRefused(() -> stub.searchConcepts(noCategory), Status.Code.INVALID_ARGUMENT);
         assertRefused(() -> stub.searchConcepts(tooManyResults), Status.Code.INVALID_ARGUMENT);
     }
@@ -197,6 +253,13 @@ class TerminologyGrpcServiceTest extends AbstractIntegrationTest {
         return stubAs("SERVICE")
                 .lookUpConcepts(LookUpConceptsRequest.newBuilder()
                         .addAllCodes(List.of(codes))
+                        .build());
+    }
+
+    private CheckInteractionsResponse check(String... codes) {
+        return stubAs("SERVICE")
+                .checkInteractions(CheckInteractionsRequest.newBuilder()
+                        .addAllRxnormCodes(List.of(codes))
                         .build());
     }
 

@@ -112,7 +112,7 @@ a dead-letter queue matter.
 | `lab-service` | 8505 | — | Lab orders, HL7 v2 ingestion, critical values | ⬜ M7 |
 | `pharmacy-service` | 8506 | — | Prescriptions, interaction checks | ⬜ M7 |
 | `billing-service` | 8507 | — | Invoices, Stripe payments | ⬜ M10 |
-| `terminology-service` | 8508 | 9508 | ICD-10, RxNorm, LOINC lookups ([docs](docs/terminology.md)) | 🚧 lookups done, interactions next |
+| `terminology-service` | 8508 | 9508 | ICD-10, RxNorm, LOINC lookups, drug interactions ([docs](docs/terminology.md)) | ✅ M7 |
 | `bff-graphql` | 8509 | — | GraphQL for the frontend | ⬜ M8 |
 | `document-service` | 8510 | — | PDF rendering, signing, storage | ✅ M5 |
 | `notification-service` | 8511 | — | Email, web push, SMS | ✅ M4 |

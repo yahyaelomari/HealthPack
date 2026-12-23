@@ -14,6 +14,9 @@ service TerminologyService {
   // For a search field: the beginning of a code, or parts of words in any order. The best match comes first.
   // Withdrawn codes are left out. Fewer than three characters find nothing.
   rpc SearchConcepts (SearchConceptsRequest) returns (SearchConceptsResponse);
+  // Which of these drugs act on each other: 2 to 100 RxNorm codes. The worst comes first. A code that isn't known is
+  // listed in unknown, because "no interaction" would be a false comfort. The list is a small demo, not for real care.
+  rpc CheckInteractions (CheckInteractionsRequest) returns (CheckInteractionsResponse);
 }
 
 enum Vocabulary {
@@ -71,4 +74,34 @@ message SearchConceptsRequest {
 
 message SearchConceptsResponse {
   repeated ConceptInfo concepts = 1;
+}
+
+message CheckInteractionsRequest {
+  repeated string rxnorm_codes = 1;
+}
+
+message CheckInteractionsResponse {
+  repeated DrugInteraction interactions = 1;
+  repeated string unknown = 2;
+}
+
+message DrugInteraction {
+  enum Severity {
+    SEVERITY_UNSPECIFIED = 0;
+    // Never together. It takes a written reason to prescribe it anyway
+    CONTRAINDICATED = 1;
+    // Can do lasting harm. Avoid it, or watch the patient closely
+    MAJOR = 2;
+    // Can make a condition worse, or a drug work less well
+    MODERATE = 3;
+  }
+
+  string rxnorm_code_a = 1;
+  string rxnorm_code_b = 2;
+  // The names of what acts on each other
+  string ingredient_a = 3;
+  string ingredient_b = 4;
+  Severity severity = 5;
+  // What can happen, for a practitioner
+  string effect = 6;
 }
