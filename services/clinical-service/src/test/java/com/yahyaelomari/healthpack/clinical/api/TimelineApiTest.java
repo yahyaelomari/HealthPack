@@ -12,9 +12,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.yahyaelomari.healthpack.clinical.domain.Condition;
 import com.yahyaelomari.healthpack.clinical.domain.Encounter;
 import com.yahyaelomari.healthpack.clinical.domain.EncounterType;
+import com.yahyaelomari.healthpack.clinical.domain.LabOutcome;
+import com.yahyaelomari.healthpack.clinical.domain.LabReport;
 import com.yahyaelomari.healthpack.clinical.domain.Observation;
 import com.yahyaelomari.healthpack.clinical.repository.ConditionRepository;
 import com.yahyaelomari.healthpack.clinical.repository.EncounterRepository;
+import com.yahyaelomari.healthpack.clinical.repository.LabReportRepository;
 import com.yahyaelomari.healthpack.clinical.repository.ObservationRepository;
 import com.yahyaelomari.healthpack.clinical.support.AbstractIntegrationTest;
 import com.yahyaelomari.healthpack.common.security.LinkedPatientLookup;
@@ -53,6 +56,9 @@ class TimelineApiTest extends AbstractIntegrationTest {
 
     @Autowired
     private ConditionRepository conditions;
+
+    @Autowired
+    private LabReportRepository labReports;
 
     @MockitoBean
     private LinkedPatientLookup lookup;
@@ -113,6 +119,36 @@ class TimelineApiTest extends AbstractIntegrationTest {
         mockMvc.perform(myTimeline())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page.totalElements").value(0));
+    }
+
+    @Test
+    void aLabReportIsOneLineThatSaysHowItWent() throws Exception {
+        Encounter visit = visit(me, NINE);
+        LabReport report = metabolicPanel(visit, NINE.plusSeconds(7200), LabOutcome.CRITICAL);
+
+        mockMvc.perform(myTimeline().param("kind", "LAB_REPORT"))
+                .andExpect(jsonPath("$.page.totalElements").value(1))
+                .andExpect(
+                        jsonPath("$.content[0].id").value(report.getLabOrderId().toString()))
+                .andExpect(
+                        jsonPath("$.content[0].encounterId").value(visit.getId().toString()))
+                .andExpect(jsonPath("$.content[0].happenedAt").value("2026-01-12T11:00:00Z"))
+                .andExpect(jsonPath("$.content[0].status").value("CRITICAL"))
+                .andExpect(jsonPath("$.content[0].code").value("24321-2"))
+                .andExpect(jsonPath("$.content[0].text").value("Basic metabolic panel"))
+                .andExpect(jsonPath("$.content[0].value").value(nullValue()));
+    }
+
+    @Test
+    void aLabReportStaysWhenItsVisitIsCancelled() throws Exception {
+        Encounter visit = visit(me, NINE);
+        metabolicPanel(visit, NINE.plusSeconds(7200), null);
+        visit.cancel("opened twice");
+        encounters.saveAndFlush(visit);
+
+        mockMvc.perform(myTimeline())
+                .andExpect(jsonPath("$.content[*].kind").value(contains("LAB_REPORT")))
+                .andExpect(jsonPath("$.content[0].status").value(nullValue()));
     }
 
     @Test
@@ -179,6 +215,17 @@ class TimelineApiTest extends AbstractIntegrationTest {
                 .value(new BigDecimal("70.5"))
                 .unit("kg")
                 .recordedAt(time)
+                .build());
+    }
+
+    private LabReport metabolicPanel(Encounter visit, Instant time, LabOutcome outcome) {
+        return labReports.saveAndFlush(LabReport.builder()
+                .labOrderId(UUID.randomUUID())
+                .encounterId(visit.getId())
+                .code("24321-2")
+                .display("Basic metabolic panel")
+                .outcome(outcome)
+                .reportedAt(time)
                 .build());
     }
 

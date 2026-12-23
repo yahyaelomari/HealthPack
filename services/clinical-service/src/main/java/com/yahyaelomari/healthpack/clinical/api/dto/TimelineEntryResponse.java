@@ -9,9 +9,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * @param id of the visit, observation or condition
+ * @param id of the visit, observation, condition or lab order. lab-service has the values of the order
  * @param visitType only for a visit
- * @param status of a visit or a condition
+ * @param status of a visit or a condition. For a lab report NORMAL, ABNORMAL, CRITICAL, or nothing if nobody can say
  * @param text why the patient came, or what the code means
  * @param value only for an observation, like the unit
  */

@@ -4,5 +4,6 @@ package com.yahyaelomari.healthpack.clinical.domain;
 public enum TimelineKind {
     VISIT,
     OBSERVATION,
-    CONDITION
+    CONDITION,
+    LAB_REPORT
 }

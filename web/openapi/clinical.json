@@ -350,7 +350,7 @@
             "default" : [ ],
             "items" : {
               "type" : "string",
-              "enum" : [ "VISIT", "OBSERVATION", "CONDITION" ]
+              "enum" : [ "VISIT", "OBSERVATION", "CONDITION", "LAB_REPORT" ]
             },
             "uniqueItems" : true
           }
@@ -710,7 +710,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "VISIT", "OBSERVATION", "CONDITION" ]
+            "enum" : [ "VISIT", "OBSERVATION", "CONDITION", "LAB_REPORT" ]
           },
           "encounterId" : {
             "type" : "string",

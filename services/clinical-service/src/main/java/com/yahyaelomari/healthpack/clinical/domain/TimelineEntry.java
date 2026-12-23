@@ -14,7 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
 
-/** One line of the view {@code timeline_entry}, which puts visits, observations and conditions in one list. */
+/** One line of the view {@code timeline_entry}, which puts all that happened to a patient in one list. */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED) // required by JPA
 @Entity
@@ -22,7 +22,7 @@ import org.hibernate.annotations.Immutable;
 @Table(name = "timeline_entry")
 public class TimelineEntry {
 
-    /** Of the visit, observation or condition. */
+    /** Of the visit, observation, condition or lab order. */
     @Id
     @Column(name = "id")
     private UUID id;
@@ -47,7 +47,7 @@ public class TimelineEntry {
     @Column(name = "visit_type")
     private EncounterType visitType;
 
-    /** An {@link EncounterStatus} or a {@link ClinicalStatus}. An observation has none. */
+    /** An {@link EncounterStatus}, a {@link ClinicalStatus} or a {@link LabOutcome}. An observation has none. */
     @Column(name = "status")
     private String status;
 
