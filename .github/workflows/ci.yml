@@ -69,6 +69,7 @@ jobs:
       matrix:
         # The demo user whose role reaches most of the service
         include:
+          - { service: identity-service, user: admin.user }
           - { service: patient-service, user: dr.doe }
           - { service: scheduling-service, user: admin.user }
           - { service: clinical-service, user: dr.doe }

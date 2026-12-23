@@ -489,6 +489,7 @@
   "webAuthnPolicyPasswordlessExtraOrigins": [],
   "users": [
     {
+      "id": "aaaaaaaa-0000-4000-8000-000000000001",
       "username": "pat.jones",
       "email": "pat.jones@healthpack.test",
       "firstName": "Pat",
@@ -507,6 +508,7 @@
       ]
     },
     {
+      "id": "aaaaaaaa-0000-4000-8000-000000000002",
       "username": "dr.doe",
       "email": "dr.doe@healthpack.test",
       "firstName": "Jamie",
@@ -525,6 +527,7 @@
       ]
     },
     {
+      "id": "aaaaaaaa-0000-4000-8000-000000000003",
       "username": "admin.user",
       "email": "admin.user@healthpack.test",
       "firstName": "Admin",
