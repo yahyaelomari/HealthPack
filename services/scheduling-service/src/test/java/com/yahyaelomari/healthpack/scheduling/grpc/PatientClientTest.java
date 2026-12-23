@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.scheduling.grpc;
 
+import com.redis.testcontainers.RedisContainer;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientRequest;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientResponse;
 import com.yahyaelomari.healthpack.proto.patient.PatientLookupServiceGrpc;
@@ -15,8 +16,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.grpc.server.service.GrpcService;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -43,8 +48,38 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @AutoConfigureTestGrpcTransport
 class PatientClientTest extends AbstractIntegrationTest {
 
+    // Started once and never stopped here: Ryuk removes it when the test run ends.
+    private static final RedisContainer REDIS = new RedisContainer("redis:8-alpine");
+
     @Autowired
     private PatientClient patientClient;
+
+    @DynamicPropertySource
+    static void redis(DynamicPropertyRegistry properties) {
+        REDIS.start();
+        properties.add("spring.data.redis.host", REDIS::getRedisHost);
+        properties.add("spring.data.redis.port", REDIS::getRedisPort);
+    }
+
+    @Test
+    void aPatientWhoExistsIsAskedAboutOnce() {
+        UUID id = FakePatientLookupService.KNOWN_TOO_ID;
+
+        assertThat(patientClient.exists(id)).isTrue();
+        assertThat(patientClient.exists(id)).isTrue();
+
+        assertThat(FakePatientLookupService.CALLS).containsEntry(id, 1);
+    }
+
+    @Test
+    void aPatientWhoIsMissingIsAskedAboutAgain() {
+        UUID id = UUID.randomUUID();
+
+        assertThat(patientClient.exists(id)).isFalse();
+        assertThat(patientClient.exists(id)).isFalse();
+
+        assertThat(FakePatientLookupService.CALLS).containsEntry(id, 2);
+    }
 
     @Test
     void existsIsTrueWhenTheFakeServerKnowsThePatient() {
@@ -92,14 +127,17 @@ class PatientClientTest extends AbstractIntegrationTest {
     static class FakePatientLookupService extends PatientLookupServiceGrpc.PatientLookupServiceImplBase {
 
         static final UUID KNOWN_ID = UUID.randomUUID();
+        static final UUID KNOWN_TOO_ID = UUID.randomUUID();
         static final UUID HANGING_ID = UUID.randomUUID();
         static final UUID DOWN_ID = UUID.randomUUID();
         static final UUID NOT_FOUND_ID = UUID.randomUUID();
         static final UUID BROKEN_ID = UUID.randomUUID();
+        static final Map<UUID, Integer> CALLS = new ConcurrentHashMap<>();
 
         @Override
         public void getPatient(GetPatientRequest request, StreamObserver<GetPatientResponse> responseObserver) {
             UUID id = UUID.fromString(request.getId());
+            CALLS.merge(id, 1, Integer::sum);
             if (id.equals(HANGING_ID)) {
                 return; // never answers: only the client's deadline ends the call
             }
@@ -115,7 +153,7 @@ class PatientClientTest extends AbstractIntegrationTest {
                 responseObserver.onError(Status.INTERNAL.asRuntimeException());
                 return;
             }
-            boolean found = request.getId().equals(KNOWN_ID.toString());
+            boolean found = id.equals(KNOWN_ID) || id.equals(KNOWN_TOO_ID);
             responseObserver.onNext(GetPatientResponse.newBuilder().setFound(found).build());
             responseObserver.onCompleted();
         }

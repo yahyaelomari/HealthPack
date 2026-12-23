@@ -6,6 +6,7 @@ import com.yahyaelomari.healthpack.proto.patient.GetPatientResponse;
 import com.yahyaelomari.healthpack.proto.patient.PatientLookupServiceGrpc;
 import com.yahyaelomari.healthpack.scheduling.exception.PatientServiceUnavailableException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.grpc.client.GrpcChannelFactory;
 import org.springframework.stereotype.Component;
 
@@ -26,6 +27,8 @@ public class PatientClient {
         this.deadline = deadline;
     }
 
+    /** Only a yes is cached: a patient who isn't there now can be registered a second later. */
+    @Cacheable(cacheNames = "patient-exists", unless = "!#result")
     public boolean exists(UUID patientId) {
         GetPatientRequest request = GetPatientRequest.newBuilder().setId(patientId.toString()).build();
         return GrpcCalls.find(
