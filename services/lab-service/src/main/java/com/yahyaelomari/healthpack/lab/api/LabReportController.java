@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class LabReportController {
 
     private static final String HL7 = "application/hl7-v2";
+    private static final int LAST_PAGE = 1_000_000;
 
     private final LabOrderService labOrders;
     private final LabReportService labReports;
@@ -30,7 +31,7 @@ public class LabReportController {
     /** What waits for a result: STAT before urgent before routine, and the oldest first. No other order is offered. */
     @GetMapping("/api/v1/lab-orders/waiting")
     public Page<WaitingOrderResponse> waiting(
-            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(LAST_PAGE) int page,
             @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
         return labOrders.waiting(PageRequest.of(page, size));
     }

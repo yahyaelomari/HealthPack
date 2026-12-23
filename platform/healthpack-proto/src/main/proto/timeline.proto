@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package healthpack.timeline;
+
+import "google/protobuf/timestamp.proto";
+
+option java_package = "com.yahyaelomari.healthpack.proto.timeline";
+option java_multiple_files = true;
+
+// Internal only: what happened to patients, for pages that show several things at once. clinical-service answers.
+// Clinical data: whoever asks has checked that the person behind the request may see it.
+service TimelineLookupService {
+  // The latest entries of up to 100 patients, newest first. Every patient of the request is in the answer, also with
+  // no entries. A malformed ID, too many of them or a limit over 50 is INVALID_ARGUMENT.
+  rpc BatchGetTimelines (BatchGetTimelinesRequest) returns (BatchGetTimelinesResponse);
+}
+
+message BatchGetTimelinesRequest {
+  repeated string patient_ids = 1;
+  // For each patient. 0 means 10
+  int32 limit = 2;
+}
+
+message BatchGetTimelinesResponse {
+  repeated PatientTimeline patients = 1;
+}
+
+message PatientTimeline {
+  string patient_id = 1;
+  repeated TimelineEntry entries = 2;
+}
+
+// The same fields as in the REST API of clinical-service, which explains them
+message TimelineEntry {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    VISIT = 1;
+    OBSERVATION = 2;
+    CONDITION = 3;
+    LAB_REPORT = 4;
+  }
+
+  string id = 1;
+  Kind kind = 2;
+  string encounter_id = 3;
+  string practitioner_id = 4;
+  google.protobuf.Timestamp happened_at = 5;
+  optional string visit_type = 6;
+  optional string status = 7;
+  optional string code = 8;
+  optional string text = 9;
+  // A decimal number as text, because a double would change it
+  optional string value = 10;
+  optional string unit = 11;
+}

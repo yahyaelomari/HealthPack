@@ -1,0 +1,26 @@
+{
+  "idempotencyKey": "lab-report:13131313-0000-4000-8000-000000000001",
+  "type": "LAB_REPORT",
+  "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+  "content": {
+    "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+    "test": "Basic metabolic panel",
+    "reportedAt": "2099-01-12T10:00:00Z",
+    "timeZone": "Europe/Paris",
+    "values": [
+      {
+        "name": "Potassium",
+        "value": "6.9",
+        "unit": "mmol/L",
+        "normal": "3.5 to 5.1",
+        "flag": "CRITICAL_HIGH",
+        "measuredAt": "2099-01-12T08:30:00Z"
+      },
+      {
+        "name": "Sodium",
+        "value": "141",
+        "unit": "mmol/L"
+      }
+    ]
+  }
+}

@@ -265,6 +265,9 @@ class LabReportApiTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content[*].id")
                         .value(contains(laterStat.getId().toString())));
         mockMvc.perform(as("LAB", get("/api/v1/lab-orders/waiting?size=101"))).andExpect(status().isBadRequest());
+        // So far back that the number of orders to skip has no room in an int
+        mockMvc.perform(as("LAB", get("/api/v1/lab-orders/waiting?page=99999999")))
+                .andExpect(status().isBadRequest());
     }
 
     private LabOrder order(Priority priority, Instant orderedAt) {

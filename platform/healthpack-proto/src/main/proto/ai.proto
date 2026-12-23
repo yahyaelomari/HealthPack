@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package healthpack.ai;
+
+option java_package = "com.yahyaelomari.healthpack.proto.ai";
+option java_multiple_files = true;
+
+// Internal only: the AI assistant, which answers from a patient's own documents. chat-service asks for a patient
+// and passes the answer on while it is written.
+service AiAssistantService {
+  // PERMISSION_DENIED when the patient hasn't allowed the assistant, INVALID_ARGUMENT for a malformed ID or an empty
+  // or too long question, RESOURCE_EXHAUSTED when the patient asked too much today, UNAVAILABLE when the model can't
+  // be reached. An answer that broke off ends in UNAVAILABLE too, and what came before it must not be kept.
+  rpc Ask (AskRequest) returns (stream AskEvent);
+}
+
+message AskRequest {
+  string patient_id = 1;
+  // At most 2000 characters
+  string question = 2;
+  // What was said before, oldest first, at most 10
+  repeated Turn history = 3;
+  // The same for every try of one question, so that it is counted once
+  string question_id = 4;
+}
+
+message Turn {
+  enum Speaker {
+    SPEAKER_UNSPECIFIED = 0;
+    PATIENT = 1;
+    ASSISTANT = 2;
+  }
+  Speaker speaker = 1;
+  string text = 2;
+}
+
+// Text parts, in order, then exactly one end.
+message AskEvent {
+  oneof event {
+    string text = 1;
+    End end = 2;
+  }
+}
+
+message End {
+  // The documents the answer rests on. Empty when the documents don't hold the answer.
+  repeated Citation citations = 1;
+}
+
+message Citation {
+  string document_id = 1;
+  // The words the answer rests on
+  string quote = 2;
+  // The first page is 1
+  int32 page = 3;
+}

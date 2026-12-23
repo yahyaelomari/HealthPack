@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package healthpack.prescription;
+
+import "google/protobuf/timestamp.proto";
+
+option java_package = "com.yahyaelomari.healthpack.proto.prescription";
+option java_multiple_files = true;
+
+// Internal only: what patients take, for pages that show several things at once. pharmacy-service answers.
+// Clinical data: whoever asks has checked that the person behind the request may see it.
+service PrescriptionLookupService {
+  // What up to 100 patients take at the moment, newest first: the active prescriptions, and the completed ones whose
+  // last supply isn't used up yet. Every patient of the request is in the answer. A malformed ID or too many of them
+  // is INVALID_ARGUMENT.
+  rpc BatchGetCurrentPrescriptions (BatchGetCurrentPrescriptionsRequest) returns (BatchGetCurrentPrescriptionsResponse);
+}
+
+message BatchGetCurrentPrescriptionsRequest {
+  repeated string patient_ids = 1;
+}
+
+message BatchGetCurrentPrescriptionsResponse {
+  repeated PatientPrescriptions patients = 1;
+}
+
+message PatientPrescriptions {
+  string patient_id = 1;
+  repeated PrescriptionSummary prescriptions = 2;
+}
+
+message PrescriptionSummary {
+  string id = 1;
+  string practitioner_id = 2;
+  // RxNorm
+  string code = 3;
+  // Its official text
+  string display = 4;
+  string dosage = 5;
+  int32 refills_left = 6;
+  google.protobuf.Timestamp issued_at = 7;
+  // Until when the last supply lasts. Absent as long as nothing was handed out
+  optional google.protobuf.Timestamp supply_until = 8;
+}

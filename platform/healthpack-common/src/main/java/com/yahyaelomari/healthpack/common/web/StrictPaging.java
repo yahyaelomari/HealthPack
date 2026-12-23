@@ -25,9 +25,12 @@ public class StrictPaging implements HandlerInterceptor {
     private static final Pattern DIRECTION = Pattern.compile("(?i)asc|desc");
 
     private final int maxSize;
+    private final int lastPage;
 
     public StrictPaging(int maxSize) {
         this.maxSize = maxSize;
+        // Spring Data counts the rows to skip in an int, and answers with a 500 when they don't fit
+        this.lastPage = Integer.MAX_VALUE / maxSize - 1;
     }
 
     @Override
@@ -45,8 +48,8 @@ public class StrictPaging implements HandlerInterceptor {
 
     private void check(HttpServletRequest request) {
         String page = request.getParameter("page");
-        if (page != null && !NUMBER.matcher(page).matches()) {
-            throw invalid("page must be a whole number from 0");
+        if (page != null && (!NUMBER.matcher(page).matches() || Integer.parseInt(page) > lastPage)) {
+            throw invalid("page must be a whole number from 0 to " + lastPage);
         }
         String size = request.getParameter("size");
         if (size != null

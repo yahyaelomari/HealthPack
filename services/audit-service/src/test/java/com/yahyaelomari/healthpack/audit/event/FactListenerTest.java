@@ -76,7 +76,9 @@ class FactListenerTest extends AbstractIntegrationTest {
                 "healthpack.practitioners",
                 "healthpack.prescriptions",
                 "healthpack.invoices",
-                "healthpack.consents")) {
+                "healthpack.consents",
+                "healthpack.documents",
+                "healthpack.chat-rooms")) {
             String fact = event(UUID.randomUUID());
             send(topic, fact);
             first.add(fact);
@@ -101,7 +103,9 @@ class FactListenerTest extends AbstractIntegrationTest {
                 "practitioners",
                 "prescriptions",
                 "invoices",
-                "consents")) {
+                "consents",
+                "documents",
+                "chat-rooms")) {
             for (JsonNode example : examples(kind)) {
                 // The examples have fixed IDs. Another run of this test would find them in the log already
                 String fact = example.toString()

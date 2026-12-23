@@ -2,14 +2,20 @@ syntax = "proto3";
 
 package healthpack.lab;
 
+import "google/protobuf/timestamp.proto";
+
 option java_package = "com.yahyaelomari.healthpack.proto.lab";
 option java_multiple_files = true;
 
 // Internal only: tells other services what came back from the laboratory. lab-service answers.
 service LabReportLookupService {
-  // One order, without its values: who wants those needs a login and asks lab-service over REST. A malformed
-  // ID is INVALID_ARGUMENT. An unknown order, or one without results yet, is not an error.
+  // One order, without its values. A malformed ID is INVALID_ARGUMENT. An unknown order, or one without results yet,
+  // is not an error.
   rpc GetLabReport (GetLabReportRequest) returns (GetLabReportResponse);
+  // The newest value of each test, for up to 100 patients. Clinical data: whoever asks has checked that the person
+  // behind the request may see it. Every patient of the request is in the answer. A malformed ID or too many of them
+  // is INVALID_ARGUMENT.
+  rpc BatchGetLatestValues (BatchGetLatestValuesRequest) returns (BatchGetLatestValuesResponse);
 }
 
 message GetLabReportRequest {
@@ -34,4 +40,32 @@ message GetLabReportResponse {
   // Its official text
   string display = 3;
   Outcome outcome = 4;
+}
+
+message BatchGetLatestValuesRequest {
+  repeated string patient_ids = 1;
+}
+
+message BatchGetLatestValuesResponse {
+  repeated PatientValues patients = 1;
+}
+
+message PatientValues {
+  string patient_id = 1;
+  repeated LabValue values = 2;
+}
+
+message LabValue {
+  string lab_order_id = 1;
+  // LOINC
+  string code = 2;
+  string display = 3;
+  // Decimal numbers as text, because a double would change them
+  string value = 4;
+  string unit = 5;
+  optional string reference_low = 6;
+  optional string reference_high = 7;
+  // NORMAL, LOW, HIGH, CRITICAL_LOW or CRITICAL_HIGH. Absent when nobody can say
+  optional string flag = 8;
+  google.protobuf.Timestamp measured_at = 9;
 }
