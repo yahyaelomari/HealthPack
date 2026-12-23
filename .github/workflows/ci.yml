@@ -3,7 +3,7 @@ name: CI
 # Two triggers, doing two different jobs:
 #   pull_request -> gate the merge: nothing merges if this fails
 #   push to main -> confirm main is still green after the merge lands
-#                    (also where a future deploy/image-push step would hang off)
+#                    and publish a container image of each finished service
 on:
   pull_request:
     branches: [main]
@@ -93,3 +93,30 @@ jobs:
             .factory/dast/${{ matrix.service }}/report.json
             .factory/dast/${{ matrix.service }}/service.log
           if-no-files-found: ignore
+
+  # One container image per finished service, from infra/Dockerfile. A pull request proves that they build.
+  # On main they are also published to ghcr.io, once every other job has passed.
+  images:
+    needs: [build, quality, dast]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK and Maven
+        uses: ./.github/actions/setup-build
+
+      - name: Build the images
+        if: github.event_name == 'pull_request'
+        run: scripts/images.sh
+
+      - name: Build and publish the images
+        if: github.event_name == 'push'
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          scripts/images.sh --push

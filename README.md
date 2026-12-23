@@ -166,6 +166,9 @@ scripts/demo-data.sh
 | MinIO console | `http://localhost:9001` |
 | Keycloak admin | `http://localhost:8580` |
 
+`scripts/images.sh` builds a container image of each finished service. CI publishes them from `main`
+to `ghcr.io/yahyaelomari/healthpack/<service>`.
+
 Every setting is `${ENV_VAR:default}`, so nothing needs editing to run locally and nothing needs
 editing to run in a container either.
 
