@@ -1,0 +1,31 @@
+name: Set up the build
+description: JDK 25 and Maven, both cached, so a slow or refused download can't fail a job
+
+runs:
+  using: composite
+  steps:
+    - name: Set up JDK 25
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '25'
+        cache: maven
+
+    # setup-java caches ~/.m2/repository only. Maven itself is downloaded by the wrapper into
+    # ~/.m2/wrapper, on every run, and repo.maven.apache.org sometimes refuses that download.
+    - name: Cache Maven itself
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/wrapper/dists
+        key: maven-wrapper-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+
+    - name: Download Maven, with retries
+      shell: bash
+      run: |
+        for wait in 5 15 30 60 0; do
+          ./mvnw --version && exit 0
+          echo "::warning::Maven download failed; next try in ${wait}s"
+          sleep "$wait"
+        done
+        echo "::error::Maven could not be downloaded after 5 tries"
+        exit 1
