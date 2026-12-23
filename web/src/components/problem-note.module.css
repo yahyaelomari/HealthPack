@@ -1,0 +1,18 @@
+.note {
+  display: grid;
+  gap: 0.4rem;
+  padding: 1rem 1.25rem;
+  background: var(--danger-pale);
+  color: var(--danger);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius);
+}
+
+.note a {
+  color: inherit;
+}
+
+.reference {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}

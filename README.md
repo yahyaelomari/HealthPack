@@ -7,7 +7,7 @@ where it's needed, when it's needed.
 HealthPack is an integrated care platform built as **15 Spring Boot microservices** that keep those
 pieces in sync by broadcasting to each other, so nobody has to remember to notify anybody.
 
-> **Status:** M5 — a patient books a free slot through the gateway, and hears about it by email, in the browser or by text message. Documents are made as signed PDFs. Next: the web app (v0.2).
+> **Status:** M5 — a patient books a free slot through the gateway, and hears about it by email, in the browser or by text message. Documents are made as signed PDFs, and the web app covers booking, appointments and documents. Next: messages in the web app, then Kafka (M6).
 > **Roadmap:** v0.1 Nov 2026 · v0.2 Dec 2026 · v0.3 Mar 2027 · v1.0 mid-2027
 > Built one service at a time. The table below marks what exists and what doesn't.
 
@@ -155,10 +155,14 @@ docker compose -f infra/docker-compose.yml up -d
 # 4. optional: invented patients, practitioners, appointments and visits to look at
 #    (after identity, patient, scheduling and clinical have each started once)
 scripts/demo-data.sh
+
+# 5. the web app, on http://localhost:3030 (needs Node 22 or later, and the services it shows)
+cd web && npm ci && npm run dev
 ```
 
 | What | Where |
 |---|---|
+| Web app ([docs](docs/frontend.md)) | `http://localhost:3030` |
 | Swagger UI | `http://localhost:8502/swagger-ui.html` |
 | Grafana | `http://localhost:3000` |
 | Mailpit inbox | `http://localhost:8025` |
@@ -182,6 +186,7 @@ healthpack/
 │   ├── healthpack-common/   error model, correlation IDs, outbox, event envelope
 │   └── healthpack-proto/    .proto contracts and generated gRPC stubs
 ├── services/                the 15 deployable Spring Boot applications
+├── web/                     the Next.js web app
 ├── infra/                   docker-compose and infrastructure config
 └── docs/                    architecture notes, ADRs, dev log
 ```

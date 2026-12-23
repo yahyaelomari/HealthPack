@@ -1,0 +1,48 @@
+'use client';
+
+import { useActionState } from 'react';
+import button from '@/components/button.module.css';
+import { ProblemNote } from '@/components/problem-note';
+import { searchPatients } from './patient-search-action';
+import styles from './patient-search.module.css';
+
+/** The name is posted, so it never becomes part of a page's address, which the browser would remember. */
+export function PatientSearch() {
+  const [answer, search, busy] = useActionState(searchPatients, null);
+  return (
+    <>
+      <h1>Find a patient</h1>
+      <form className={styles.form} action={search}>
+        <label htmlFor="lastName">Last name</label>
+        <input id="lastName" name="lastName" type="search" autoComplete="off" maxLength={100} required />
+        <button className={button.main} type="submit" disabled={busy}>
+          Search
+        </button>
+      </form>
+      <div aria-live="polite">
+        {answer && !answer.ok && <ProblemNote problem={answer.problem} />}
+        {answer?.ok && answer.data.patients.length === 0 && <p>Nobody with that last name.</p>}
+        {answer?.ok && answer.data.patients.length > 0 && (
+          <>
+            <ul className={styles.found}>
+              {answer.data.patients.map(({ id, fullName, birthDate, mrn, status }) => (
+                <li key={id}>
+                  <strong>{fullName}</strong>
+                  <span>
+                    born {birthDate}, record {mrn}
+                    {status !== 'ACTIVE' && `, ${status.toLowerCase()}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {answer.data.total > answer.data.patients.length && (
+              <p>
+                Showing {answer.data.patients.length} of {answer.data.total}. Type more of the name to see fewer.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </>
+  );
+}

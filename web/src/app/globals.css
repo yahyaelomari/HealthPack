@@ -1,0 +1,79 @@
+:root {
+  --ink: #17302b;
+  --muted: #51655f;
+  --line: #d5dfdc;
+  --paper: #ffffff;
+  --background: #f3f6f5;
+  --teal: #0f6b5c;
+  --teal-dark: #0a4f44;
+  --teal-pale: #e2f0ed;
+  --danger: #a3261b;
+  --danger-pale: #fbeceb;
+  --warning: #7a4a00;
+  --warning-pale: #fdf3e0;
+
+  --radius: 10px;
+  --page: 64rem;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+  font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.1rem);
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--teal-dark);
+  text-underline-offset: 0.18em;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -69,6 +69,7 @@ The target design (entities, operations, events and six flows) is in `diagrams/d
 | `scripts/check.sh --changed` | The modules changed since `main`, uncommitted work included |
 | `scripts/quality.sh <module>` | Static analysis alone: Semgrep, gitleaks, SpotBugs + FindSecBugs, formatting of new files, and vulnerable dependencies when a pom changed. Exit 2 means a tool failed, which is never a clean result |
 | `scripts/sonar.sh scan` | SonarQube analysis and quality gate (`scripts/sonar.sh up` first). The `sonarqube` MCP server reads the results |
+| `npm run check` in `web/` | The web app: types from `web/openapi/`, lint, tests, build, known vulnerabilities. After an API change, `scripts/api-descriptions.sh <service>` first |
 | `scripts/dast.sh <service>` | OWASP ZAP against a throwaway copy of the service. Before a change to a REST API is pushed, and at milestone end |
 | `node evals/reviewer/run.mjs` | Evals for `spring-reviewer` (about $3). Run after changing the agent, these rules or its model |
 

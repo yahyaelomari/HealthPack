@@ -1,0 +1,48 @@
+{
+  "name": "healthpack-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "types": "node scripts/api-types.mjs",
+    "predev": "npm run types",
+    "dev": "next dev --port 3030",
+    "prebuild": "npm run types",
+    "build": "next build",
+    "start": "next start --port 3030",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run --coverage",
+    "check": "npm run types && npm run lint && npm run typecheck && npm test && npm run build && npm audit --audit-level=moderate"
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",
+    "jose": "6.3.1",
+    "next": "16.5.3",
+    "openapi-fetch": "0.17.0",
+    "openid-client": "6.9.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "jsdom": "31.3.0",
+    "openapi-typescript": "7.13.0",
+    "sharp": "0.35.6",
+    "typescript": "5.9.3",
+    "vite-tsconfig-paths": "6.1.1",
+    "vitest": "5.1.2"
+  }
+}

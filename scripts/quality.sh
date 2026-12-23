@@ -42,6 +42,7 @@ else
   for n in "${names[@]}"; do p="$(resolve_module "$n")" || exit 2; paths+=("$p"); done
 fi
 targets=("${paths[@]}"); (( ${#targets[@]} )) || targets=(services platform infra)
+targets+=(web)
 
 # Java files added since main. Older files keep their style, so diffs stay readable.
 new_java() { { git diff --name-only --diff-filter=A "$(base_ref)" -- '*.java'; git ls-files --others --exclude-standard -- '*.java'; } | sort -u | grep -v '^quality/'; }
@@ -54,7 +55,7 @@ fi
 
 step_semgrep() {
   dock "$SEMGREP_IMAGE" semgrep scan --metrics=off --json --quiet \
-    --config quality/semgrep/healthpack.yml --config p/java --config p/owasp-top-ten --config p/secrets \
+    --config quality/semgrep/healthpack.yml --config p/java --config p/typescript --config p/react --config p/owasp-top-ten --config p/secrets \
     --exclude-rule java.spring.security.audit.spring-actuator-non-health-enabled.spring-actuator-dangerous-endpoints-enabled \
     "${targets[@]}" pom.xml > "$out/semgrep.json" 2> "$out/semgrep.err" || return 2
   jq -e '(.paths.scanned|length) > 0' "$out/semgrep.json" >/dev/null || return 2

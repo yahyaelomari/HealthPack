@@ -1,0 +1,85 @@
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 2;
+  padding: 0.6rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.skip:focus {
+  top: 0;
+}
+
+.header {
+  background: var(--teal);
+  color: var(--paper);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.logout {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.name {
+  font-size: 0.95rem;
+}
+
+.logout button {
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.logout button:hover {
+  background: var(--teal-dark);
+}
+
+.header :focus-visible {
+  outline-color: var(--paper);
+}
+
+.content {
+  display: grid;
+  gap: 1.75rem;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 4rem;
+}
+
+@media (max-width: 40rem) {
+  /* The menu gets a line of its own, below the name and the way out. */
+  .bar nav {
+    order: 1;
+    width: 100%;
+    /* The first word lines up with the name above it */
+    margin-left: -0.75rem;
+  }
+
+  .name {
+    display: none;
+  }
+}

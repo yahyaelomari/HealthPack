@@ -1,0 +1,51 @@
+/* For buttons, and for links that lead to a step of a task. */
+.main,
+.quiet,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.2rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.main {
+  background: var(--teal);
+  color: var(--paper);
+}
+
+.main:hover {
+  background: var(--teal-dark);
+}
+
+.quiet {
+  background: var(--paper);
+  color: var(--teal-dark);
+  border-color: var(--teal);
+}
+
+.quiet:hover {
+  background: var(--teal-pale);
+}
+
+.danger {
+  background: var(--paper);
+  color: var(--danger);
+  border-color: currentcolor;
+}
+
+.danger:hover {
+  background: var(--danger-pale);
+}
+
+.main:disabled,
+.quiet:disabled,
+.danger:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

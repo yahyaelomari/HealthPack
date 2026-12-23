@@ -1,43 +1,66 @@
-# Frontend plan
+# The web app
 
-One Next.js app in `web/`, used by patients, practitioners and admins. It talks only to `edge-gateway` (:8500), never to a service directly.
+One Next.js app in `web/`, used by patients, practitioners and administrators. It talks only to `edge-gateway` (:8500), never to a service directly.
 
-## Login
+## Running it
 
-- Keycloak's `healthpack-web` client, authorization code flow with PKCE.
-- The Next.js server keeps the tokens in an encrypted, http-only cookie and adds the bearer token when it calls the gateway. Browser code never sees a token, so a script injected into a page can't steal one. It also means the gateway needs no CORS rules.
-- After login the app calls `GET /api/v1/identity/me`. Its roles pick the home page, and `patientId` or `practitionerId` says whose data to load. A patient login that isn't linked yet gets a page that says so, not an empty dashboard.
-- The app runs on port 3030: Grafana has 3000. The realm's redirect addresses change with it.
+```bash
+cd web
+npm ci
+npm run dev      # http://localhost:3030
+npm run check    # what CI runs: types, lint, tests, build, known vulnerabilities
+```
+
+It needs Keycloak, the gateway and the services whose pages you open. After `scripts/demo-data.sh`, `pat.jones` is a patient with appointments and `dr.doe` a practitioner with a day full of them.
+
+| Setting | Default | |
+|---|---|---|
+| `APP_URL` | `http://localhost:3030` | Where browsers reach the app |
+| `GATEWAY_URL` | `http://localhost:8500` | |
+| `KEYCLOAK_ISSUER_URI` | `http://localhost:8580/realms/healthpack` | |
+| `CLINIC_TIME_ZONE` | `UTC` | The same as the services have |
+| `SESSION_SECRET` | only in development | At least 32 characters, the same for every copy of the app |
+
+## How it is put together
+
+- `src/proxy.ts` runs before every page: no login means off to Keycloak, and a token about to end is renewed. Why the browser never sees a token is in [ADR 11](adr/0011-the-browser-never-sees-a-token.md).
+- `src/lib/gateway.ts` makes every call to the gateway. Each answer is either the data or a problem that a page can show, with the service's own words and the `X-Correlation-Id` that finds the request in the logs.
+- `openapi/` holds a copy of each service's API description, and `npm run types` turns them into TypeScript types. `ApiDescriptionTest` in each service fails when its copy is out of date. So a changed field breaks a build and not a page. `scripts/api-descriptions.sh` writes new copies.
+- Pages load their data on the server. Client components are only for what reacts: the slot picker, the forms, the menu.
+- `me()` says who is logged in and whose data to load. It only picks what to show. Who may see what is decided by the gateway and the services.
 
 ## Pages
 
 "Plan item" is the position in the project's commit plan, not a commit number.
 
-| Who | Page | Needs | Plan item |
-|---|---|---|---|
-| Patient | Home: next appointment, last visits | appointments, encounters | 29, 55 |
-| Patient | Book: practitioner → week of free slots → confirm | practitioners, slots, hold, appointments | 29 |
-| Patient | My appointments: move, cancel | appointments | 29 |
-| Patient | My record: details, visits, lab results, prescriptions | patients, encounters, lab, pharmacy | 55, 73 |
-| Patient | Chat and AI assistant, invoices, consent | chat, ai, billing, identity | 74 to 76 |
-| Practitioner | Today: appointments, open a visit | practitioners/{id}/appointments, encounters | 29, 55 |
-| Practitioner | Visit: observations, conditions, orders, prescriptions | clinical, lab, pharmacy | 73 |
-| Admin | Patients, practitioners and their working hours, login links | patients, practitioners, identity | 29 |
-| Admin | Audit search | audit | 76 |
+| Who | Page | Plan item |
+|---|---|---|
+| Patient | ✅ Home: the next appointment | 28 |
+| Patient | ✅ Book: practitioner, week of free times, confirm | 29 |
+| Patient | ✅ Appointments: move, cancel | 29 |
+| Patient | ✅ Documents | 29 |
+| Patient | Messages: by email, text or on this device, and quiet hours | 30 |
+| Patient | Record: visits, lab results, prescriptions | 55, 73 |
+| Patient | Chat and AI assistant, invoices, consent | 74 to 76 |
+| Practitioner | ✅ Today's appointments | 29 |
+| Practitioner | Visit: observations, conditions, orders, prescriptions | 55, 73 |
+| Administrator | ✅ Find a patient | 29 |
+| Administrator | Register patients and practitioners, working hours, login links | after 55 |
+| Administrator | Audit search | 76 |
 
 ## Booking, step by step
 
-1. `GET /practitioners/{id}/slots?from=…&days=7` fills the week. Times come in UTC, and the answer names the clinic's time zone to show them in.
-2. Picking a slot calls `POST /slots/hold`. The form counts down to `expiresAt`.
+1. `GET /practitioners/{id}/slots?from=…&days=7` fills the week, shown on the clinic's clock. An empty week points to the next day that has a free time.
+2. Picking a time calls `POST /slots/hold`. The form counts down to `expiresAt`.
 3. `POST /appointments` books it. Closing the form calls `POST /slots/release`.
-4. A 409 at any step means the slot is gone: say so, reload the week, keep what was typed.
+4. A 409 at any step means the time is gone: say so and load the week again.
 
 ## Rules
 
-- Every list is paged. A patient's appointments and visits come newest first, 20 at a time; a practitioner's day comes earliest first, 50 at a time. The answer is `{ content, page: { size, number, totalElements, totalPages } }`.
-- Server components load data, and client components are only for what reacts: the slot picker, forms, chat.
-- API types are generated from each service's OpenAPI document, so a changed field breaks the build and not the page.
-- Every error shows the `detail` of the problem answer and its `X-Correlation-Id`, which finds the request in the logs.
-- No patient data in URLs, browser storage or logs. IDs only.
+- No patient data in the address of a page, in browser storage or in logs. IDs only.
 - Works with a keyboard and a screen reader, on a phone first.
-- Playwright covers each flow, logged in as the realm's demo users.
+- Styles are CSS modules with the colours in `src/app/globals.css`, the same as in the emails and PDFs. No `style` attributes: the content security policy blocks them.
+
+## Known limits
+
+- A practitioner's day asks patient-service for one name at a time. With `bff-graphql` (M8) it becomes one call.
