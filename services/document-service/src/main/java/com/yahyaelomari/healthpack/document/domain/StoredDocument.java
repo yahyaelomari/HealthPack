@@ -54,6 +54,10 @@ public class StoredDocument {
     @Column(name = "page_count", nullable = false, updatable = false)
     private int pageCount;
 
+    /** It carries the clinic's digital signature. */
+    @Column(name = "signed", nullable = false, updatable = false)
+    private boolean signed;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -66,6 +70,7 @@ public class StoredDocument {
         this.sha256 = Objects.requireNonNull(file.sha256(), "the file needs a fingerprint");
         this.sizeBytes = file.sizeBytes();
         this.pageCount = file.pageCount();
+        this.signed = file.signed();
     }
 
     @Override

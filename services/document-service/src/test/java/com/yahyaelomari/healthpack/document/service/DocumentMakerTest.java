@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import com.yahyaelomari.healthpack.document.config.SigningProperties;
 import com.yahyaelomari.healthpack.document.domain.DocumentJob;
 import com.yahyaelomari.healthpack.document.domain.DocumentType;
 import com.yahyaelomari.healthpack.document.domain.JobStatus;
@@ -16,6 +17,9 @@ import com.yahyaelomari.healthpack.document.grpc.PatientClient;
 import com.yahyaelomari.healthpack.document.repository.DocumentJobRepository;
 import com.yahyaelomari.healthpack.document.repository.StoredDocumentRepository;
 import com.yahyaelomari.healthpack.document.support.AbstractIntegrationTest;
+import com.yahyaelomari.healthpack.document.support.SigningKey;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.List;
@@ -29,6 +33,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -61,6 +67,13 @@ class DocumentMakerTest extends AbstractIntegrationTest {
     @MockitoBean
     private PatientClient patients;
 
+    @DynamicPropertySource
+    static void signingKey(DynamicPropertyRegistry properties) throws IOException, InterruptedException {
+        SigningProperties key = SigningKey.createIn(Files.createTempDirectory("signing"));
+        properties.add("healthpack.pdf.signing.keystore", key::keystore);
+        properties.add("healthpack.pdf.signing.password", key::password);
+    }
+
     @AfterEach
     void leaveNothingBehind() {
         documents.deleteAll();
@@ -89,6 +102,7 @@ class DocumentMakerTest extends AbstractIntegrationTest {
                         .formatHex(MessageDigest.getInstance("SHA-256").digest(file.asByteArray())));
         assertThat(document.getPageCount()).isEqualTo(1);
         assertThat(document.getPatientId()).isEqualTo(PATIENT);
+        assertThat(document.isSigned()).isTrue();
         assertThat(filesOf(job)).containsExactly(document.getObjectKey());
     }
 

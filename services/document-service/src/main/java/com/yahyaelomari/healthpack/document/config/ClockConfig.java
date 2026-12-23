@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableConfigurationProperties(ClinicProperties.class)
+@EnableConfigurationProperties({ClinicProperties.class, SigningProperties.class})
 public class ClockConfig {
 
     /** A bean, so a test can decide what time it is. */

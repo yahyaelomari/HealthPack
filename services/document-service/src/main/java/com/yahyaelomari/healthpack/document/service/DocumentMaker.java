@@ -35,6 +35,7 @@ public class DocumentMaker {
     private final DocumentJobs jobs;
     private final PatientClient patients;
     private final PdfRenderer renderer;
+    private final PdfSigner signer;
     private final DocumentStore store;
     private final JsonMapper json;
 
@@ -49,7 +50,7 @@ public class DocumentMaker {
         DocumentContent content =
                 json.convertValue(job.getContent(), job.getType().getContentType());
         byte[] pdf = renderer.render(job.getType(), patient, content);
-        save(job.getId(), pdf);
+        save(job.getId(), signer.isOn() ? signer.sign(pdf) : pdf);
     }
 
     private void save(UUID jobId, byte[] pdf) {
@@ -58,7 +59,7 @@ public class DocumentMaker {
         String key = jobId + "/" + sha256 + ".pdf";
         store.put(key, pdf, sha256);
         try {
-            jobs.complete(jobId, new PdfFile(key, sha256, pdf.length, pagesIn(pdf)));
+            jobs.complete(jobId, new PdfFile(key, sha256, pdf.length, pagesIn(pdf), signer.isOn()));
         } catch (DataIntegrityViolationException | OptimisticLockingFailureException e) {
             log.info("Document job {} was completed by another copy of this service", jobId);
         }

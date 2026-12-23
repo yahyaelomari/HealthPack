@@ -6,4 +6,4 @@ package com.yahyaelomari.healthpack.document.domain;
  * @param key its name there
  * @param sha256 its fingerprint in hex, to notice when it was changed
  */
-public record PdfFile(String key, String sha256, long sizeBytes, int pageCount) {}
+public record PdfFile(String key, String sha256, long sizeBytes, int pageCount, boolean signed) {}

@@ -35,3 +35,6 @@ build/
 ### Agent factory (plans, briefs, reports, model health) ###
 .factory/
 .sonar/
+
+### Keys (scripts/signing-key.sh) ###
+*.p12
