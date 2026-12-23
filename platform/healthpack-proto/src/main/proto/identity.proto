@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package healthpack.identity;
+
+option java_package = "com.yahyaelomari.healthpack.proto.identity";
+option java_multiple_files = true;
+
+// Internal only: tells other services who a Keycloak login is in HealthPack.
+service IdentityService {
+  // A login nobody linked yet is not an error: both fields are simply absent.
+  rpc ResolveSubject (ResolveSubjectRequest) returns (ResolveSubjectResponse);
+}
+
+message ResolveSubjectRequest {
+  // The "sub" claim of the caller's token
+  string subject = 1;
+}
+
+message ResolveSubjectResponse {
+  optional string patient_id = 1;
+  optional string practitioner_id = 2;
+}

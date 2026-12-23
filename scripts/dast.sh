@@ -48,7 +48,7 @@ wait_for() {   # url, container; gives up at once if the container has exited
 }
 issuer=http://keycloak:8080/realms/healthpack
 wait_for "$issuer" "$net-kc"
-kc_env=(-e KEYCLOAK_ISSUER_URI="$issuer" -e KEYCLOAK_JWKS_URI="$issuer/protocol/openid-connect/certs")
+kc_env=(-e KEYCLOAK_ISSUER_URI="$issuer" -e KEYCLOAK_JWKS_URI="$issuer/protocol/openid-connect/certs" -e KEYCLOAK_TOKEN_URI="$issuer/protocol/openid-connect/token")
 grpc_env=()
 if [[ -n $patient ]]; then
   until docker exec "$net-db" pg_isready -q -U healthpack -d "$db"; do sleep 1; done

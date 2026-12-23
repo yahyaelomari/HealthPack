@@ -24,6 +24,7 @@ import java.util.UUID;
 public class ConditionController {
 
     private final ConditionService conditionService;
+    private final EncounterAccess encounterAccess;
 
     @PostMapping("/api/v1/encounters/{encounterId}/conditions")
     public ResponseEntity<ConditionResponse> diagnose(@PathVariable UUID encounterId,
@@ -33,6 +34,7 @@ public class ConditionController {
 
     @GetMapping("/api/v1/encounters/{encounterId}/conditions")
     public List<ConditionResponse> findByEncounter(@PathVariable UUID encounterId) {
+        encounterAccess.findIfAllowed(encounterId);
         return conditionService.findByEncounterId(encounterId);
     }
 

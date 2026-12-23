@@ -1,3 +1,7 @@
 com.yahyaelomari.healthpack.common.security.ServletJwtRoleConverterAutoConfiguration
 com.yahyaelomari.healthpack.common.security.ReactiveJwtRoleConverterAutoConfiguration
 com.yahyaelomari.healthpack.common.web.StrictPagingAutoConfiguration
+com.yahyaelomari.healthpack.common.error.ProblemDetailsAutoConfiguration
+com.yahyaelomari.healthpack.common.security.PatientAccessAutoConfiguration
+com.yahyaelomari.healthpack.common.grpc.ServiceTokenClientAutoConfiguration
+com.yahyaelomari.healthpack.common.grpc.ServiceTokenServerAutoConfiguration

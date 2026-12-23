@@ -17,9 +17,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** The FHIR endpoint with the real security filter chain on: no token is a 401, a JWT gets the resource. */
+/** The FHIR endpoint with the real security filter chain on: no token is a 401, a practitioner's JWT gets the resource. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class PatientFhirSecurityIntegrationTest extends AbstractIntegrationTest {
@@ -36,7 +37,7 @@ class PatientFhirSecurityIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void exportAsFhirReturns200WithAJwt() throws Exception {
+    void exportAsFhirReturns200ToAPractitioner() throws Exception {
         Patient saved = patientRepository.saveAndFlush(Patient.builder()
                 .mrn("P-2026-" + UUID.randomUUID().toString().substring(0, 6))
                 .firstName("Ada")
@@ -46,7 +47,7 @@ class PatientFhirSecurityIntegrationTest extends AbstractIntegrationTest {
                 .contact(ContactInfo.builder().email("ada@example.test").build())
                 .build());
 
-        mockMvc.perform(get("/api/v1/patients/{id}/fhir", saved.getId()).with(jwt()))
+        mockMvc.perform(get("/api/v1/patients/{id}/fhir", saved.getId()).with(jwt().authorities(new SimpleGrantedAuthority("ROLE_PRACTITIONER"))))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/fhir+json"))
                 .andExpect(content().string(containsString("urn:healthpack:mrn")));

@@ -25,6 +25,7 @@ import java.util.UUID;
 public class ObservationController {
 
     private final ObservationService observationService;
+    private final EncounterAccess encounterAccess;
 
     @PostMapping
     public ResponseEntity<ObservationResponse> record(@PathVariable UUID encounterId,
@@ -34,6 +35,7 @@ public class ObservationController {
 
     @GetMapping
     public List<ObservationResponse> findByEncounter(@PathVariable UUID encounterId) {
+        encounterAccess.findIfAllowed(encounterId);
         return observationService.findByEncounterId(encounterId);
     }
 }

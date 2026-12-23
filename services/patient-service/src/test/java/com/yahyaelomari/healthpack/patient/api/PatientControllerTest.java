@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.patient.api;
 
+import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import com.yahyaelomari.healthpack.patient.api.dto.ContactInfoDto;
 import com.yahyaelomari.healthpack.patient.api.dto.PatientResponse;
 import com.yahyaelomari.healthpack.patient.domain.Gender;
@@ -56,6 +57,9 @@ class PatientControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private PatientAccess patientAccess;
 
     @MockitoBean
     private PatientService patientService;

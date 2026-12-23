@@ -57,6 +57,23 @@
             <artifactId>spring-boot-starter-amqp</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- Only for the service token on gRPC calls -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <!-- Only for PatientAccess, which asks identity-service whose record a login may open -->
+        <dependency>
+            <groupId>com.yahyaelomari.healthpack</groupId>
+            <artifactId>healthpack-proto</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.grpc</groupId>
+            <artifactId>spring-grpc-core</artifactId>
+            <optional>true</optional>
+        </dependency>
         <!-- Only for GrpcCalls; services that call others get it through healthpack-proto -->
         <dependency>
             <groupId>io.grpc</groupId>
@@ -69,6 +86,19 @@
             <groupId>io.projectreactor</groupId>
             <artifactId>reactor-core</artifactId>
             <optional>true</optional>
+        </dependency>
+
+        <!-- Test: the validator behind @Valid, which each service brings itself -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test: a real gRPC server without a network port -->
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-inprocess</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

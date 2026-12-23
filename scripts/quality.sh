@@ -5,6 +5,7 @@
 #   scripts/quality.sh clinical-service     one or more modules
 #   scripts/quality.sh --changed            modules changed since main, uncommitted work included
 #   scripts/quality.sh --fast [modules]     house rules, Semgrep packs and secrets only (seconds)
+#   scripts/quality.sh --built [modules]    the rest: SpotBugs, formatting, vulnerable dependencies (check.sh uses this)
 #   scripts/quality.sh --deps               vulnerable dependencies only
 #   scripts/quality.sh --format             format Java files that are new since main
 #   scripts/quality.sh --test-rules         test the house Semgrep rules
@@ -19,9 +20,9 @@ use_jdk25
 
 mode=all; changed=0; names=()
 for a in "$@"; do case "$a" in
-  --fast|--deps|--format|--test-rules) mode="${a#--}" ;;
+  --fast|--built|--deps|--format|--test-rules) mode="${a#--}" ;;
   --changed) changed=1 ;;
-  -h|--help) sed -n 2,13p "$0"; exit 0 ;;
+  -h|--help) sed -n 2,14p "$0"; exit 0 ;;
   -*) echo "quality: unknown option $a" >&2; exit 2 ;;
   *) names+=("$a") ;;
 esac; done
@@ -91,7 +92,8 @@ steps=()
 case $mode in
   fast) steps=(semgrep gitleaks) ;;
   deps) steps=(deps) ;;
-  all)  steps=(semgrep gitleaks maven)
+  all|built)
+        steps=(maven); [[ $mode == all ]] && steps=(semgrep gitleaks maven)
         # dependencies only change with a pom; a whole-repo run always checks them
         if (( ! ${#paths[@]} )) || [[ -n "$(git diff --name-only "$(base_ref)" -- '*pom.xml')" ]]; then steps+=(deps); fi ;;
 esac

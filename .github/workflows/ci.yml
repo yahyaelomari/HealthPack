@@ -23,12 +23,8 @@ jobs:
         with:
           fetch-depth: 0   # SonarCloud needs the history to tell new code from old
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: maven
+      - name: Set up JDK and Maven
+        uses: ./.github/actions/setup-build
 
       # Testcontainers needs Docker; GitHub-hosted ubuntu runners ship it
       # already running, so no extra setup step is needed here.
@@ -57,12 +53,8 @@ jobs:
         with:
           fetch-depth: 0   # quality.sh compares with main
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: maven
+      - name: Set up JDK and Maven
+        uses: ./.github/actions/setup-build
 
       - name: Static analysis, secrets and vulnerable dependencies
         run: scripts/quality.sh
@@ -75,20 +67,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [patient-service, scheduling-service, clinical-service]
+        # The demo user whose role reaches most of the service
+        include:
+          - { service: identity-service, user: admin.user }
+          - { service: patient-service, user: dr.doe }
+          - { service: scheduling-service, user: admin.user }
+          - { service: clinical-service, user: dr.doe }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: maven
+      - name: Set up JDK and Maven
+        uses: ./.github/actions/setup-build
 
       - name: ZAP scan of ${{ matrix.service }}
-        run: scripts/dast.sh ${{ matrix.service }}
+        run: scripts/dast.sh ${{ matrix.service }} ${{ matrix.user }}
 
       - name: Keep the ZAP report
         if: always()

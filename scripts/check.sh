@@ -40,8 +40,13 @@ if (( fast )); then
 else
   echo "check: verify ${paths[*]:-the whole repo} (tests included)"
   if (( ${#paths[@]} )); then stamp_begin "${paths[@]}"; else stamp_begin $(all_modules); fi
-  ./mvnw "${args[@]}" verify
-  scripts/quality.sh "${paths[@]}"
+  # The scanners only read source files, so they run beside the tests; SpotBugs needs the classes and comes after.
+  scripts/quality.sh --fast "${paths[@]}" > .factory/quality-fast.txt 2>&1 & scanners=$!
+  ./mvnw "${args[@]}" verify || { wait "$scanners" || true; cat .factory/quality-fast.txt; exit 1; }
+  rc=0; wait "$scanners" || rc=$?
+  cat .factory/quality-fast.txt
+  scripts/quality.sh --built "${paths[@]}" || rc=$?
+  (( rc == 0 )) || exit "$rc"
   stamp_pass check   # the commit hook looks for this
 fi
 echo "check: OK"

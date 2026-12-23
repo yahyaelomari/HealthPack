@@ -25,21 +25,19 @@ import org.springframework.grpc.server.service.GrpcService;
  * in-process and this proves the stub built in PatientClient's constructor
  * can really reach it over gRPC, not just that the Java wiring compiles.
  *
- * <p>The security exclude matches patient-service's real config (see
- * PatientGrpcService's javadoc): FakePatientLookupService below is a
- * BindableService, so without it Spring would demand a JWT this client
- * never sends.
+ * <p>Service tokens are switched off: this test is about the call and its failures, and there is no
+ * Keycloak here to issue one. IdentityGrpcServiceTest covers what a server does with tokens.
  *
  * <p>Extends AbstractIntegrationTest even though this test never touches the
  * database: {@code @SpringBootTest} boots the whole application context,
  * including the real JPA/DataSource auto-configuration, so it still needs a
  * real Postgres to connect to.
  */
-@SpringBootTest(
-        properties =
-                "spring.autoconfigure.exclude="
-                        + "org.springframework.boot.grpc.server.autoconfigure.security.GrpcServerSecurityAutoConfiguration,"
-                        + "org.springframework.boot.grpc.server.autoconfigure.security.GrpcServerOAuth2ResourceServerAutoConfiguration")
+@SpringBootTest(properties = "spring.autoconfigure.exclude="
+        + "com.yahyaelomari.healthpack.common.grpc.ServiceTokenClientAutoConfiguration,"
+        + "com.yahyaelomari.healthpack.common.grpc.ServiceTokenServerAutoConfiguration,"
+        + "org.springframework.boot.grpc.server.autoconfigure.security.GrpcServerSecurityAutoConfiguration,"
+        + "org.springframework.boot.grpc.server.autoconfigure.security.GrpcServerOAuth2ResourceServerAutoConfiguration")
 @AutoConfigureTestGrpcTransport
 class PatientClientTest extends AbstractIntegrationTest {
 

@@ -29,11 +29,8 @@ import java.util.UUID;
  * <p>Supports single-patient and batch lookups. Batch lookups validate all
  * requested IDs before querying and preserve request order.
  *
- * <p>Not authenticated yet — {@code application.properties} excludes the
- * gRPC security auto-configuration because no service-to-service credential
- * exists to satisfy it (Keycloak's {@code healthpack-services} client would
- * need a client-credentials flow wired up, which is future work, not part
- * of this feature). Anyone who can reach the gRPC port can call this.
+ * <p>Only another HealthPack service gets in: ServiceTokenServerAutoConfiguration in
+ * healthpack-common refuses every call without a service token.
  */
 @GrpcService
 public class PatientGrpcService extends PatientLookupServiceGrpc.PatientLookupServiceImplBase {

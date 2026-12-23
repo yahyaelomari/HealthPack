@@ -39,6 +39,9 @@ class ObservationControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
+    private EncounterAccess encounterAccess;
+
+    @MockitoBean
     private ObservationService observationService;
 
     @Test

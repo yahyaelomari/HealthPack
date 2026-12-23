@@ -97,6 +97,13 @@
         "attributes": {}
       },
       {
+        "name": "SERVICE",
+        "description": "Another HealthPack service, never a person",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
         "id": "8360cb37-2dcc-4dfc-a8cd-597d47518999",
         "name": "PRACTITIONER",
         "description": "HealthPack role: PRACTITIONER",
@@ -489,6 +496,15 @@
   "webAuthnPolicyPasswordlessExtraOrigins": [],
   "users": [
     {
+      "username": "service-account-healthpack-services",
+      "enabled": true,
+      "serviceAccountClientId": "healthpack-services",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    },
+    {
+      "id": "aaaaaaaa-0000-4000-8000-000000000001",
       "username": "pat.jones",
       "email": "pat.jones@healthpack.test",
       "firstName": "Pat",
@@ -507,6 +523,7 @@
       ]
     },
     {
+      "id": "aaaaaaaa-0000-4000-8000-000000000002",
       "username": "dr.doe",
       "email": "dr.doe@healthpack.test",
       "firstName": "Jamie",
@@ -525,6 +542,7 @@
       ]
     },
     {
+      "id": "aaaaaaaa-0000-4000-8000-000000000003",
       "username": "admin.user",
       "email": "admin.user@healthpack.test",
       "firstName": "Admin",
@@ -760,7 +778,7 @@
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "**********",
+      "secret": "healthpack-services",
       "redirectUris": [],
       "webOrigins": [],
       "notBefore": 0,
