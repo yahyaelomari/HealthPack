@@ -73,6 +73,17 @@ class PatientAccessTest {
     }
 
     @Test
+    void aLoginThatIsNotVerifiedOrARecordWithoutAPatientOpensNothing() {
+        TestingAuthenticationToken unverified = new TestingAuthenticationToken("doc", null, "ROLE_ADMIN");
+        unverified.setAuthenticated(false);
+        SecurityContextHolder.getContext().setAuthentication(unverified);
+        assertThat(access.allows(OWN)).isFalse();
+
+        logIn("doc", "ROLE_ADMIN");
+        assertThat(access.allows(null)).isFalse();
+    }
+
+    @Test
     void whenIdentityServiceIsDownThePatientIsNotLetIn() {
         PatientAccess withoutIdentity = new PatientAccess(subject -> {
             throw new IdentityUnavailableException(null);

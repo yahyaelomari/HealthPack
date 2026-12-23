@@ -7,7 +7,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.data.core.TypeInformation;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -39,10 +44,31 @@ class ProblemDetailsAutoConfigurationTest {
                 .andExpect(content().string(containsString("Failed to read request")));
     }
 
+    @Test
+    void everyInvalidFieldIsNamedInAFixedOrder() throws Exception {
+        mockMvc.perform(post("/things").contentType("application/json").content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("name: is missing, size: is missing"));
+    }
+
+    @Test
+    void anUnknownSortFieldIsA400() throws Exception {
+        mockMvc.perform(get("/things/sorted"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Unknown sort field"));
+    }
+
     @RestController
     static class Things {
 
-        record Thing(String name) {}
+        record Thing(
+                @NotNull(message = "is missing") String name,
+                @NotNull(message = "is missing") Integer size) {}
+
+        @GetMapping("/things/sorted")
+        String sorted() {
+            throw new PropertyReferenceException("colour", TypeInformation.of(Thing.class), List.of());
+        }
 
         @GetMapping("/things")
         String taken() {
@@ -50,7 +76,7 @@ class ProblemDetailsAutoConfigurationTest {
         }
 
         @PostMapping("/things")
-        String create(@RequestBody Thing thing) {
+        String create(@Valid @RequestBody Thing thing) {
             return thing.name();
         }
     }

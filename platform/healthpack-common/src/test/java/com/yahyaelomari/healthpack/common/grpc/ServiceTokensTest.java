@@ -82,7 +82,16 @@ class ServiceTokensTest {
         assertUnavailable();
     }
 
+    @Test
+    void whenThereIsNoTokenToBeHadTheCallCountsAsUnavailable() {
+        assertUnavailable(new ServiceTokens(request -> null));
+    }
+
     private void assertUnavailable() {
+        assertUnavailable(tokens);
+    }
+
+    private static void assertUnavailable(ServiceTokens tokens) {
         assertThatThrownBy(tokens::get)
                 .isInstanceOfSatisfying(
                         StatusRuntimeException.class,

@@ -65,6 +65,22 @@ class OwnRecordsTest {
         verifyNoInteractions(observationService, conditionService);
     }
 
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "/api/v1/encounters/{id}",
+                "/api/v1/encounters/{id}/observations",
+                "/api/v1/encounters/{id}/conditions"
+            })
+    void aPatientReadsTheirOwnVisit(String path) throws Exception {
+        UUID me = UUID.randomUUID();
+        UUID mine = UUID.randomUUID();
+        when(encounterService.findById(mine)).thenReturn(encounterOf(me));
+        when(patientAccess.allows(me)).thenReturn(true);
+
+        mockMvc.perform(get(path, mine)).andExpect(status().isOk());
+    }
+
     @Test
     void theirVisitsCannotBeListed() throws Exception {
         doThrow(new NotYourRecordException()).when(patientAccess).check(SOMEONE_ELSE);

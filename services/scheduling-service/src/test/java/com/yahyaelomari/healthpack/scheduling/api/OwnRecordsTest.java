@@ -53,6 +53,24 @@ class OwnRecordsTest {
     }
 
     @Test
+    void aPatientReadsAndCancelsTheirOwnAppointment() throws Exception {
+        UUID me = UUID.randomUUID();
+        UUID mine = UUID.randomUUID();
+        when(appointmentService.findById(mine)).thenReturn(appointmentOf(me));
+        when(patientAccess.allows(me)).thenReturn(true);
+
+        mockMvc.perform(get("/api/v1/appointments/{id}", mine))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.patientId").value(me.toString()));
+        mockMvc.perform(post("/api/v1/appointments/{id}/cancel", mine)
+                        .contentType("application/json")
+                        .content("{\"reason\": \"feeling better\"}"))
+                .andExpect(status().isOk());
+
+        verify(appointmentService).cancel(mine, "feeling better");
+    }
+
+    @Test
     void theirAppointmentLooksLikeOneThatDoesNotExist() throws Exception {
         mockMvc.perform(get("/api/v1/appointments/{id}", THEIR_APPOINTMENT))
                 .andExpect(status().isNotFound())

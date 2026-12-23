@@ -90,6 +90,17 @@ class IdentityGrpcServiceTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void aPractitionersLoginResolvesToThePractitioner() {
+        UUID practitionerId = UUID.randomUUID();
+        when(userLinkService.resolve("sub-3")).thenReturn(new LinkedIds(null, practitionerId));
+
+        ResolveSubjectResponse response = resolve("sub-3");
+
+        assertThat(response.getPractitionerId()).isEqualTo(practitionerId.toString());
+        assertThat(response.hasPatientId()).isFalse();
+    }
+
+    @Test
     void anUnlinkedLoginIsAnEmptyAnswerAndNotAnError() {
         when(userLinkService.resolve("sub-2")).thenReturn(new LinkedIds(null, null));
 
