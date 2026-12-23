@@ -28,6 +28,8 @@ public class SecurityConfig {
                 .requestMatchers(
                         HttpMethod.POST, "/api/v1/appointments/*/confirm", "/api/v1/appointments/*/complete")
                 .hasAnyRole(PRACTITIONER, ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/v1/slots/hold", "/api/v1/slots/release")
+                .hasAnyRole(PATIENT, PRACTITIONER, ADMIN)
                 // AppointmentController lets a patient in for their own appointments only
                 .requestMatchers("/api/v1/appointments/**")
                 .hasAnyRole(PATIENT, PRACTITIONER, ADMIN));

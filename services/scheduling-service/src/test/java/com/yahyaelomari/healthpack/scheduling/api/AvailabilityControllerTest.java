@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.yahyaelomari.healthpack.scheduling.domain.Slot;
 import com.yahyaelomari.healthpack.scheduling.exception.OverlappingHoursException;
 import com.yahyaelomari.healthpack.scheduling.exception.PractitionerNotFoundException;
+import com.yahyaelomari.healthpack.scheduling.hold.SlotHoldService;
 import com.yahyaelomari.healthpack.scheduling.service.AvailabilityService;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -43,13 +44,18 @@ class AvailabilityControllerTest {
     @MockitoBean
     private AvailabilityService availabilityService;
 
-    @Test
-    void freeSlotsAreListedForAWeekByDefault() throws Exception {
-        when(availabilityService.findFreeSlots(ID, LocalDate.of(2099, 1, 5), 7))
-                .thenReturn(List.of(
-                        new Slot(Instant.parse("2099-01-05T09:00:00Z"), Instant.parse("2099-01-05T09:30:00Z"))));
+    @MockitoBean
+    private SlotHoldService slotHoldService;
 
-        mockMvc.perform(get("/api/v1/practitioners/{id}/slots?from=2099-01-05", ID))
+    @Test
+    void aWeekOfSlotsIsListedWithoutThoseOthersHold() throws Exception {
+        Slot nine = new Slot(Instant.parse("2099-01-05T09:00:00Z"), Instant.parse("2099-01-05T09:30:00Z"));
+        Slot held = new Slot(Instant.parse("2099-01-05T09:30:00Z"), Instant.parse("2099-01-05T10:00:00Z"));
+        when(availabilityService.findFreeSlots(ID, LocalDate.of(2099, 1, 5), 7)).thenReturn(List.of(nine, held));
+        when(slotHoldService.openTo("me", ID, List.of(nine, held))).thenReturn(List.of(nine));
+
+        mockMvc.perform(get("/api/v1/practitioners/{id}/slots?from=2099-01-05", ID)
+                        .principal(() -> "me"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[{\"start\":\"2099-01-05T09:00:00Z\",\"end\":\"2099-01-05T09:30:00Z\"}]"));
     }
@@ -57,7 +63,8 @@ class AvailabilityControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "?from=tomorrow", "?from=2099-01-05&days=0", "?from=2099-01-05&days=32"})
     void aSearchWithoutAUsablePeriodIsA400(String query) throws Exception {
-        mockMvc.perform(get("/api/v1/practitioners/{id}/slots" + query, ID)).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/practitioners/{id}/slots" + query, ID).principal(() -> "me"))
+                .andExpect(status().isBadRequest());
         verifyNoInteractions(availabilityService);
     }
 

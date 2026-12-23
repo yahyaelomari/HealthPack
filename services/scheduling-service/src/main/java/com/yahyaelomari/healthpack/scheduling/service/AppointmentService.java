@@ -8,9 +8,11 @@ import com.yahyaelomari.healthpack.scheduling.domain.Slot;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentVersionConflictException;
 import com.yahyaelomari.healthpack.scheduling.exception.PatientNotFoundException;
+import com.yahyaelomari.healthpack.scheduling.exception.SlotHeldException;
 import com.yahyaelomari.healthpack.scheduling.exception.SlotNotOfferedException;
 import com.yahyaelomari.healthpack.scheduling.exception.SlotUnavailableException;
 import com.yahyaelomari.healthpack.scheduling.grpc.PatientClient;
+import com.yahyaelomari.healthpack.scheduling.hold.SlotHolds;
 import com.yahyaelomari.healthpack.scheduling.mapper.AppointmentMapper;
 import com.yahyaelomari.healthpack.scheduling.repository.AppointmentRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,14 +35,21 @@ public class AppointmentService {
     private final AppointmentMapper appointmentMapper;
     private final PatientClient patientClient;
     private final AvailabilityService availabilityService;
+    private final SlotHolds slotHolds;
 
     // No transaction here: the gRPC patient check must not hold a database connection. save() runs in its own.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public AppointmentResponse book(BookAppointmentRequest request) {
+    public AppointmentResponse book(BookAppointmentRequest request, String login) {
         if (!patientClient.exists(request.patientId())) {
             throw new PatientNotFoundException(request.patientId());
         }
         requireOffered(request.practitionerId(), request.slotStart(), request.slotEnd());
+        Slot slot = new Slot(request.slotStart(), request.slotEnd());
+        if (!slotHolds
+                .heldByOthers(request.practitionerId(), List.of(slot), login)
+                .isEmpty()) {
+            throw new SlotHeldException();
+        }
 
         Appointment appointment = Appointment.builder()
                 .practitionerId(request.practitionerId())
@@ -50,7 +59,9 @@ public class AppointmentService {
                 .reason(request.reason())
                 .build();
 
-        return appointmentMapper.toResponse(saveOrThrowIfSlotTaken(appointment));
+        AppointmentResponse booked = appointmentMapper.toResponse(saveOrThrowIfSlotTaken(appointment));
+        slotHolds.release(request.practitionerId(), slot, login);
+        return booked;
     }
 
     @Transactional(readOnly = true)

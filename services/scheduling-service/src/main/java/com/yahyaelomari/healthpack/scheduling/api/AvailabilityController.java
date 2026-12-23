@@ -3,10 +3,12 @@ package com.yahyaelomari.healthpack.scheduling.api;
 import com.yahyaelomari.healthpack.scheduling.api.dto.SetAvailabilityRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.WorkingHours;
 import com.yahyaelomari.healthpack.scheduling.domain.Slot;
+import com.yahyaelomari.healthpack.scheduling.hold.SlotHoldService;
 import com.yahyaelomari.healthpack.scheduling.service.AvailabilityService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AvailabilityController {
 
     private final AvailabilityService availabilityService;
+    private final SlotHoldService slotHoldService;
 
     @PutMapping("/availability")
     public List<WorkingHours> replaceHours(
@@ -43,7 +46,9 @@ public class AvailabilityController {
     public List<Slot> findFreeSlots(
             @PathVariable UUID practitionerId,
             @RequestParam LocalDate from,
-            @RequestParam(defaultValue = "7") @Min(1) @Max(31) int days) {
-        return availabilityService.findFreeSlots(practitionerId, from, days);
+            @RequestParam(defaultValue = "7") @Min(1) @Max(31) int days,
+            Principal caller) {
+        List<Slot> free = availabilityService.findFreeSlots(practitionerId, from, days);
+        return slotHoldService.openTo(caller.getName(), practitionerId, free);
     }
 }

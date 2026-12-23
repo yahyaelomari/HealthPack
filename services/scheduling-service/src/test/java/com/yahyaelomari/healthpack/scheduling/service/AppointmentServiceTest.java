@@ -3,12 +3,15 @@ package com.yahyaelomari.healthpack.scheduling.service;
 import com.yahyaelomari.healthpack.scheduling.api.dto.BookAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
+import com.yahyaelomari.healthpack.scheduling.domain.Slot;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentVersionConflictException;
 import com.yahyaelomari.healthpack.scheduling.exception.PatientNotFoundException;
+import com.yahyaelomari.healthpack.scheduling.exception.SlotHeldException;
 import com.yahyaelomari.healthpack.scheduling.exception.SlotNotOfferedException;
 import com.yahyaelomari.healthpack.scheduling.exception.SlotUnavailableException;
 import com.yahyaelomari.healthpack.scheduling.grpc.PatientClient;
+import com.yahyaelomari.healthpack.scheduling.hold.SlotHolds;
 import com.yahyaelomari.healthpack.scheduling.mapper.AppointmentMapper;
 import com.yahyaelomari.healthpack.scheduling.repository.AppointmentRepository;
 import org.junit.jupiter.api.Test;
@@ -20,12 +23,15 @@ import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +56,9 @@ class AppointmentServiceTest {
     @Mock
     private AvailabilityService availabilityService;
 
+    @Mock
+    private SlotHolds slotHolds;
+
     @InjectMocks
     private AppointmentService appointmentService;
 
@@ -60,7 +69,7 @@ class AppointmentServiceTest {
         when(appointmentRepository.saveAndFlush(any(Appointment.class)))
                 .thenThrow(new DataIntegrityViolationException("no_double_booking"));
 
-        assertThatThrownBy(() -> appointmentService.book(newBookRequest()))
+        assertThatThrownBy(() -> appointmentService.book(newBookRequest(), "me"))
                 .isInstanceOf(SlotUnavailableException.class);
     }
 
@@ -71,7 +80,7 @@ class AppointmentServiceTest {
         when(appointmentRepository.saveAndFlush(any(Appointment.class)))
                 .thenThrow(new CannotAcquireLockException("deadlock detected"));
 
-        assertThatThrownBy(() -> appointmentService.book(newBookRequest()))
+        assertThatThrownBy(() -> appointmentService.book(newBookRequest(), "me"))
                 .isInstanceOf(SlotUnavailableException.class);
     }
 
@@ -79,7 +88,7 @@ class AppointmentServiceTest {
     void bookThrowsPatientNotFoundWhenThePatientClientSaysItDoesNotExist() {
         when(patientClient.exists(any())).thenReturn(false);
 
-        assertThatThrownBy(() -> appointmentService.book(newBookRequest()))
+        assertThatThrownBy(() -> appointmentService.book(newBookRequest(), "me"))
                 .isInstanceOf(PatientNotFoundException.class);
     }
 
@@ -88,8 +97,24 @@ class AppointmentServiceTest {
         when(patientClient.exists(any())).thenReturn(true);
         when(availabilityService.isOffered(any(), any())).thenReturn(false);
 
-        assertThatThrownBy(() -> appointmentService.book(newBookRequest())).isInstanceOf(SlotNotOfferedException.class);
+        assertThatThrownBy(() -> appointmentService.book(newBookRequest(), "me")).isInstanceOf(SlotNotOfferedException.class);
         verifyNoInteractions(appointmentRepository);
+    }
+
+    @Test
+    void aSlotSomeoneElseHoldsIsNotBookedAndMyOwnHoldEndsWithTheBooking() {
+        BookAppointmentRequest request = newBookRequest();
+        Slot slot = new Slot(request.slotStart(), request.slotEnd());
+        when(patientClient.exists(any())).thenReturn(true);
+        when(availabilityService.isOffered(any(), any())).thenReturn(true);
+        when(slotHolds.heldByOthers(request.practitionerId(), List.of(slot), "me")).thenReturn(Set.of());
+        when(slotHolds.heldByOthers(request.practitionerId(), List.of(slot), "late")).thenReturn(Set.of(slot));
+
+        assertThatThrownBy(() -> appointmentService.book(request, "late")).isInstanceOf(SlotHeldException.class);
+        verifyNoInteractions(appointmentRepository);
+
+        appointmentService.book(request, "me");
+        verify(slotHolds).release(request.practitionerId(), slot, "me");
     }
 
     @Test

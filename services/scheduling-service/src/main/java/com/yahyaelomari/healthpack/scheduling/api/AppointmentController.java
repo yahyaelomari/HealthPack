@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,9 +34,10 @@ public class AppointmentController {
     private final PatientAccess patientAccess;
 
     @PostMapping
-    public ResponseEntity<AppointmentResponse> book(@Valid @RequestBody BookAppointmentRequest request) {
+    public ResponseEntity<AppointmentResponse> book(
+            @Valid @RequestBody BookAppointmentRequest request, Principal caller) {
         patientAccess.check(request.patientId());
-        AppointmentResponse response = appointmentService.book(request);
+        AppointmentResponse response = appointmentService.book(request, caller.getName());
         return ResponseEntity.created(URI.create("/api/v1/appointments/" + response.id())).body(response);
     }
 

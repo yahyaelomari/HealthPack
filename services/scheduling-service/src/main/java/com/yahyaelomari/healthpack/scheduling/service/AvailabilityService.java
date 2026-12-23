@@ -115,6 +115,14 @@ public class AvailabilityService {
                 .anyMatch(rule -> rule.slotsOn(date, clinicClock.getZone()).contains(slot));
     }
 
+    /** Whether an appointment already takes up part of this slot. */
+    @Transactional(readOnly = true)
+    public boolean isBooked(UUID practitionerId, Slot slot) {
+        return !appointments
+                .findBlocking(practitionerId, slot.start(), slot.end())
+                .isEmpty();
+    }
+
     private void requirePractitioner(UUID id) {
         if (!practitioners.existsById(id)) {
             throw new PractitionerNotFoundException(id);
