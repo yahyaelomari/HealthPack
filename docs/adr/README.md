@@ -11,3 +11,4 @@ One page per decision that would be expensive to change: what the problem was, w
 | 5 | [The database prevents double booking, Redis only makes it polite](0005-double-booking.md) |
 | 6 | [Without Redis the system gets slower, not wrong](0006-redis-failures.md) |
 | 7 | [No patient data in logs, traces or error messages](0007-no-patient-data-in-telemetry.md) |
+| 8 | [A message is saved with the change it belongs to, and sent afterwards](0008-transactional-outbox.md) |
