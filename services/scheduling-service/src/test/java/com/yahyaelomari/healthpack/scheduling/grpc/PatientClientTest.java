@@ -1,5 +1,20 @@
 package com.yahyaelomari.healthpack.scheduling.grpc;
 
+import io.grpc.Metadata;
+import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing;
+import io.grpc.ServerCall;
+import io.grpc.ServerCallHandler;
+import io.grpc.ServerInterceptor;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.grpc.server.GlobalServerInterceptor;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import com.redis.testcontainers.RedisContainer;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientRequest;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientResponse;
@@ -40,19 +55,27 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * real Postgres to connect to — without this it only "worked" by accident,
  * on a machine that happened to have one already running on the default port.
  */
-@SpringBootTest(properties = "spring.autoconfigure.exclude="
+// Tests run without tracing unless they ask for it. Nothing is sent to a collector.
+@SpringBootTest(properties = {"management.tracing.export.otlp.enabled=false", "spring.autoconfigure.exclude="
         + "com.yahyaelomari.healthpack.common.grpc.ServiceTokenClientAutoConfiguration,"
         + "com.yahyaelomari.healthpack.common.grpc.ServiceTokenServerAutoConfiguration,"
         + "org.springframework.boot.grpc.server.autoconfigure.security.GrpcServerSecurityAutoConfiguration,"
-        + "org.springframework.boot.grpc.server.autoconfigure.security.GrpcServerOAuth2ResourceServerAutoConfiguration")
+        + "org.springframework.boot.grpc.server.autoconfigure.security.GrpcServerOAuth2ResourceServerAutoConfiguration"})
+@AutoConfigureTracing
 @AutoConfigureTestGrpcTransport
+@AutoConfigureMockMvc
 class PatientClientTest extends AbstractIntegrationTest {
 
     // Started once and never stopped here: Ryuk removes it when the test run ends.
     private static final RedisContainer REDIS = new RedisContainer("redis:8-alpine");
 
+    private static final Queue<String> TRACES = new ConcurrentLinkedQueue<>();
+
     @Autowired
     private PatientClient patientClient;
+
+    @Autowired
+    private MockMvc mockMvc;
 
     @DynamicPropertySource
     static void redis(DynamicPropertyRegistry properties) {
@@ -114,12 +137,43 @@ class PatientClientTest extends AbstractIntegrationTest {
                 .isInstanceOf(StatusRuntimeException.class);
     }
 
+    @Test
+    void aBookingAndItsPatientLookupShareOneTrace() throws Exception {
+        String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+
+        mockMvc.perform(post("/api/v1/appointments")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                        .header("traceparent", "00-" + traceId + "-00f067aa0ba902b7-01")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"practitionerId":"%s","patientId":"%s",
+                                 "slotStart":"2099-01-05T09:00:00Z","slotEnd":"2099-01-05T09:30:00Z"}"""
+                                .formatted(UUID.randomUUID(), UUID.randomUUID())))
+                .andExpect(status().isNotFound());
+
+        assertThat(TRACES).anyMatch(trace -> trace.startsWith("00-" + traceId));
+    }
+
     @TestConfiguration
     static class FakeServerConfig {
 
         @Bean
         FakePatientLookupService fakePatientLookupService() {
             return new FakePatientLookupService();
+        }
+
+        @Bean
+        @GlobalServerInterceptor
+        ServerInterceptor traceRecorder() {
+            Metadata.Key<String> traceparent = Metadata.Key.of("traceparent", Metadata.ASCII_STRING_MARSHALLER);
+            return new ServerInterceptor() {
+                @Override
+                public <Q, R> ServerCall.Listener<Q> interceptCall(
+                        ServerCall<Q, R> call, Metadata headers, ServerCallHandler<Q, R> next) {
+                    TRACES.add(String.valueOf(headers.get(traceparent)));
+                    return next.startCall(call, headers);
+                }
+            };
         }
     }
 

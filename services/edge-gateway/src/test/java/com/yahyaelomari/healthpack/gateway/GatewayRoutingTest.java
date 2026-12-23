@@ -4,6 +4,7 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
@@ -15,6 +16,8 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.matching;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 
 /**
@@ -48,7 +51,11 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
  * nested {@code PermissiveSecurityConfig} below stands in for it. Real JWT
  * validation is covered separately in {@code GatewayJwtSecurityTest}.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Tests run without tracing unless they ask for it. Nothing is sent to a collector.
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "management.tracing.export.otlp.enabled=false")
+@AutoConfigureTracing
 @AutoConfigureWebTestClient
 @ActiveProfiles("test")
 class GatewayRoutingTest {
@@ -80,6 +87,22 @@ class GatewayRoutingTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody(String.class).isEqualTo("stub patient response");
+    }
+
+    @Test
+    void theServiceBehindTheRouteJoinsTheCallersTrace() {
+        String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+        String callersSpan = "00f067aa0ba902b7";
+        PATIENT_SERVICE_STUB.stubFor(get(urlEqualTo("/api/v1/patients/traced")).willReturn(aResponse()));
+
+        webTestClient.get().uri("/api/v1/patients/traced")
+                .header("traceparent", "00-" + traceId + "-" + callersSpan + "-01")
+                .exchange()
+                .expectStatus().isOk();
+
+        // The same trace, but the gateway's own span: a header that was only passed along would keep the caller's
+        PATIENT_SERVICE_STUB.verify(getRequestedFor(urlEqualTo("/api/v1/patients/traced"))
+                .withHeader("traceparent", matching("00-" + traceId + "-(?!" + callersSpan + ")[0-9a-f]{16}-01")));
     }
 
     @TestConfiguration
