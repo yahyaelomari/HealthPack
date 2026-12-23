@@ -57,6 +57,12 @@
             <artifactId>spring-boot-starter-amqp</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- Only for the service token on gRPC calls -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
+            <optional>true</optional>
+        </dependency>
         <!-- Only for PatientAccess, which asks identity-service whose record a login may open -->
         <dependency>
             <groupId>com.yahyaelomari.healthpack</groupId>

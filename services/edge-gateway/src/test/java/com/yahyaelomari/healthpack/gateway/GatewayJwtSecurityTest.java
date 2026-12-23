@@ -1,14 +1,22 @@
 package com.yahyaelomari.healthpack.gateway;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.nimbusds.jwt.JWTParser;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
+import java.text.ParseException;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.web.reactive.function.BodyInserters;
 
 /**
  * A real Keycloak container, imported from the same realm export already
@@ -69,6 +77,38 @@ class GatewayJwtSecurityTest {
                 // to attempt that at all, rather than being turned back at 401.
                 .expectStatus().value(status -> org.assertj.core.api.Assertions.assertThat(status)
                         .isNotEqualTo(HttpStatus.UNAUTHORIZED.value()));
+    }
+
+    /** What the gRPC servers rely on: Keycloak gives SERVICE to the services' client and to no person. */
+    @Test
+    void onlyTheServicesClientGetsTheServiceRole() throws ParseException {
+        String serviceToken = WebTestClient.bindToServer()
+                .baseUrl(KEYCLOAK.getIssuerUrl("healthpack"))
+                .build()
+                .post()
+                .uri("/protocol/openid-connect/token")
+                .body(BodyInserters.fromFormData("grant_type", "client_credentials")
+                        .with("client_id", "healthpack-services")
+                        .with("client_secret", "healthpack-services"))
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody(new ParameterizedTypeReference<Map<String, Object>>() {})
+                .returnResult()
+                .getResponseBody()
+                .get("access_token")
+                .toString();
+
+        assertThat(realmRoles(serviceToken)).containsExactly("SERVICE");
+        for (String user : List.of("pat.jones", "dr.doe", "admin.user")) {
+            String token = KEYCLOAK.getAccessToken("healthpack", "healthpack-web", user, "changeit");
+            assertThat(realmRoles(token)).as(user).isNotEmpty().doesNotContain("SERVICE");
+        }
+    }
+
+    private static List<String> realmRoles(String token) throws ParseException {
+        Object roles = JWTParser.parse(token).getJWTClaimsSet().getJSONObjectClaim("realm_access").get("roles");
+        return ((List<?>) roles).stream().map(String::valueOf).toList();
     }
 
     @Test

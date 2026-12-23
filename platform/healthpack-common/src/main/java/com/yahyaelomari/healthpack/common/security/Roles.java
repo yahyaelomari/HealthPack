@@ -12,5 +12,8 @@ public final class Roles {
     /** Runs the clinic: registrations, appointments and staff, but no clinical data. */
     public static final String ADMIN = "ADMIN";
 
+    /** Another HealthPack service, never a person: the only role the gRPC servers accept. */
+    public static final String SERVICE = "SERVICE";
+
     private Roles() {}
 }
