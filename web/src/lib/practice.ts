@@ -20,13 +20,16 @@ export async function dayOf(practitionerId: string, date: string): Promise<Answe
   if (!answer.ok) {
     return answer;
   }
-  // One call per patient, until bff-graphql asks for all of them at once.
-  const ids = [...new Set(answer.data.content.map((one) => one.patientId))];
-  const names = new Map(await Promise.all(ids.map(async (id) => [id, await nameOf(id)] as const)));
+  const names = await patientNames(answer.data.content.map((one) => one.patientId));
   return {
     ok: true,
     data: answer.data.content.map((one) => ({ ...one, patientName: names.get(one.patientId) ?? null })),
   };
+}
+
+/** One call per patient, until bff-graphql asks for all of them at once. Null when a name can't be looked up. */
+export async function patientNames(ids: string[]): Promise<Map<string, string | null>> {
+  return new Map(await Promise.all([...new Set(ids)].map(async (id) => [id, await nameOf(id)] as const)));
 }
 
 async function nameOf(id: string): Promise<string | null> {

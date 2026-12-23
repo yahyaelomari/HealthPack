@@ -38,15 +38,21 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 | Patient | ✅ Home: the next appointment | 28 |
 | Patient | ✅ Book: practitioner, week of free times, confirm | 29 |
 | Patient | ✅ Appointments: move, cancel | 29 |
+| Patient | ✅ Lab results: a report, and one value over time with its normal range | 73 |
+| Patient | ✅ Prescriptions: what is ready at the pharmacy, refills left | 73 |
 | Patient | ✅ Documents | 29 |
-| Patient | ✅ Messages: by email, text or on this device, and quiet hours | 30 |
-| Patient | Record: visits, lab results, prescriptions | 55, 73 |
-| Patient | Chat and AI assistant, invoices, consent | 74 to 76 |
+| Patient | ✅ Invoices. Paying them comes with item 70 | 75 |
+| Patient | ✅ Settings, Messages: by email, text or on this device, and quiet hours | 30 |
+| Patient | ✅ Settings, Privacy: whether the AI assistant may read the record | 76 |
+| Patient | The whole record on one page | 55 |
+| Patient | Chat and AI assistant | 74 |
 | Practitioner | ✅ Today's appointments | 29 |
 | Practitioner | Visit: observations, conditions, orders, prescriptions | 55, 73 |
+| Pharmacist | ✅ Hand out: find the patient, see what is ready, hand it out | 73 |
 | Administrator | ✅ Find a patient | 29 |
+| Administrator | ✅ Billing: check a draft, add what was done, issue it or make it void | 75 |
 | Administrator | Register patients and practitioners, working hours, login links | after 55 |
-| Administrator | Audit search | 76 |
+| Administrator | ✅ Audit log: who changed what, whether the log itself was changed, and one patient’s history as a file | 76 |
 
 ## Booking, step by step
 
@@ -54,6 +60,13 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 2. Picking a time calls `POST /slots/hold`. The form counts down to `expiresAt`.
 3. `POST /appointments` books it. Closing the form calls `POST /slots/release`.
 4. A 409 at any step means the time is gone: say so and load the week again.
+
+## Handing out, step by step
+
+1. The pharmacist searches by last name. The name is posted, so the browser doesn't remember it in an address, and the list shows no contact details.
+2. `GET /prescriptions?patientId=…&status=ACTIVE` shows what is ready. A prescription that was written against a warning says so, with the practitioner's reason.
+3. `POST /prescriptions/{id}/dispense` sends the `version` that the pharmacist saw. If a colleague was faster, the answer is a 409, and the page offers to load it again.
+4. The `Idempotency-Key` stays the same when the button is pressed again after an error. So a lost answer can't hand it out twice.
 
 ## Rules
 

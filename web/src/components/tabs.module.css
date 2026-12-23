@@ -1,0 +1,10 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.tabs a[aria-current='page'] {
+  background: var(--teal);
+  color: var(--paper);
+}

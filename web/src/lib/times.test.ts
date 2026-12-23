@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clinicTimes, parseDay, plusDays, shortDay } from './times';
+import { clinicTimes, dateOnly, parseDay, plusDays, shortDay } from './times';
 
 describe('times at the clinic', () => {
   const paris = clinicTimes('Europe/Paris', new Date('2026-12-23T12:00:00Z'));
@@ -17,12 +17,30 @@ describe('times at the clinic', () => {
   });
 });
 
+describe('the start of a day at the clinic', () => {
+  it.each([
+    ['Europe/Paris', '2026-12-24', '2026-12-23T23:00:00.000Z'],
+    ['Europe/Paris', '2026-07-01', '2026-06-30T22:00:00.000Z'],
+    // The days on which the clock changes, and the days after
+    ['Europe/Paris', '2027-03-28', '2027-03-27T23:00:00.000Z'],
+    ['Europe/Paris', '2027-03-29', '2027-03-28T22:00:00.000Z'],
+    ['Europe/Paris', '2026-10-25', '2026-10-24T22:00:00.000Z'],
+    ['Europe/Paris', '2026-10-26', '2026-10-25T23:00:00.000Z'],
+    ['America/New_York', '2026-03-08', '2026-03-08T05:00:00.000Z'],
+    ['America/New_York', '2026-03-09', '2026-03-09T04:00:00.000Z'],
+    ['Asia/Kolkata', '2026-01-01', '2025-12-31T18:30:00.000Z'],
+  ])('%s, %s', (zone, day, moment) => {
+    expect(clinicTimes(zone).startOf(day)).toBe(moment);
+  });
+});
+
 describe('calendar days', () => {
   it('are counted across the change to summer time and the end of a year', () => {
     expect(plusDays('2027-03-27', 2)).toBe('2027-03-29');
     expect(plusDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(plusDays('2027-01-01', -7)).toBe('2026-12-25');
     expect(shortDay('2026-12-24')).toBe('Thu 24 Dec');
+    expect(dateOnly('2025-08-10')).toBe('10 Aug 2025');
   });
 
   it.each(['2026-02-30', '24-12-2026', '2026-12-24T00:00', '', undefined, ['2026-12-24']])(

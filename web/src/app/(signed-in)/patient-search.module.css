@@ -31,8 +31,8 @@
 .found li {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.25rem 1rem;
-  justify-content: space-between;
   padding: 0.8rem 1.1rem;
 }
 
@@ -40,6 +40,11 @@
   border-top: 1px solid var(--line);
 }
 
+.found strong {
+  flex: 0 1 16rem;
+}
+
 .found span {
+  flex: 1 1 14rem;
   color: var(--muted);
 }

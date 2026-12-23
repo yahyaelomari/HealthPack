@@ -2,30 +2,60 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useId, useState } from 'react';
 import type { Role } from '@/lib/me';
 import styles from './navigation.module.css';
 
-const PAGES: { href: string; label: string; role: Role }[] = [
+interface Entry {
+  href: string;
+  label: string;
+  role: Role;
+  /** Other pages that belong to this entry. */
+  also?: string;
+}
+
+const PAGES: Entry[] = [
   { href: '/', label: 'Home', role: 'PATIENT' },
   { href: '/book', label: 'Book', role: 'PATIENT' },
   { href: '/appointments', label: 'Appointments', role: 'PATIENT' },
+  { href: '/results', label: 'Lab results', role: 'PATIENT' },
+  { href: '/prescriptions', label: 'Prescriptions', role: 'PATIENT' },
   { href: '/documents', label: 'Documents', role: 'PATIENT' },
-  { href: '/messages', label: 'Messages', role: 'PATIENT' },
+  { href: '/invoices', label: 'Invoices', role: 'PATIENT' },
+  { href: '/messages', label: 'Settings', role: 'PATIENT', also: '/privacy' },
   { href: '/', label: 'Today', role: 'PRACTITIONER' },
+  { href: '/', label: 'Hand out', role: 'PHARMACIST' },
   { href: '/', label: 'Patients', role: 'ADMIN' },
+  { href: '/billing', label: 'Billing', role: 'ADMIN' },
+  { href: '/audit', label: 'Audit log', role: 'ADMIN' },
 ];
+
+/** More entries than this get a row of their own, and a phone shows them behind a button. */
+const FEW = 4;
 
 /** Shows what a role has pages for. It hides nothing that matters: the services check every request. */
 export function Navigation({ roles }: Readonly<{ roles: Role[] }>) {
   const path = usePathname();
+  const list = useId();
+  const [open, setOpen] = useState(false);
   const pages = PAGES.filter((page) => roles.includes(page.role));
+  const current = pages.find(({ href, also }) => isOpen(path, href) || (also !== undefined && isOpen(path, also)));
   return (
-    <nav aria-label="Main">
-      <ul className={styles.list}>
-        {pages.map(({ href, label }) => (
-          <li key={label}>
-            <Link href={href} aria-current={isOpen(path, href) ? 'page' : undefined}>
-              {label}
+    <nav className={pages.length > FEW ? styles.many : styles.few} aria-label="Main">
+      <button
+        className={styles.menu}
+        type="button"
+        aria-expanded={open}
+        aria-controls={list}
+        onClick={() => setOpen(!open)}
+      >
+        Menu
+      </button>
+      <ul id={list} className={styles.list} data-open={open}>
+        {pages.map((page) => (
+          <li key={page.label}>
+            <Link href={page.href} aria-current={page === current ? 'page' : undefined} onClick={() => setOpen(false)}>
+              {page.label}
             </Link>
           </li>
         ))}

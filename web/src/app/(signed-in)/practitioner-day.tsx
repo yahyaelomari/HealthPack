@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import button from '@/components/button.module.css';
 import { ProblemNote } from '@/components/problem-note';
+import table from '@/components/table.module.css';
 import { dayOf, type Visit } from '@/lib/practice';
 import { settings } from '@/lib/settings';
 import { type ClinicTimes, clinicTimes, parseDay, plusDays, shortDay } from '@/lib/times';
@@ -39,8 +40,8 @@ export async function PractitionerDay({ practitionerId, day }: Readonly<{ practi
       {!visits.ok && <ProblemNote problem={visits.problem} />}
       {visits.ok && visits.data.length === 0 && <p>No appointments on this day.</p>}
       {visits.ok && visits.data.length > 0 && (
-        <div className={styles.scroll}>
-          <table className={styles.table}>
+        <div className={table.scroll}>
+          <table className={`${table.table} ${styles.visits}`}>
             <thead>
               <tr>
                 <th scope="col">Time</th>

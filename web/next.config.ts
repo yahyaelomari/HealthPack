@@ -4,6 +4,10 @@ const config: NextConfig = {
   // The container image holds only what the server needs.
   output: 'standalone',
   poweredByHeader: false,
+  // next dev would write an AGENTS.md here. The rules of this project are in its root, and npm run check looks for
+  // versions with known vulnerabilities.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Forms post patient data: never log their contents.
   logging: { serverFunctions: false },
   headers: async () => [

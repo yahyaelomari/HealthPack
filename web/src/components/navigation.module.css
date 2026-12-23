@@ -26,3 +26,61 @@
   color: var(--teal-dark);
   font-weight: 600;
 }
+
+.menu {
+  display: none;
+}
+
+/* Below the name and the way out. The first word lines up with the name above it */
+.many {
+  order: 1;
+  width: 100%;
+  margin-left: -0.75rem;
+}
+
+@media (width < 40rem) {
+  .few {
+    order: 1;
+    width: 100%;
+    margin-left: -0.75rem;
+  }
+
+  .many {
+    margin-left: 0;
+  }
+
+  .many .menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+    border: 1px solid currentcolor;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .menu::after {
+    content: '▾';
+  }
+
+  .menu[aria-expanded='true']::after {
+    content: '▴';
+  }
+
+  .many .list[data-open='false'] {
+    display: none;
+  }
+
+  .many .list {
+    display: grid;
+    margin-top: 0.5rem;
+  }
+
+  .many .list a {
+    min-height: 2.75rem;
+  }
+}

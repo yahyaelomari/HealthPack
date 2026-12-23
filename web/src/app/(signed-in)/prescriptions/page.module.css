@@ -1,0 +1,50 @@
+.list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 1.5rem;
+}
+
+.head h2 {
+  font-size: 1.1rem;
+}
+
+.state {
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+
+.dosage {
+  font-weight: 600;
+}
+
+.origin {
+  color: var(--muted);
+}
+
+/* No longer something to take, so it steps back */
+.list [data-status='cancelled'] :is(h2, .state, .dosage) {
+  color: var(--muted);
+}
+
+.list [data-status='cancelled'] .dosage {
+  text-decoration: line-through;
+}

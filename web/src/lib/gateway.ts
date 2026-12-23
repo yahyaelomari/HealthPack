@@ -1,10 +1,14 @@
 import 'server-only';
 import createClient, { type ClientOptions } from 'openapi-fetch';
 import { cookies } from 'next/headers';
+import type { paths as AuditPaths } from '@/api/audit';
+import type { paths as BillingPaths } from '@/api/billing';
 import type { paths as DocumentPaths } from '@/api/document';
 import type { paths as IdentityPaths } from '@/api/identity';
+import type { paths as LabPaths } from '@/api/lab';
 import type { paths as NotificationPaths } from '@/api/notification';
 import type { paths as PatientPaths } from '@/api/patient';
+import type { paths as PharmacyPaths } from '@/api/pharmacy';
 import type { paths as SchedulingPaths } from '@/api/scheduling';
 import { type Answer, problemOf, unreachable } from './answer';
 import { readSession } from './session';
@@ -36,10 +40,14 @@ function options(): ClientOptions {
   return { baseUrl: settings().gatewayUrl, fetch: asCaller };
 }
 
+export const audit = () => createClient<AuditPaths>(options());
+export const billing = () => createClient<BillingPaths>(options());
 export const documents = () => createClient<DocumentPaths>(options());
 export const identity = () => createClient<IdentityPaths>(options());
+export const lab = () => createClient<LabPaths>(options());
 export const notifications = () => createClient<NotificationPaths>(options());
 export const patients = () => createClient<PatientPaths>(options());
+export const pharmacy = () => createClient<PharmacyPaths>(options());
 export const scheduling = () => createClient<SchedulingPaths>(options());
 
 /** Waits for a call and turns every way it can go wrong into a problem a page can show. */

@@ -6,6 +6,7 @@ import { book, hold, release } from './(signed-in)/book/actions';
 import { GET as openFile } from './(signed-in)/documents/[id]/file/route';
 import { forgetBrowser, pushKey, rememberBrowser, savePreferences } from './(signed-in)/messages/actions';
 import { searchPatients } from './(signed-in)/patient-search-action';
+import { handOut, openPrescriptions } from './(signed-in)/pharmacy-actions';
 import { takeStep } from './(signed-in)/visit-steps';
 
 type Gateway = Awaited<ReturnType<typeof gatewayWith>>;
@@ -192,5 +193,31 @@ describe("the steps of a practitioner's day", () => {
     expect(await takeStep('a1', 'confirm')).toBeNull();
     expect(revalidatePath).toHaveBeenCalledWith('/');
     expect(await takeStep('a1', 'complete')).toMatchObject({ detail: 'Not confirmed yet' });
+  });
+});
+
+describe('the counter of the pharmacy', () => {
+  it('asks for what can be handed out now', async () => {
+    gateway = await gatewayWith({ 'GET /api/v1/prescriptions': pageOf([{ id: 'r1' }]) });
+
+    expect(await openPrescriptions('x1')).toEqual({ ok: true, data: [{ id: 'r1' }] });
+    expect(gateway.asked()).toEqual([
+      'GET /api/v1/prescriptions?patientId=x1&status=ACTIVE&size=100&sort=issuedAt&sort=id',
+    ]);
+  });
+
+  it('hands out the version that the pharmacist saw, with the key of this try', async () => {
+    gateway = await gatewayWith({ 'POST /api/v1/prescriptions/r1/dispense': { body: { id: 'd1' } } });
+
+    expect(await handOut('r1', 4, 'key-1')).toBeNull();
+    expect(gateway.server.received[0]?.headers['idempotency-key']).toBe('key-1');
+    expect(bodyOf('POST /api/v1/prescriptions/r1/dispense')).toEqual({ version: 4 });
+  });
+
+  it('says why it was refused', async () => {
+    gateway = await gatewayWith({
+      'POST /api/v1/prescriptions/r1/dispense': { status: 409, body: { detail: 'It changed' } },
+    });
+    expect(await handOut('r1', 4, 'key-1')).toMatchObject({ status: 409, detail: 'It changed' });
   });
 });

@@ -4,44 +4,15 @@
   gap: 0.75rem;
 }
 
-/* A narrow phone scrolls the table, not the page */
-.scroll {
-  overflow-x: auto;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.table th,
-.table td {
-  padding: 0.75rem 1.1rem;
-  text-align: left;
-}
-
-.table th {
-  color: var(--muted);
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.table tbody tr {
-  border-top: 1px solid var(--line);
-}
-
-.table time {
+.visits time {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.table [data-status='cancelled'] {
+.visits [data-status='cancelled'] {
   color: var(--muted);
 }
 
-.table [data-status='cancelled'] time {
+.visits [data-status='cancelled'] time {
   text-decoration: line-through;
 }

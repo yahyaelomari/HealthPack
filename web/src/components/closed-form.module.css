@@ -1,11 +1,11 @@
-.cancel summary {
+.closed summary {
   width: fit-content;
   padding: 0.5rem 0;
   color: var(--danger);
   cursor: pointer;
 }
 
-.cancel form {
+.closed form {
   display: grid;
   justify-items: start;
   gap: 0.6rem;
@@ -13,11 +13,11 @@
   padding: 1rem 0;
 }
 
-.cancel label {
+.closed label {
   font-weight: 600;
 }
 
-.cancel textarea {
+.closed textarea {
   width: 100%;
   padding: 0.6rem 0.75rem;
   background: var(--paper);

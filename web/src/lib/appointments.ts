@@ -49,12 +49,15 @@ export function practitioner(id: string): Promise<Answer<Practitioner>> {
   return answerTo(scheduling().GET('/api/v1/practitioners/{id}', { params: { path: { id } } }));
 }
 
-/** Each practitioner once, however many appointments they have on the page. */
 async function withNames(appointments: Appointment[]): Promise<Listed[]> {
-  const ids = [...new Set(appointments.map((one) => one.practitionerId))];
-  const answers = await Promise.all(ids.map(practitioner));
-  const names = new Map(answers.flatMap((answer) => (answer.ok ? [[answer.data.id, answer.data.fullName]] : [])));
+  const names = await practitionerNames(appointments.map((one) => one.practitionerId));
   return appointments.map((one) => ({ ...one, practitionerName: names.get(one.practitionerId) ?? null }));
+}
+
+/** Each practitioner once, however often their ID is there. One whose name can't be looked up is left out. */
+export async function practitionerNames(ids: string[]): Promise<Map<string, string>> {
+  const answers = await Promise.all([...new Set(ids)].map(practitioner));
+  return new Map(answers.flatMap((answer) => (answer.ok ? [[answer.data.id, answer.data.fullName]] : [])));
 }
 
 /** Moving and cancelling are for appointments still to come. The service has the last word. */

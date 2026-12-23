@@ -71,14 +71,6 @@
 }
 
 @media (max-width: 40rem) {
-  /* The menu gets a line of its own, below the name and the way out. */
-  .bar nav {
-    order: 1;
-    width: 100%;
-    /* The first word lines up with the name above it */
-    margin-left: -0.75rem;
-  }
-
   .name {
     display: none;
   }
