@@ -14,6 +14,9 @@ service PatientLookupService {
   // IDs with no patient are listed in missing_ids. Missing IDs are not an error.
   // More than the maximum, or a malformed UUID, is INVALID_ARGUMENT.
   rpc BatchGetPatients (BatchGetPatientsRequest) returns (BatchGetPatientsResponse);
+  // Where to reach a patient. Asked for at the moment a message is sent, so that
+  // no other service keeps a copy of the address.
+  rpc GetPatientContact (GetPatientContactRequest) returns (GetPatientContactResponse);
 }
 
 message GetPatientRequest {
@@ -36,4 +39,16 @@ message BatchGetPatientsResponse {
   // Each entry has found = true (same message as GetPatient, per the spec).
   repeated GetPatientResponse patients = 1;
   repeated string missing_ids = 2;
+}
+
+message GetPatientContactRequest {
+  string id = 1;
+}
+
+message GetPatientContactResponse {
+  bool found = 1;
+  // Empty when there is none.
+  string email = 2;
+  // True for a patient who has died. Nobody should write to them any more.
+  bool do_not_contact = 3;
 }

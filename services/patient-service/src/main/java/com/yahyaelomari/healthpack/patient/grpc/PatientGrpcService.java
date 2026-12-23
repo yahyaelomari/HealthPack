@@ -1,9 +1,12 @@
 package com.yahyaelomari.healthpack.patient.grpc;
 
+import com.yahyaelomari.healthpack.patient.domain.ContactInfo;
 import com.yahyaelomari.healthpack.patient.domain.Patient;
 import com.yahyaelomari.healthpack.patient.repository.PatientRepository;
 import com.yahyaelomari.healthpack.proto.patient.BatchGetPatientsRequest;
 import com.yahyaelomari.healthpack.proto.patient.BatchGetPatientsResponse;
+import com.yahyaelomari.healthpack.proto.patient.GetPatientContactRequest;
+import com.yahyaelomari.healthpack.proto.patient.GetPatientContactResponse;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientRequest;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientResponse;
 import com.yahyaelomari.healthpack.proto.patient.PatientLookupServiceGrpc;
@@ -51,6 +54,17 @@ public class PatientGrpcService extends PatientLookupServiceGrpc.PatientLookupSe
         GetPatientResponse response = patientRepository.findById(UUID.fromString(request.getId()))
                 .map(this::toFoundResponse)
                 .orElseGet(() -> GetPatientResponse.newBuilder().setFound(false).build());
+
+        responseObserver.onNext(response);
+        responseObserver.onCompleted();
+    }
+
+    @Override
+    public void getPatientContact(
+            GetPatientContactRequest request, StreamObserver<GetPatientContactResponse> responseObserver) {
+        GetPatientContactResponse response = patientRepository.findById(UUID.fromString(request.getId()))
+                .map(PatientGrpcService::toContactResponse)
+                .orElseGet(GetPatientContactResponse::getDefaultInstance);
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
@@ -121,6 +135,16 @@ public class PatientGrpcService extends PatientLookupServiceGrpc.PatientLookupSe
 
         responseObserver.onNext(responseBuilder.build());
         responseObserver.onCompleted();
+    }
+
+    private static GetPatientContactResponse toContactResponse(Patient patient) {
+        ContactInfo contact = patient.getContact();
+        String email = contact == null ? null : contact.getEmail();
+        return GetPatientContactResponse.newBuilder()
+                .setFound(true)
+                .setEmail(email == null ? "" : email)
+                .setDoNotContact(patient.isDeceased())
+                .build();
     }
 
     private GetPatientResponse toFoundResponse(Patient patient) {

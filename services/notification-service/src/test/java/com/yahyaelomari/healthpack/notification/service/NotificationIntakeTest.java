@@ -37,7 +37,7 @@ class NotificationIntakeTest {
                 UUID.randomUUID(),
                 NotificationTemplate.APPOINTMENT_BOOKED,
                 Priority.ROUTINE,
-                Map.of(),
+                Map.of("practitioner", "Dr. Jamie Doe", "startsAt", "2099-01-05T09:00:00Z", "timeZone", "UTC"),
                 null);
 
         assertThatThrownBy(() -> intake.accept(command))

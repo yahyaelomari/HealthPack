@@ -31,5 +31,8 @@ public record SendNotification(
         Objects.requireNonNull(template, "template is required");
         priority = priority == null ? Priority.ROUTINE : priority;
         variables = variables == null ? Map.of() : Map.copyOf(variables);
+        if (!variables.keySet().containsAll(template.variables())) {
+            throw new IllegalArgumentException(template + " needs " + template.variables());
+        }
     }
 }

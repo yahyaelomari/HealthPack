@@ -41,6 +41,7 @@ import org.testcontainers.containers.RabbitMQContainer;
 /** The queue notify.send with a real RabbitMQ. */
 @SpringBootTest(
         properties = {
+            "healthpack.scheduled-jobs.enabled=false", // the requests stay as they arrived
             "spring.rabbitmq.listener.simple.retry.initial-interval=10ms",
             "spring.rabbitmq.listener.simple.retry.max-interval=100ms"
         })
@@ -162,7 +163,8 @@ class SendNotificationListenerTest extends AbstractIntegrationTest {
 
     private static String command(String dedupeKey) {
         return """
-                {"dedupeKey":"%s","recipientType":"PATIENT","recipientId":"%s","template":"APPOINTMENT_BOOKED"}""".formatted(dedupeKey, UUID.randomUUID());
+                {"dedupeKey":"%s","recipientType":"PATIENT","recipientId":"%s","template":"APPOINTMENT_BOOKED",
+                "variables":{"practitioner":"Dr. Jamie Doe","startsAt":"2099-01-05T09:00:00Z","timeZone":"UTC"}}""".formatted(dedupeKey, UUID.randomUUID());
     }
 
     private static String body(Message message) {

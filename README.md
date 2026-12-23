@@ -115,7 +115,7 @@ a dead-letter queue matter.
 | `terminology-service` | 8508 | 9508 | ICD-10, SNOMED, RxNorm, LOINC lookups | ⬜ M7 |
 | `bff-graphql` | 8509 | — | GraphQL for the frontend | ⬜ M8 |
 | `document-service` | 8510 | — | PDF rendering, signing, storage | ⬜ M5 |
-| `notification-service` | 8511 | — | Web push, email, SMS | ⬜ M4 |
+| `notification-service` | 8511 | — | Email, web push, SMS | 🚧 email done, push and SMS M4 |
 | `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | ⬜ M6 |
 | `chat-service` | 8513 | — | WebSocket chat and AI streaming | ⬜ M9 |
 | `ai-service` | 8514 | 9514 | RAG over patient documents | ⬜ M9 |

@@ -9,7 +9,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -63,6 +65,10 @@ public class NotificationRequest {
     @Column(name = "next_attempt_at", nullable = false)
     private Instant nextAttemptAt;
 
+    /** How often sending it was tried. */
+    @Column(name = "attempts", nullable = false)
+    private int attempts;
+
     @Column(name = "expires_at", updatable = false)
     private Instant expiresAt;
 
@@ -102,6 +108,55 @@ public class NotificationRequest {
         this.expiresAt = expiresAt;
         this.correlationId = correlationId;
         this.status = NotificationStatus.PENDING;
+    }
+
+    public boolean isExpiredAt(Instant now) {
+        return expiresAt != null && !now.isBefore(expiresAt);
+    }
+
+    public void sent() {
+        attempts++;
+        finish(NotificationStatus.SENT);
+    }
+
+    /** One more failure: wait for the next delay, or give up when there is none left. */
+    public void failed(List<Duration> retryDelays, Instant now) {
+        if (attempts < retryDelays.size()) {
+            postponeTo(now.plus(retryDelays.get(attempts)));
+        } else {
+            finish(NotificationStatus.FAILED);
+        }
+        attempts++;
+    }
+
+    /** For a failure that trying again won't change. */
+    public void giveUp() {
+        attempts++;
+        finish(NotificationStatus.FAILED);
+    }
+
+    public void expire() {
+        finish(NotificationStatus.EXPIRED);
+    }
+
+    public void suppress() {
+        finish(NotificationStatus.SUPPRESSED);
+    }
+
+    public void postponeTo(Instant time) {
+        requirePending();
+        nextAttemptAt = time;
+    }
+
+    private void finish(NotificationStatus last) {
+        requirePending();
+        status = last;
+    }
+
+    private void requirePending() {
+        if (status != NotificationStatus.PENDING) {
+            throw new IllegalStateException("notification " + id + " is already " + status);
+        }
     }
 
     @Override

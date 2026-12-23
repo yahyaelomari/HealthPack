@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${subject}">Your appointment is booked</title>
+</head>
+<!-- Mail programs ignore style sheets, so every style is on its element -->
+<body style="margin:0; padding:24px 12px; background:#f3f6f5; font-family:Arial, Helvetica, sans-serif; color:#17302b;">
+<div style="max-width:520px; margin:0 auto; background:#ffffff; border-radius:12px; padding:32px;">
+    <p style="margin:0 0 24px; font-size:15px; font-weight:bold; color:#0f6b5c;">HealthPack</p>
+    <h1 style="margin:0 0 12px; font-size:22px; line-height:1.3;" th:text="${subject}">Your appointment is booked</h1>
+    <p style="margin:0 0 28px; font-size:16px; line-height:1.5;" th:text="${message}">You have an appointment.</p>
+    <a style="display:inline-block; padding:12px 20px; background:#0f6b5c; color:#ffffff; border-radius:8px; font-size:16px; text-decoration:none;"
+       th:href="${link}" th:text="${button}">See your appointments</a>
+</div>
+<p style="max-width:520px; margin:16px auto 0; font-size:13px; line-height:1.5; color:#51655f;" th:text="${footer}">Why you get this.</p>
+</body>
+</html>
