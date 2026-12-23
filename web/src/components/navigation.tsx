@@ -10,6 +10,7 @@ const PAGES: { href: string; label: string; role: Role }[] = [
   { href: '/book', label: 'Book', role: 'PATIENT' },
   { href: '/appointments', label: 'Appointments', role: 'PATIENT' },
   { href: '/documents', label: 'Documents', role: 'PATIENT' },
+  { href: '/messages', label: 'Messages', role: 'PATIENT' },
   { href: '/', label: 'Today', role: 'PRACTITIONER' },
   { href: '/', label: 'Patients', role: 'ADMIN' },
 ];

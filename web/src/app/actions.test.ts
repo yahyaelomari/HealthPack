@@ -4,6 +4,7 @@ import { gatewayWith, me, pageOf, redirectOf } from '../../test/gateway';
 import { cancel, move } from './(signed-in)/appointments/actions';
 import { book, hold, release } from './(signed-in)/book/actions';
 import { GET as openFile } from './(signed-in)/documents/[id]/file/route';
+import { forgetBrowser, pushKey, rememberBrowser, savePreferences } from './(signed-in)/messages/actions';
 import { searchPatients } from './(signed-in)/patient-search-action';
 import { takeStep } from './(signed-in)/visit-steps';
 
@@ -125,6 +126,47 @@ describe('opening a document', () => {
     gateway = await gatewayWith({});
 
     expect((await open('d2')).headers.get('location')).toBe('http://localhost:3030/documents?problem');
+  });
+});
+
+describe('choosing messages', () => {
+  const PREFERENCES = 'PUT /api/v1/notifications/preferences/x1';
+
+  it('saves what is ticked, and quiet hours only when they are wanted', async () => {
+    gateway = await gatewayWith({ [ME]: me(), [PREFERENCES]: { body: {} } });
+    const times = { timeZone: 'Europe/Paris', quietStart: '22:00', quietEnd: '07:00' };
+
+    expect(await savePreferences(null, form({ ...times, email: 'on', quiet: 'on' }))).toEqual({ saved: true });
+    expect(bodyOf(PREFERENCES)).toEqual({ emailEnabled: true, smsEnabled: false, ...times });
+
+    gateway.server.received.length = 0;
+    await savePreferences(null, form({ ...times, sms: 'on' }));
+    expect(bodyOf(PREFERENCES)).toEqual({ emailEnabled: false, smsEnabled: true, timeZone: 'Europe/Paris' });
+  });
+
+  it('says what was wrong', async () => {
+    gateway = await gatewayWith({ [ME]: me(), [PREFERENCES]: { status: 400, body: { detail: 'no such zone' } } });
+
+    expect(await savePreferences(null, form({ timeZone: 'x' }))).toMatchObject({
+      saved: false,
+      problem: { detail: 'no such zone' },
+    });
+  });
+
+  it('remembers a browser, and forgets it by the ID the service gave it', async () => {
+    const address = { endpoint: 'https://push.example/1', keys: { p256dh: 'k', auth: 'a' } };
+    gateway = await gatewayWith({
+      [ME]: me(),
+      'GET /api/v1/push-subscriptions/key': { body: { publicKey: 'public' } },
+      'POST /api/v1/push-subscriptions': { status: 201, body: { id: 's1' } },
+      'DELETE /api/v1/push-subscriptions/s1': { status: 204 },
+    });
+
+    expect(await pushKey()).toEqual({ ok: true, data: 'public' });
+    expect(await rememberBrowser(address)).toEqual({ ok: true, data: 's1' });
+    expect(bodyOf('POST /api/v1/push-subscriptions')).toEqual({ patientId: 'x1', ...address });
+    expect(await forgetBrowser(address)).toBeNull();
+    expect(gateway.asked().at(-1)).toBe('DELETE /api/v1/push-subscriptions/s1');
   });
 });
 

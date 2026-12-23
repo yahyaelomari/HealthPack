@@ -7,7 +7,7 @@ where it's needed, when it's needed.
 HealthPack is an integrated care platform built as **15 Spring Boot microservices** that keep those
 pieces in sync by broadcasting to each other, so nobody has to remember to notify anybody.
 
-> **Status:** M5 — a patient books a free slot through the gateway, and hears about it by email, in the browser or by text message. Documents are made as signed PDFs, and the web app covers booking, appointments and documents. Next: messages in the web app, then Kafka (M6).
+> **Status:** M5 — a patient books a free slot through the gateway, and hears about it by email, in the browser or by text message. Documents are made as signed PDFs, and patients do all of it in a web app they can install on their phone. Next: Kafka (M6).
 > **Roadmap:** v0.1 Nov 2026 · v0.2 Dec 2026 · v0.3 Mar 2027 · v1.0 mid-2027
 > Built one service at a time. The table below marks what exists and what doesn't.
 

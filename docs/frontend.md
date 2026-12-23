@@ -39,7 +39,7 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 | Patient | ✅ Book: practitioner, week of free times, confirm | 29 |
 | Patient | ✅ Appointments: move, cancel | 29 |
 | Patient | ✅ Documents | 29 |
-| Patient | Messages: by email, text or on this device, and quiet hours | 30 |
+| Patient | ✅ Messages: by email, text or on this device, and quiet hours | 30 |
 | Patient | Record: visits, lab results, prescriptions | 55, 73 |
 | Patient | Chat and AI assistant, invoices, consent | 74 to 76 |
 | Practitioner | ✅ Today's appointments | 29 |
@@ -58,6 +58,7 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 ## Rules
 
 - No patient data in the address of a page, in browser storage or in logs. IDs only.
+- The service worker keeps no copy of any page, because clinics share computers. Without a connection it shows one page that says so.
 - Works with a keyboard and a screen reader, on a phone first.
 - Styles are CSS modules with the colours in `src/app/globals.css`, the same as in the emails and PDFs. No `style` attributes: the content security policy blocks them.
 

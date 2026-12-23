@@ -39,7 +39,7 @@ describe('the menu', () => {
     render(<Navigation roles={['PATIENT']} />);
 
     const links = within(screen.getByRole('navigation')).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Home', 'Book', 'Appointments', 'Documents']);
+    expect(links.map((link) => link.textContent)).toEqual(['Home', 'Book', 'Appointments', 'Documents', 'Messages']);
     expect(links.filter((link) => link.ariaCurrent === 'page' || link.getAttribute('aria-current') === 'page'))
       .toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Appointments' })).toHaveAttribute('aria-current', 'page');

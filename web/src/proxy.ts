@@ -66,6 +66,6 @@ function carryOn(request: NextRequest): NextResponse {
 export const config = {
   // Files that are the same for everyone. Browsers ask for some of them without the login.
   matcher: [
-    '/((?!_next/|icons/|(?:icon\\.svg|apple-icon\\.png|health)$).*)',
+    '/((?!_next/|icons/|(?:icon\\.svg|apple-icon\\.png|manifest\\.webmanifest|service-worker\\.js|offline\\.html|health)$).*)',
   ],
 };
