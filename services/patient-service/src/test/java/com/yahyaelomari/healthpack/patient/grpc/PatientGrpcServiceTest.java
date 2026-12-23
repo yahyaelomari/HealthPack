@@ -28,6 +28,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -154,6 +155,30 @@ class PatientGrpcServiceTest {
                     }
                 });
         return answers.getFirst();
+    }
+
+    @Test
+    void aPatientWhoLeftIsFoundButClosed() {
+        Patient left = patient(null, null);
+        left.deactivate();
+
+        assertThat(lookUp(left).getFound()).isTrue();
+        assertThat(lookUp(left).getClosed()).isTrue();
+        assertThat(lookUp(patient(null, null)).getClosed()).isFalse();
+    }
+
+    private GetPatientResponse lookUp(Patient patient) {
+        UUID id = UUID.randomUUID();
+        ReflectionTestUtils.setField(patient, "id", id);
+        when(patientRepository.findById(id)).thenReturn(Optional.of(patient));
+        StreamObserver<GetPatientResponse> observer = mock();
+
+        patientGrpcService.getPatient(
+                GetPatientRequest.newBuilder().setId(id.toString()).build(), observer);
+
+        ArgumentCaptor<GetPatientResponse> captor = ArgumentCaptor.forClass(GetPatientResponse.class);
+        verify(observer).onNext(captor.capture());
+        return captor.getValue();
     }
 
     private static Patient patient(String email, String phone) {

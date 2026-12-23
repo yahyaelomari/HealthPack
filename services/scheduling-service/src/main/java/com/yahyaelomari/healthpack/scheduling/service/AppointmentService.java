@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.scheduling.service;
 
+import com.yahyaelomari.healthpack.common.error.StatusConflictException;
 import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.BookAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentRequest;
@@ -53,9 +54,7 @@ public class AppointmentService {
     // No transaction here: the gRPC patient check must not hold a database connection. Only the save has one.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AppointmentResponse book(BookAppointmentRequest request, String login) {
-        if (!patientClient.exists(request.patientId())) {
-            throw new PatientNotFoundException(request.patientId());
-        }
+        requireActive(request.patientId());
         requireOffered(request.practitionerId(), request.slotStart(), request.slotEnd());
         Slot slot = new Slot(request.slotStart(), request.slotEnd());
         if (!slotHolds
@@ -141,6 +140,14 @@ public class AppointmentService {
         Appointment moved = saveOrThrowIfSlotTaken(appointment);
         notices.moved(moved);
         return appointmentMapper.toResponse(moved);
+    }
+
+    private void requireActive(UUID patientId) {
+        switch (patientClient.stateOf(patientId)) {
+            case MISSING -> throw new PatientNotFoundException(patientId);
+            case CLOSED -> throw new StatusConflictException("Patient " + patientId + " is no longer active");
+            case ACTIVE -> {} // go on
+        }
     }
 
     private Appointment getOrThrow(UUID id) {

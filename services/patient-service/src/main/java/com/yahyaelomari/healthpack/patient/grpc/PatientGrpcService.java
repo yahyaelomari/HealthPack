@@ -156,6 +156,7 @@ public class PatientGrpcService extends PatientLookupServiceGrpc.PatientLookupSe
                 .setMrn(patient.getMrn())
                 .setFirstName(patient.getFirstName())
                 .setLastName(patient.getLastName())
+                .setClosed(!patient.getStatus().acceptsNewActivity())
                 .build();
     }
 }

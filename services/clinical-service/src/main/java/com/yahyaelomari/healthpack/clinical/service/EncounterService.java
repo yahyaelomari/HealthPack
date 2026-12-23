@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.clinical.service;
 
+import com.yahyaelomari.healthpack.common.error.StatusConflictException;
 import com.yahyaelomari.healthpack.clinical.api.dto.EncounterResponse;
 import com.yahyaelomari.healthpack.clinical.api.dto.OpenEncounterRequest;
 import com.yahyaelomari.healthpack.clinical.domain.Encounter;
@@ -34,9 +35,7 @@ public class EncounterService {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public EncounterResponse open(OpenEncounterRequest request) {
 
-        if (!patientClient.exists(request.patientId())) {
-            throw new PatientNotFoundException(request.patientId());
-        }
+        requireActive(request.patientId());
 
         Encounter encounter = Encounter.builder()
                 .patientId(request.patientId())
@@ -73,6 +72,14 @@ public class EncounterService {
     }
 
     //HELPERS
+    private void requireActive(UUID patientId) {
+        switch (patientClient.stateOf(patientId)) {
+            case MISSING -> throw new PatientNotFoundException(patientId);
+            case CLOSED -> throw new StatusConflictException("Patient " + patientId + " is no longer active");
+            case ACTIVE -> {} // go on
+        }
+    }
+
     private Encounter getOrThrow(UUID id) {
         return encounterRepository.findById(id).orElseThrow(()-> new EncounterNotFoundException(id));
     }

@@ -12,6 +12,7 @@ import com.yahyaelomari.healthpack.scheduling.domain.Practitioner;
 import com.yahyaelomari.healthpack.scheduling.domain.Specialty;
 import com.yahyaelomari.healthpack.scheduling.exception.SlotUnavailableException;
 import com.yahyaelomari.healthpack.scheduling.grpc.PatientClient;
+import com.yahyaelomari.healthpack.scheduling.grpc.PatientState;
 import com.yahyaelomari.healthpack.scheduling.hold.SlotHolds;
 import com.yahyaelomari.healthpack.scheduling.repository.AppointmentRepository;
 import com.yahyaelomari.healthpack.scheduling.repository.PractitionerRepository;
@@ -98,7 +99,7 @@ class PatientNoticesTest extends AbstractIntegrationTest {
                 .save(new Practitioner(
                         UUID.randomUUID().toString().substring(0, 10), "Dr. Jamie Doe", Specialty.values()[0]))
                 .getId();
-        when(patients.exists(any())).thenReturn(true);
+        when(patients.stateOf(any())).thenReturn(PatientState.ACTIVE);
         when(availability.isOffered(any(), any())).thenReturn(true);
     }
 
