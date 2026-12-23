@@ -20,6 +20,9 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return ServiceSecurity.build(http, requests -> requests
+                // It names other people's patients
+                .requestMatchers(HttpMethod.GET, "/api/v1/practitioners/*/appointments")
+                .hasAnyRole(PRACTITIONER, ADMIN)
                 // Anyone logged in can look for a practitioner to book
                 .requestMatchers(HttpMethod.GET, "/api/v1/practitioners/**")
                 .authenticated()

@@ -18,11 +18,16 @@ import com.yahyaelomari.healthpack.scheduling.repository.AppointmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,11 +36,14 @@ import java.util.UUID;
 @Transactional
 public class AppointmentService {
 
+    private static final int CENTURY = 100;
+
     private final AppointmentRepository appointmentRepository;
     private final AppointmentMapper appointmentMapper;
     private final PatientClient patientClient;
     private final AvailabilityService availabilityService;
     private final SlotHolds slotHolds;
+    private final Clock clinicClock;
 
     // No transaction here: the gRPC patient check must not hold a database connection. save() runs in its own.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -70,10 +78,25 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<AppointmentResponse> findByPatientId(UUID patientId) {
-        return appointmentRepository.findByPatientId(patientId).stream()
-                .map(appointmentMapper::toResponse)
-                .toList();
+    public Page<AppointmentResponse> findByPatientId(UUID patientId, Pageable pageable) {
+        return appointmentRepository.findByPatientId(patientId, pageable).map(appointmentMapper::toResponse);
+    }
+
+    /** Cancelled appointments are in the list too, so the gap they leave is explained. */
+    @Transactional(readOnly = true)
+    public Page<AppointmentResponse> findByPractitionerAndDay(UUID practitionerId, LocalDate date, Pageable pageable) {
+        LocalDate today = LocalDate.now(clinicClock);
+        if (date.isBefore(today.minusYears(CENTURY)) || date.isAfter(today.plusYears(CENTURY))) {
+            return Page.empty(pageable); // further away than the database can store a time
+        }
+        ZoneId zone = clinicClock.getZone();
+        return appointmentRepository
+                .findStartingIn(
+                        practitionerId,
+                        date.atStartOfDay(zone).toInstant(),
+                        date.plusDays(1).atStartOfDay(zone).toInstant(),
+                        pageable)
+                .map(appointmentMapper::toResponse);
     }
 
     public AppointmentResponse confirm(UUID id) {

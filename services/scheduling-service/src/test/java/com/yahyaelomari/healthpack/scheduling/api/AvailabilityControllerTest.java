@@ -17,6 +17,7 @@ import com.yahyaelomari.healthpack.scheduling.hold.SlotHoldService;
 import com.yahyaelomari.healthpack.scheduling.service.AvailabilityService;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -52,12 +53,15 @@ class AvailabilityControllerTest {
         Slot nine = new Slot(Instant.parse("2099-01-05T09:00:00Z"), Instant.parse("2099-01-05T09:30:00Z"));
         Slot held = new Slot(Instant.parse("2099-01-05T09:30:00Z"), Instant.parse("2099-01-05T10:00:00Z"));
         when(availabilityService.findFreeSlots(ID, LocalDate.of(2099, 1, 5), 7)).thenReturn(List.of(nine, held));
+        when(availabilityService.timeZone()).thenReturn(ZoneId.of("Europe/Paris"));
         when(slotHoldService.openTo("me", ID, List.of(nine, held))).thenReturn(List.of(nine));
 
         mockMvc.perform(get("/api/v1/practitioners/{id}/slots?from=2099-01-05", ID)
                         .principal(() -> "me"))
                 .andExpect(status().isOk())
-                .andExpect(content().json("[{\"start\":\"2099-01-05T09:00:00Z\",\"end\":\"2099-01-05T09:30:00Z\"}]"));
+                .andExpect(content().json("""
+                        {"timeZone":"Europe/Paris",
+                         "slots":[{"start":"2099-01-05T09:00:00Z","end":"2099-01-05T09:30:00Z"}]}"""));
     }
 
     @ParameterizedTest

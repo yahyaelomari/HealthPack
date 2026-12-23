@@ -3,6 +3,7 @@ package com.yahyaelomari.healthpack.scheduling.service;
 import com.yahyaelomari.healthpack.scheduling.api.dto.PractitionerResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RegisterPractitionerRequest;
 import com.yahyaelomari.healthpack.scheduling.domain.Practitioner;
+import com.yahyaelomari.healthpack.scheduling.domain.Specialty;
 import com.yahyaelomari.healthpack.scheduling.exception.DuplicateNpiException;
 import com.yahyaelomari.healthpack.scheduling.exception.PractitionerNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.mapper.PractitionerMapper;
@@ -53,8 +54,11 @@ public class PractitionerService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PractitionerResponse> findAll(Pageable pageable) {
-        return practitionerRepository.findAll(pageable).map(practitionerMapper::toResponse);
+    public Page<PractitionerResponse> search(Specialty specialty, Pageable pageable) {
+        Page<Practitioner> found = specialty == null
+                ? practitionerRepository.findAll(pageable)
+                : practitionerRepository.findBySpecialty(specialty, pageable);
+        return found.map(practitionerMapper::toResponse);
     }
 
     private Practitioner getOrThrow(UUID id) {

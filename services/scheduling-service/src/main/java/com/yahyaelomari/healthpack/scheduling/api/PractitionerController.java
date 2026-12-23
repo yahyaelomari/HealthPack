@@ -2,6 +2,7 @@ package com.yahyaelomari.healthpack.scheduling.api;
 
 import com.yahyaelomari.healthpack.scheduling.api.dto.PractitionerResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RegisterPractitionerRequest;
+import com.yahyaelomari.healthpack.scheduling.domain.Specialty;
 import com.yahyaelomari.healthpack.scheduling.service.PractitionerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -38,7 +40,8 @@ public class PractitionerController {
     }
 
     @GetMapping
-    public Page<PractitionerResponse> findAll(@ParameterObject Pageable pageable) {
-        return practitionerService.findAll(pageable);
+    public Page<PractitionerResponse> search(
+            @RequestParam(required = false) Specialty specialty, @ParameterObject Pageable pageable) {
+        return practitionerService.search(specialty, pageable);
     }
 }

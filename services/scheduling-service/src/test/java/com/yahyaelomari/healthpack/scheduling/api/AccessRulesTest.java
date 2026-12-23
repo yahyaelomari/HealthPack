@@ -33,7 +33,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest({
     AppointmentController.class,
     AvailabilityController.class,
-    PractitionerController.class,
+    PractitionerController.class, PractitionerDayController.class,
     SlotHoldController.class
 })
 @Import(SecurityConfig.class)
@@ -66,6 +66,7 @@ class AccessRulesTest {
             POST, /api/v1/practitioners,                false, false, true
             GET,  /api/v1/practitioners/{id}/availability, true, true, true
             PUT,  /api/v1/practitioners/{id}/availability, false, false, true
+            GET,  /api/v1/practitioners/{id}/appointments, false, true, true
             GET,  /api/v1/practitioners/{id}/slots,     true,  true,  true
             POST, /api/v1/slots/hold,                   true,  true,  true
             POST, /api/v1/slots/release,                true,  true,  true

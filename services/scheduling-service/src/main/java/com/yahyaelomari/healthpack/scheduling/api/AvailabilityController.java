@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.scheduling.api;
 
+import com.yahyaelomari.healthpack.scheduling.api.dto.FreeSlotsResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.SetAvailabilityRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.WorkingHours;
 import com.yahyaelomari.healthpack.scheduling.domain.Slot;
@@ -43,12 +44,13 @@ public class AvailabilityController {
 
     /** Only times, never who booked the others. The month at most is what keeps this list short. */
     @GetMapping("/slots")
-    public List<Slot> findFreeSlots(
+    public FreeSlotsResponse findFreeSlots(
             @PathVariable UUID practitionerId,
             @RequestParam LocalDate from,
             @RequestParam(defaultValue = "7") @Min(1) @Max(31) int days,
             Principal caller) {
         List<Slot> free = availabilityService.findFreeSlots(practitionerId, from, days);
-        return slotHoldService.openTo(caller.getName(), practitionerId, free);
+        return new FreeSlotsResponse(
+                availabilityService.timeZone().getId(), slotHoldService.openTo(caller.getName(), practitionerId, free));
     }
 }

@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -65,6 +66,11 @@ public class AvailabilityService {
         return inOrder(rules.findByPractitionerId(practitionerId).stream()
                 .map(rule -> new WorkingHours(
                         rule.getDayOfWeek(), rule.getStartTime(), rule.getEndTime(), rule.getSlotMinutes())));
+    }
+
+    /** The zone the clinic's hours are written in, and the one to show slots in. */
+    public ZoneId timeZone() {
+        return clinicClock.getZone();
     }
 
     /** Free slots from that date on, for that many days. Slots that have already started are left out. */

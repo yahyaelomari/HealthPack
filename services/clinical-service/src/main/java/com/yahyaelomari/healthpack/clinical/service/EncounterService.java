@@ -10,12 +10,13 @@ import com.yahyaelomari.healthpack.clinical.grpc.PatientClient;
 import com.yahyaelomari.healthpack.clinical.mapper.EncounterMapper;
 import com.yahyaelomari.healthpack.clinical.repository.EncounterRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
 
@@ -55,10 +56,8 @@ public class EncounterService {
     }
 
     @Transactional(readOnly = true)
-    public List<EncounterResponse> findByPatientId(UUID patientId) {
-        return encounterRepository.findByPatientId(patientId).stream()
-                .map(encounterMapper::toResponse)
-                .toList();
+    public Page<EncounterResponse> findByPatientId(UUID patientId, Pageable pageable) {
+        return encounterRepository.findByPatientId(patientId, pageable).map(encounterMapper::toResponse);
     }
 
     public EncounterResponse finish(UUID id, Instant endedAt) {

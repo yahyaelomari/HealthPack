@@ -12,6 +12,7 @@ import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -19,6 +20,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -84,8 +87,20 @@ class PractitionerControllerTest {
     }
 
     @Test
+    void practitionersCanBeSearchedBySpecialty() throws Exception {
+        when(practitionerService.search(eq(Specialty.CARDIOLOGY), any())).thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/v1/practitioners").param("specialty", "CARDIOLOGY"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/practitioners").param("specialty", "WITCHCRAFT"))
+                .andExpect(status().isBadRequest());
+
+        verify(practitionerService).search(eq(Specialty.CARDIOLOGY), any());
+    }
+
+    @Test
     void anUnknownSortFieldReturns400InsteadOf500() throws Exception {
-        when(practitionerService.findAll(any())).thenThrow(new PropertyReferenceException("sort", TypeInformation.OBJECT, List.of()));
+        when(practitionerService.search(any(), any())).thenThrow(new PropertyReferenceException("sort", TypeInformation.OBJECT, List.of()));
 
         mockMvc.perform(get("/api/v1/practitioners").param("sort", "sort"))
                 .andExpect(status().isBadRequest());
