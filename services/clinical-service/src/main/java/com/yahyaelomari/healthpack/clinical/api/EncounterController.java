@@ -5,6 +5,7 @@ import com.yahyaelomari.healthpack.clinical.api.dto.EncounterResponse;
 import com.yahyaelomari.healthpack.clinical.api.dto.FinishEncounterRequest;
 import com.yahyaelomari.healthpack.clinical.api.dto.OpenEncounterRequest;
 import com.yahyaelomari.healthpack.clinical.service.EncounterService;
+import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +27,8 @@ import java.util.UUID;
 public class EncounterController {
 
     private final EncounterService encounterService;
+    private final EncounterAccess encounterAccess;
+    private final PatientAccess patientAccess;
 
     @PostMapping
     public ResponseEntity<EncounterResponse> open(@Valid @RequestBody OpenEncounterRequest request) {
@@ -35,11 +38,12 @@ public class EncounterController {
 
     @GetMapping("/{id}")
     public EncounterResponse findById(@PathVariable UUID id) {
-        return encounterService.findById(id);
+        return encounterAccess.findIfAllowed(id);
     }
 
     @GetMapping
     public List<EncounterResponse> findByPatient(@RequestParam UUID patientId) {
+        patientAccess.check(patientId);
         return encounterService.findByPatientId(patientId);
     }
 

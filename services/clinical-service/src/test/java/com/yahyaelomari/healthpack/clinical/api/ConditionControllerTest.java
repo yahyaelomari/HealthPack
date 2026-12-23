@@ -26,6 +26,9 @@ class ConditionControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
+    private EncounterAccess encounterAccess;
+
+    @MockitoBean
     private ConditionService conditionService;
 
     @Test

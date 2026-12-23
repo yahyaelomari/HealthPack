@@ -1,6 +1,7 @@
 package com.yahyaelomari.healthpack.patient.config;
 
 import static com.yahyaelomari.healthpack.common.security.Roles.ADMIN;
+import static com.yahyaelomari.healthpack.common.security.Roles.PATIENT;
 import static com.yahyaelomari.healthpack.common.security.Roles.PRACTITIONER;
 
 import com.yahyaelomari.healthpack.common.security.ServiceSecurity;
@@ -23,6 +24,9 @@ public class SecurityConfig {
                 .hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/v1/patients/*/record-death")
                 .hasRole(PRACTITIONER)
+                // PatientController lets a patient in for their own record only
+                .requestMatchers(HttpMethod.GET, "/api/v1/patients/*", "/api/v1/patients/*/fhir")
+                .hasAnyRole(PATIENT, PRACTITIONER, ADMIN)
                 .requestMatchers("/api/v1/patients/**")
                 .hasAnyRole(PRACTITIONER, ADMIN));
     }

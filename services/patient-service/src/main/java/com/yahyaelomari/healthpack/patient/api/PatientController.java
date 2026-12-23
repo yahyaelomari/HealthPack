@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.patient.api;
 
+import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import com.yahyaelomari.healthpack.patient.api.dto.PatientResponse;
 import com.yahyaelomari.healthpack.patient.api.dto.PatientSearchCriteria;
 import com.yahyaelomari.healthpack.patient.api.dto.PatientSummaryResponse;
@@ -43,6 +44,7 @@ public class PatientController {
 
     private final PatientService patientService;
     private final PatientFhirService patientFhirService;
+    private final PatientAccess patientAccess;
 
     @PostMapping
     public ResponseEntity<PatientResponse> register(@Valid @RequestBody RegisterPatientRequest request) {
@@ -52,6 +54,7 @@ public class PatientController {
 
     @GetMapping("/{id}")
     public PatientResponse findById(@PathVariable UUID id) {
+        patientAccess.check(id);
         return patientService.findById(id);
     }
 
@@ -60,6 +63,7 @@ public class PatientController {
     @ApiResponse(responseCode = "200", content = @Content(mediaType = FHIR_JSON))
     @ApiResponse(responseCode = "404", description = "No patient with this ID")
     public ResponseEntity<String> exportAsFhir(@PathVariable UUID id) {
+        patientAccess.check(id);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(FHIR_JSON))
                 .body(patientFhirService.exportAsFhirJson(id));

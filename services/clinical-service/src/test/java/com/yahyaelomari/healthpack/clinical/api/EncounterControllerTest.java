@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.clinical.api;
 
+import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import com.yahyaelomari.healthpack.clinical.api.dto.EncounterResponse;
 import com.yahyaelomari.healthpack.clinical.domain.EncounterStatus;
 import com.yahyaelomari.healthpack.clinical.domain.EncounterType;
@@ -30,6 +31,12 @@ class EncounterControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private EncounterAccess encounterAccess;
+
+    @MockitoBean
+    private PatientAccess patientAccess;
 
     @MockitoBean
     private EncounterService encounterService;

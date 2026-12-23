@@ -10,6 +10,8 @@ import com.yahyaelomari.healthpack.clinical.service.ConditionService;
 import com.yahyaelomari.healthpack.clinical.service.EncounterService;
 import com.yahyaelomari.healthpack.clinical.service.ObservationService;
 import com.yahyaelomari.healthpack.common.security.KeycloakRealmRoleConverter;
+import com.yahyaelomari.healthpack.common.security.PatientAccess;
+import jakarta.servlet.ServletException;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -22,7 +24,11 @@ import org.springframework.http.HttpMethod;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Who gets past the filter chain. The services are mocks, so anything but a 401 or 403 means the caller was let in. */
+/**
+ * Who gets past the filter chain. The services are mocks, so any answer but a 401 or 403 means the
+ * caller was let in, a controller tripping over a mock's null included. Whose records a patient may
+ * open is OwnRecordsTest.
+ */
 @WebMvcTest({EncounterController.class, ObservationController.class, ConditionController.class})
 @Import(SecurityConfig.class)
 class AccessRulesTest {
@@ -41,16 +47,22 @@ class AccessRulesTest {
     @MockitoBean
     private ConditionService conditionService;
 
+    @MockitoBean
+    private PatientAccess patientAccess;
+
+    @MockitoBean
+    private EncounterAccess encounterAccess;
+
     @ParameterizedTest(name = "{0} {1}: patient {2}, practitioner {3}, admin {4}")
     @CsvSource(textBlock = """
-            GET,  /api/v1/encounters/{id},              false, true, false
-            GET,  /api/v1/encounters?patientId={id},    false, true, false
+            GET,  /api/v1/encounters/{id},              true, true, false
+            GET,  /api/v1/encounters?patientId={id},    true, true, false
             POST, /api/v1/encounters,                   false, true, false
             POST, /api/v1/encounters/{id}/finish,       false, true, false
             POST, /api/v1/encounters/{id}/cancel,       false, true, false
-            GET,  /api/v1/encounters/{id}/observations, false, true, false
+            GET,  /api/v1/encounters/{id}/observations, true, true, false
             POST, /api/v1/encounters/{id}/observations, false, true, false
-            GET,  /api/v1/encounters/{id}/conditions,   false, true, false
+            GET,  /api/v1/encounters/{id}/conditions,   true, true, false
             POST, /api/v1/encounters/{id}/conditions,   false, true, false
             POST, /api/v1/conditions/{id}/resolve,      false, true, false
             """)
@@ -75,12 +87,16 @@ class AccessRulesTest {
 
     // The role travels as Keycloak sends it, so the converter from healthpack-common is part of what is tested.
     private boolean letsIn(String method, String path, String role) throws Exception {
-        int status = mockMvc.perform(request(HttpMethod.valueOf(method), path.replace("{id}", ID))
-                        .with(jwt().jwt(token -> token.claim("realm_access", Map.of("roles", List.of(role))))
-                                .authorities(new KeycloakRealmRoleConverter())))
-                .andReturn()
-                .getResponse()
-                .getStatus();
-        return status != 401 && status != 403;
+        try {
+            int status = mockMvc.perform(request(HttpMethod.valueOf(method), path.replace("{id}", ID))
+                            .with(jwt().jwt(token -> token.claim("realm_access", Map.of("roles", List.of(role))))
+                                    .authorities(new KeycloakRealmRoleConverter())))
+                    .andReturn()
+                    .getResponse()
+                    .getStatus();
+            return status != 401 && status != 403;
+        } catch (ServletException reachedTheController) {
+            return true;
+        }
     }
 }

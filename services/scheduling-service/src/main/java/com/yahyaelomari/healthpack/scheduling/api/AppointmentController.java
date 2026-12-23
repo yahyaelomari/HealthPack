@@ -1,9 +1,11 @@
 package com.yahyaelomari.healthpack.scheduling.api;
 
+import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.BookAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.CancelAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentRequest;
+import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.service.AppointmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,20 +30,23 @@ import java.util.UUID;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
+    private final PatientAccess patientAccess;
 
     @PostMapping
     public ResponseEntity<AppointmentResponse> book(@Valid @RequestBody BookAppointmentRequest request) {
+        patientAccess.check(request.patientId());
         AppointmentResponse response = appointmentService.book(request);
         return ResponseEntity.created(URI.create("/api/v1/appointments/" + response.id())).body(response);
     }
 
     @GetMapping("/{id}")
     public AppointmentResponse findById(@PathVariable UUID id) {
-        return appointmentService.findById(id);
+        return findIfAllowed(id);
     }
 
     @GetMapping
     public List<AppointmentResponse> findByPatient(@RequestParam UUID patientId) {
+        patientAccess.check(patientId);
         return appointmentService.findByPatientId(patientId);
     }
 
@@ -52,6 +57,7 @@ public class AppointmentController {
 
     @PostMapping("/{id}/cancel")
     public AppointmentResponse cancel(@PathVariable UUID id, @Valid @RequestBody CancelAppointmentRequest request) {
+        findIfAllowed(id);
         return appointmentService.cancel(id, request.reason());
     }
 
@@ -66,6 +72,17 @@ public class AppointmentController {
     public AppointmentResponse reschedule(@PathVariable UUID id,
                                            @RequestHeader("If-Match") long ifMatch,
                                            @Valid @RequestBody RescheduleAppointmentRequest request) {
+        findIfAllowed(id);
         return appointmentService.reschedule(id, request, ifMatch);
+    }
+
+    // Someone else's appointment looks exactly like one that doesn't exist. The patient on an
+    // appointment never changes, so checking before the update can't be outrun by another request.
+    private AppointmentResponse findIfAllowed(UUID id) {
+        AppointmentResponse appointment = appointmentService.findById(id);
+        if (!patientAccess.allows(appointment.patientId())) {
+            throw new AppointmentNotFoundException(id);
+        }
+        return appointment;
     }
 }

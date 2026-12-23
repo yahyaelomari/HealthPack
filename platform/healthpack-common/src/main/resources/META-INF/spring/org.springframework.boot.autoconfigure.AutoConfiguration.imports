@@ -2,3 +2,4 @@ com.yahyaelomari.healthpack.common.security.ServletJwtRoleConverterAutoConfigura
 com.yahyaelomari.healthpack.common.security.ReactiveJwtRoleConverterAutoConfiguration
 com.yahyaelomari.healthpack.common.web.StrictPagingAutoConfiguration
 com.yahyaelomari.healthpack.common.error.ProblemDetailsAutoConfiguration
+com.yahyaelomari.healthpack.common.security.PatientAccessAutoConfiguration

@@ -1,6 +1,7 @@
 package com.yahyaelomari.healthpack.scheduling.config;
 
 import static com.yahyaelomari.healthpack.common.security.Roles.ADMIN;
+import static com.yahyaelomari.healthpack.common.security.Roles.PATIENT;
 import static com.yahyaelomari.healthpack.common.security.Roles.PRACTITIONER;
 
 import com.yahyaelomari.healthpack.common.security.ServiceSecurity;
@@ -24,7 +25,11 @@ public class SecurityConfig {
                 .authenticated()
                 .requestMatchers("/api/v1/practitioners/**")
                 .hasRole(ADMIN)
+                .requestMatchers(
+                        HttpMethod.POST, "/api/v1/appointments/*/confirm", "/api/v1/appointments/*/complete")
+                .hasAnyRole(PRACTITIONER, ADMIN)
+                // AppointmentController lets a patient in for their own appointments only
                 .requestMatchers("/api/v1/appointments/**")
-                .hasAnyRole(PRACTITIONER, ADMIN));
+                .hasAnyRole(PATIENT, PRACTITIONER, ADMIN));
     }
 }

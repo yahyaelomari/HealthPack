@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.scheduling.api;
 
+import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
 import com.yahyaelomari.healthpack.scheduling.domain.AppointmentStatus;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentVersionConflictException;
@@ -33,6 +34,9 @@ class AppointmentControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
+    private PatientAccess patientAccess;
+
+    @MockitoBean
     private AppointmentService appointmentService;
 
     @Test
@@ -46,8 +50,8 @@ class AppointmentControllerTest {
                                 {
                                   "practitionerId": "%s",
                                   "patientId": "%s",
-                                  "slotStart": "2027-01-01T10:00:00Z",
-                                  "slotEnd": "2027-01-01T10:30:00Z",
+                                  "slotStart": "2099-01-01T10:00:00Z",
+                                  "slotEnd": "2099-01-01T10:30:00Z",
                                   "reason": "check-up"
                                 }
                                 """.formatted(UUID.randomUUID(), UUID.randomUUID())))
@@ -68,8 +72,8 @@ class AppointmentControllerTest {
                                 {
                                   "practitionerId": "%s",
                                   "patientId": "%s",
-                                  "slotStart": "2027-01-01T10:00:00Z",
-                                  "slotEnd": "2027-01-01T10:30:00Z"
+                                  "slotStart": "2099-01-01T10:00:00Z",
+                                  "slotEnd": "2099-01-01T10:30:00Z"
                                 }
                                 """.formatted(UUID.randomUUID(), UUID.randomUUID())))
                 .andExpect(status().isConflict());
@@ -85,8 +89,8 @@ class AppointmentControllerTest {
                                 {
                                   "practitionerId": "%s",
                                   "patientId": "%s",
-                                  "slotStart": "2027-01-01T10:00:00Z",
-                                  "slotEnd": "2027-01-01T10:30:00Z"
+                                  "slotStart": "2099-01-01T10:00:00Z",
+                                  "slotEnd": "2099-01-01T10:30:00Z"
                                 }
                                 """.formatted(UUID.randomUUID(), UUID.randomUUID())))
                 .andExpect(status().isServiceUnavailable());
@@ -102,8 +106,8 @@ class AppointmentControllerTest {
                                 {
                                   "practitionerId": "%s",
                                   "patientId": "%s",
-                                  "slotStart": "2027-01-01T10:00:00Z",
-                                  "slotEnd": "2027-01-01T10:30:00Z"
+                                  "slotStart": "2099-01-01T10:00:00Z",
+                                  "slotEnd": "2099-01-01T10:30:00Z"
                                 }
                                 """.formatted(UUID.randomUUID(), UUID.randomUUID())))
                 .andExpect(status().isNotFound());
@@ -116,8 +120,8 @@ class AppointmentControllerTest {
                         .content("""
                                 {
                                   "practitionerId": "%s",
-                                  "slotStart": "2027-01-01T10:00:00Z",
-                                  "slotEnd": "2027-01-01T10:30:00Z"
+                                  "slotStart": "2099-01-01T10:00:00Z",
+                                  "slotEnd": "2099-01-01T10:30:00Z"
                                 }
                                 """.formatted(UUID.randomUUID())))
                 .andExpect(status().isBadRequest());
@@ -126,6 +130,8 @@ class AppointmentControllerTest {
     @Test
     void rescheduleReturns409WhenTheCallerHasAStaleVersion() throws Exception {
         UUID id = UUID.randomUUID();
+        when(appointmentService.findById(id)).thenReturn(sampleResponse(id));
+        when(patientAccess.allows(any())).thenReturn(true);
         when(appointmentService.reschedule(eq(id), any(), eq(1L)))
                 .thenThrow(new AppointmentVersionConflictException());
 
@@ -134,8 +140,8 @@ class AppointmentControllerTest {
                         .contentType("application/json")
                         .content("""
                                 {
-                                  "slotStart": "2027-01-02T10:00:00Z",
-                                  "slotEnd": "2027-01-02T10:30:00Z"
+                                  "slotStart": "2099-01-02T10:00:00Z",
+                                  "slotEnd": "2099-01-02T10:30:00Z"
                                 }
                                 """))
                 .andExpect(status().isConflict());
@@ -143,7 +149,7 @@ class AppointmentControllerTest {
 
     private AppointmentResponse sampleResponse(UUID id) {
         return new AppointmentResponse(id, UUID.randomUUID(), UUID.randomUUID(),
-                Instant.parse("2027-01-01T10:00:00Z"), Instant.parse("2027-01-01T10:30:00Z"),
+                Instant.parse("2099-01-01T10:00:00Z"), Instant.parse("2099-01-01T10:30:00Z"),
                 AppointmentStatus.REQUESTED, "check-up", Instant.now(), Instant.now(), 0L);
     }
 }
