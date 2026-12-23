@@ -35,23 +35,24 @@ class PreferenceServiceTest extends AbstractIntegrationTest {
     @Test
     void someoneWhoChangedNothingHasTheDefaultsAndNoRow() {
         assertThat(preferenceService.find(patientId))
-                .isEqualTo(new PreferenceResponse(true, LocalTime.of(22, 0), LocalTime.of(7, 0), "Europe/Paris"));
+                .isEqualTo(
+                        new PreferenceResponse(true, false, LocalTime.of(22, 0), LocalTime.of(7, 0), "Europe/Paris"));
         assertThat(preferences.findById(patientId)).isEmpty();
     }
 
     @Test
     void aChangeIsKeptAndCanBeChangedAgain() {
-        preferenceService.set(patientId, new SetPreferenceRequest(false, null, null, "Africa/Casablanca"));
+        preferenceService.set(patientId, new SetPreferenceRequest(false, false, null, null, "Africa/Casablanca"));
         entityManager.flush();
         entityManager.clear();
         assertThat(preferenceService.find(patientId))
-                .isEqualTo(new PreferenceResponse(false, null, null, "Africa/Casablanca"));
+                .isEqualTo(new PreferenceResponse(false, false, null, null, "Africa/Casablanca"));
 
         LocalTime nine = LocalTime.of(21, 0);
         LocalTime eight = LocalTime.of(8, 0);
-        preferenceService.set(patientId, new SetPreferenceRequest(true, nine, eight, "UTC"));
+        preferenceService.set(patientId, new SetPreferenceRequest(true, true, nine, eight, "UTC"));
         entityManager.flush();
         entityManager.clear();
-        assertThat(preferenceService.find(patientId)).isEqualTo(new PreferenceResponse(true, nine, eight, "UTC"));
+        assertThat(preferenceService.find(patientId)).isEqualTo(new PreferenceResponse(true, true, nine, eight, "UTC"));
     }
 }

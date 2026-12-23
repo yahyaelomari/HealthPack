@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.clinical.service;
 
+import com.yahyaelomari.healthpack.common.error.StatusConflictException;
 import com.yahyaelomari.healthpack.clinical.api.dto.OpenEncounterRequest;
 import com.yahyaelomari.healthpack.clinical.domain.Encounter;
 import com.yahyaelomari.healthpack.clinical.domain.EncounterStatus;
@@ -8,6 +9,7 @@ import com.yahyaelomari.healthpack.clinical.exception.EncounterClosedException;
 import com.yahyaelomari.healthpack.clinical.exception.EncounterNotFoundException;
 import com.yahyaelomari.healthpack.clinical.exception.PatientNotFoundException;
 import com.yahyaelomari.healthpack.clinical.grpc.PatientClient;
+import com.yahyaelomari.healthpack.clinical.grpc.PatientState;
 import com.yahyaelomari.healthpack.clinical.mapper.EncounterMapper;
 import com.yahyaelomari.healthpack.clinical.repository.EncounterRepository;
 import org.junit.jupiter.api.Test;
@@ -45,7 +47,7 @@ class EncounterServiceTest {
 
     @Test
     void openSavesAnInProgressEncounter() {
-        when(patientClient.exists(any())).thenReturn(true);
+        when(patientClient.stateOf(any())).thenReturn(PatientState.ACTIVE);
 
         encounterService.open(newOpenRequest());
 
@@ -56,10 +58,18 @@ class EncounterServiceTest {
 
     @Test
     void openThrowsPatientNotFoundWhenThePatientClientSaysItDoesNotExist() {
-        when(patientClient.exists(any())).thenReturn(false);
+        when(patientClient.stateOf(any())).thenReturn(PatientState.MISSING);
 
         assertThatThrownBy(() -> encounterService.open(newOpenRequest()))
                 .isInstanceOf(PatientNotFoundException.class);
+        verify(encounterRepository, never()).save(any());
+    }
+
+    @Test
+    void noVisitStartsForAPatientWhoLeft() {
+        when(patientClient.stateOf(any())).thenReturn(PatientState.CLOSED);
+
+        assertThatThrownBy(() -> encounterService.open(newOpenRequest())).isInstanceOf(StatusConflictException.class);
         verify(encounterRepository, never()).save(any());
     }
 

@@ -29,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.grpc.test.autoconfigure.AutoConfigureTestGrpcTransport;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.grpc.server.service.GrpcService;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -40,6 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 /**
  * No mocking of PatientClient itself here — a fake PatientLookupService runs
@@ -75,6 +77,9 @@ class PatientClientTest extends AbstractIntegrationTest {
     private PatientClient patientClient;
 
     @Autowired
+    private CacheManager caches;
+
+    @Autowired
     private MockMvc mockMvc;
 
     @DynamicPropertySource
@@ -85,55 +90,67 @@ class PatientClientTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void aPatientWhoExistsIsAskedAboutOnce() {
+    void anActivePatientIsAskedAboutOnce() {
         UUID id = FakePatientLookupService.KNOWN_TOO_ID;
 
-        assertThat(patientClient.exists(id)).isTrue();
-        assertThat(patientClient.exists(id)).isTrue();
+        assertThat(patientClient.stateOf(id)).isEqualTo(PatientState.ACTIVE);
+        // Entries are written to Redis in the background
+        await().until(() -> caches.getCache("patient-state").get(id) != null);
+        assertThat(patientClient.stateOf(id)).isEqualTo(PatientState.ACTIVE);
 
         assertThat(FakePatientLookupService.CALLS).containsEntry(id, 1);
+    }
+
+    @Test
+    void aPatientWhoLeftIsAskedAboutAgain() {
+        UUID id = FakePatientLookupService.CLOSED_ID;
+
+        assertThat(patientClient.stateOf(id)).isEqualTo(PatientState.CLOSED);
+        assertThat(patientClient.stateOf(id)).isEqualTo(PatientState.CLOSED);
+
+        assertThat(FakePatientLookupService.CALLS).containsEntry(id, 2);
     }
 
     @Test
     void aPatientWhoIsMissingIsAskedAboutAgain() {
         UUID id = UUID.randomUUID();
 
-        assertThat(patientClient.exists(id)).isFalse();
-        assertThat(patientClient.exists(id)).isFalse();
+        assertThat(patientClient.stateOf(id)).isEqualTo(PatientState.MISSING);
+        assertThat(patientClient.stateOf(id)).isEqualTo(PatientState.MISSING);
 
         assertThat(FakePatientLookupService.CALLS).containsEntry(id, 2);
     }
 
     @Test
-    void existsIsTrueWhenTheFakeServerKnowsThePatient() {
-        assertThat(patientClient.exists(FakePatientLookupService.KNOWN_ID)).isTrue();
+    void aPatientTheServerKnowsIsActive() {
+        assertThat(patientClient.stateOf(FakePatientLookupService.KNOWN_ID)).isEqualTo(PatientState.ACTIVE);
     }
 
     @Test
-    void existsIsFalseWhenTheFakeServerDoesNotKnowThePatient() {
-        assertThat(patientClient.exists(UUID.randomUUID())).isFalse();
+    void aPatientTheServerDoesNotKnowIsMissing() {
+        assertThat(patientClient.stateOf(UUID.randomUUID())).isEqualTo(PatientState.MISSING);
     }
 
     @Test
     void aPatientServiceThatNeverAnswersIsReportedAsUnavailable() {
-        assertThatThrownBy(() -> patientClient.exists(FakePatientLookupService.HANGING_ID))
+        assertThatThrownBy(() -> patientClient.stateOf(FakePatientLookupService.HANGING_ID))
                 .isInstanceOf(PatientServiceUnavailableException.class);
     }
 
     @Test
     void aPatientServiceThatIsDownIsReportedAsUnavailable() {
-        assertThatThrownBy(() -> patientClient.exists(FakePatientLookupService.DOWN_ID))
+        assertThatThrownBy(() -> patientClient.stateOf(FakePatientLookupService.DOWN_ID))
                 .isInstanceOf(PatientServiceUnavailableException.class);
     }
 
     @Test
     void aNotFoundStatusMeansThePatientDoesNotExist() {
-        assertThat(patientClient.exists(FakePatientLookupService.NOT_FOUND_ID)).isFalse();
+        assertThat(patientClient.stateOf(FakePatientLookupService.NOT_FOUND_ID)).isEqualTo(PatientState.MISSING);
     }
 
     @Test
     void anyOtherGrpcErrorIsNotHidden() {
-        assertThatThrownBy(() -> patientClient.exists(FakePatientLookupService.BROKEN_ID))
+        assertThatThrownBy(() -> patientClient.stateOf(FakePatientLookupService.BROKEN_ID))
                 .isInstanceOf(StatusRuntimeException.class);
     }
 
@@ -182,6 +199,7 @@ class PatientClientTest extends AbstractIntegrationTest {
 
         static final UUID KNOWN_ID = UUID.randomUUID();
         static final UUID KNOWN_TOO_ID = UUID.randomUUID();
+        static final UUID CLOSED_ID = UUID.randomUUID();
         static final UUID HANGING_ID = UUID.randomUUID();
         static final UUID DOWN_ID = UUID.randomUUID();
         static final UUID NOT_FOUND_ID = UUID.randomUUID();
@@ -207,8 +225,9 @@ class PatientClientTest extends AbstractIntegrationTest {
                 responseObserver.onError(Status.INTERNAL.asRuntimeException());
                 return;
             }
-            boolean found = id.equals(KNOWN_ID) || id.equals(KNOWN_TOO_ID);
-            responseObserver.onNext(GetPatientResponse.newBuilder().setFound(found).build());
+            boolean closed = id.equals(CLOSED_ID);
+            boolean found = closed || id.equals(KNOWN_ID) || id.equals(KNOWN_TOO_ID);
+            responseObserver.onNext(GetPatientResponse.newBuilder().setFound(found).setClosed(closed).build());
             responseObserver.onCompleted();
         }
     }

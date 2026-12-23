@@ -28,6 +28,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -98,11 +99,12 @@ class PatientGrpcServiceTest {
     // --- getPatientContact tests ---
 
     @Test
-    void theContactOfAPatientHasTheEmail() {
-        assertThat(contactOf(patient("john@example.com")))
+    void theContactOfAPatientHasTheEmailAndThePhone() {
+        assertThat(contactOf(patient("john@example.com", "+33 6 12 34 56 78")))
                 .isEqualTo(GetPatientContactResponse.newBuilder()
                         .setFound(true)
                         .setEmail("john@example.com")
+                        .setPhone("+33 6 12 34 56 78")
                         .build());
     }
 
@@ -111,16 +113,16 @@ class PatientGrpcServiceTest {
         GetPatientContactResponse nothing =
                 GetPatientContactResponse.newBuilder().setFound(true).build();
 
-        assertThat(contactOf(patient(null))).isEqualTo(nothing);
+        assertThat(contactOf(patient(null, null))).isEqualTo(nothing);
         // Hibernate leaves the whole object out when all its columns are empty
-        Patient withoutContact = patient(null);
+        Patient withoutContact = patient(null, null);
         ReflectionTestUtils.setField(withoutContact, "contact", null);
         assertThat(contactOf(withoutContact)).isEqualTo(nothing);
     }
 
     @Test
     void nobodyWritesToAPatientWhoHasDied() {
-        Patient patient = patient("john@example.com");
+        Patient patient = patient("john@example.com", null);
         patient.recordDeath(LocalDate.of(2026, 1, 1));
 
         assertThat(contactOf(patient).getDoNotContact()).isTrue();
@@ -155,14 +157,38 @@ class PatientGrpcServiceTest {
         return answers.getFirst();
     }
 
-    private static Patient patient(String email) {
+    @Test
+    void aPatientWhoLeftIsFoundButClosed() {
+        Patient left = patient(null, null);
+        left.deactivate();
+
+        assertThat(lookUp(left).getFound()).isTrue();
+        assertThat(lookUp(left).getClosed()).isTrue();
+        assertThat(lookUp(patient(null, null)).getClosed()).isFalse();
+    }
+
+    private GetPatientResponse lookUp(Patient patient) {
+        UUID id = UUID.randomUUID();
+        ReflectionTestUtils.setField(patient, "id", id);
+        when(patientRepository.findById(id)).thenReturn(Optional.of(patient));
+        StreamObserver<GetPatientResponse> observer = mock();
+
+        patientGrpcService.getPatient(
+                GetPatientRequest.newBuilder().setId(id.toString()).build(), observer);
+
+        ArgumentCaptor<GetPatientResponse> captor = ArgumentCaptor.forClass(GetPatientResponse.class);
+        verify(observer).onNext(captor.capture());
+        return captor.getValue();
+    }
+
+    private static Patient patient(String email, String phone) {
         return Patient.builder()
                 .mrn("P-2026-000002")
                 .firstName("John")
                 .lastName("Doe")
                 .birthDate(LocalDate.of(1990, 1, 1))
                 .gender(Gender.MALE)
-                .contact(ContactInfo.builder().email(email).build())
+                .contact(ContactInfo.builder().email(email).phone(phone).build())
                 .build();
     }
 

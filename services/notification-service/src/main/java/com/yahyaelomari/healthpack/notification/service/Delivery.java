@@ -2,17 +2,20 @@ package com.yahyaelomari.healthpack.notification.service;
 
 import com.yahyaelomari.healthpack.notification.config.DeliveryProperties;
 import com.yahyaelomari.healthpack.notification.domain.Channel;
-import com.yahyaelomari.healthpack.notification.domain.DeliveryAttempt;
 import com.yahyaelomari.healthpack.notification.domain.NotificationPreference;
 import com.yahyaelomari.healthpack.notification.domain.NotificationRequest;
 import com.yahyaelomari.healthpack.notification.domain.Priority;
 import com.yahyaelomari.healthpack.notification.domain.RecipientType;
+import com.yahyaelomari.healthpack.notification.exception.NoAddressException;
+import com.yahyaelomari.healthpack.notification.exception.PatientServiceUnavailableException;
 import com.yahyaelomari.healthpack.notification.grpc.Contact;
 import com.yahyaelomari.healthpack.notification.grpc.PatientClient;
 import com.yahyaelomari.healthpack.notification.repository.NotificationRequestRepository;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Optional;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,81 +23,108 @@ import org.springframework.stereotype.Service;
 
 /**
  * Decides what happens to one message that is due: send it, wait, or drop it. There is no transaction
- * here on purpose: it calls patient-service and the mail server, and both can be slow.
+ * here on purpose: it calls patient-service, the mail server and more, and all of them can be slow.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class Delivery {
 
+    /** Somebody without a record, or one we can't look up. */
+    private static final Contact UNKNOWN = new Contact(null, null, false);
+
     private final NotificationRequestRepository requests;
     private final PreferenceService preferences;
     private final PatientClient patients;
-    private final EmailWriter writer;
-    private final EmailSender sender;
+    private final List<ChannelSender> senders;
     private final DeliveryRecorder recorder;
     private final DeliveryProperties settings;
     private final Clock clock;
 
     public void deliver(UUID requestId) {
         NotificationRequest request = requests.findById(requestId).orElseThrow();
-        Instant now = clock.instant();
-        if (request.isExpiredAt(now)) {
-            request.expire();
-        } else if (request.getPriority() == Priority.CRITICAL || isWelcome(request, now)) {
-            send(request, now);
-            return;
-        }
+        decide(request, clock.instant());
         recorder.save(request);
     }
 
-    /** False when the recipient doesn't want this, or not at this hour. The request then knows what is next. */
-    private boolean isWelcome(NotificationRequest request, Instant now) {
-        NotificationPreference preference = preferences.of(request.getRecipientId());
-        if (!preference.isEmailEnabled()) {
-            request.suppress();
-            return false;
-        }
-        Instant earliest = preference.earliestSend(now);
-        if (earliest.isAfter(now)) {
-            request.postponeTo(earliest);
-            return false;
-        }
-        return true;
-    }
-
-    private void send(NotificationRequest request, Instant now) {
-        UUID id = request.getId();
-        try {
-            Optional<Contact> contact = contactOf(request);
-            if (contact.isPresent() && contact.get().doNotContact()) {
-                request.suppress();
-                recorder.save(request);
-                return;
-            }
-            String address = contact.map(Contact::email).orElse(null);
-            if (address == null) {
-                request.giveUp();
-                recorder.save(request, DeliveryAttempt.failed(id, Channel.EMAIL, "NoAddress", now));
-                return;
-            }
-            sender.send(id, address, writer.write(request.getTemplate(), request.getVariables()));
-        } catch (RuntimeException e) {
-            // Not the exception itself: a mail server's answer quotes the address
-            String problem = e.getClass().getSimpleName();
-            request.failed(settings.retryDelays(), now);
-            log.warn("Notification {} was not sent, now {}: {}", id, request.getStatus(), problem);
-            recorder.save(request, DeliveryAttempt.failed(id, Channel.EMAIL, problem, now));
+    private void decide(NotificationRequest request, Instant now) {
+        if (request.isExpiredAt(now)) {
+            request.expire();
             return;
         }
-        request.sent();
-        recorder.save(request, DeliveryAttempt.succeeded(id, Channel.EMAIL, now));
+        NotificationPreference preference = preferences.of(request.getRecipientId());
+        Instant earliest = request.getPriority() == Priority.CRITICAL ? now : preference.earliestSend(now);
+        if (earliest.isAfter(now)) {
+            request.postponeTo(earliest);
+            return;
+        }
+        List<ChannelSender> wanted = senders.stream()
+                .filter(sender -> sender.isWanted(request, preference))
+                .toList();
+        if (wanted.isEmpty()) {
+            request.suppress();
+            return;
+        }
+        Contact contact;
+        try {
+            contact = contactOf(request);
+        } catch (PatientServiceUnavailableException e) {
+            log.warn("Notification {} has to wait: {}", request.getId(), e.getMessage());
+            tryAgainOrGiveUp(request, now);
+            return;
+        }
+        if (contact.doNotContact()) {
+            request.suppress();
+            return;
+        }
+        send(request, contact, wanted, now);
     }
 
-    private Optional<Contact> contactOf(NotificationRequest request) {
+    private void send(NotificationRequest request, Contact contact, List<ChannelSender> wanted, Instant now) {
+        UUID id = request.getId();
+        Set<Channel> worked = EnumSet.noneOf(Channel.class);
+        worked.addAll(recorder.channelsThatWorked(id));
+        boolean mayWorkLater = false;
+        for (ChannelSender sender : wanted) {
+            Channel channel = sender.channel();
+            if (worked.contains(channel)) {
+                continue; // an earlier try got this far, and only another channel failed
+            }
+            try {
+                sender.send(request, contact);
+                recorder.succeeded(id, channel);
+                worked.add(channel);
+            } catch (NoAddressException e) {
+                recorder.failed(id, channel, "NoAddress");
+            } catch (RuntimeException e) {
+                // Not the exception itself: a mail server's answer quotes the address
+                String problem = e.getClass().getSimpleName();
+                log.warn("Notification {} was not sent by {}: {}", id, channel, problem);
+                recorder.failed(id, channel, problem);
+                mayWorkLater = true;
+            }
+        }
+        if (mayWorkLater && request.hasTriesLeft(settings.retryDelays())) {
+            request.tryAgain(settings.retryDelays(), now);
+        } else if (worked.isEmpty()) {
+            request.giveUp();
+        } else {
+            request.sent();
+        }
+    }
+
+    private void tryAgainOrGiveUp(NotificationRequest request, Instant now) {
+        if (request.hasTriesLeft(settings.retryDelays())) {
+            request.tryAgain(settings.retryDelays(), now);
+        } else {
+            request.giveUp();
+        }
+    }
+
+    private Contact contactOf(NotificationRequest request) {
         // Practitioners get their first messages with the critical lab values (M7)
         return request.getRecipientType() == RecipientType.PATIENT
-                ? patients.contactOf(request.getRecipientId())
-                : Optional.empty();
+                ? patients.contactOf(request.getRecipientId()).orElse(UNKNOWN)
+                : UNKNOWN;
     }
 }

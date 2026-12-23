@@ -27,13 +27,14 @@ public class PatientClient {
         this.deadline = deadline;
     }
 
-    /** Only a yes is cached: a patient who isn't there now can be registered a second later. */
-    @Cacheable(cacheNames = "patient-exists", unless = "!#result")
-    public boolean exists(UUID patientId) {
+    /** Only an active patient is cached: one who is missing now can be registered a second later. */
+    @Cacheable(cacheNames = "patient-state", unless = "#result.name() != 'ACTIVE'")
+    public PatientState stateOf(UUID patientId) {
         GetPatientRequest request = GetPatientRequest.newBuilder().setId(patientId.toString()).build();
         return GrpcCalls.find(
                         stub, deadline, timed -> timed.getPatient(request), PatientServiceUnavailableException::new)
-                .map(GetPatientResponse::getFound)
-                .orElse(false);
+                .filter(GetPatientResponse::getFound)
+                .map(patient -> patient.getClosed() ? PatientState.CLOSED : PatientState.ACTIVE)
+                .orElse(PatientState.MISSING);
     }
 }

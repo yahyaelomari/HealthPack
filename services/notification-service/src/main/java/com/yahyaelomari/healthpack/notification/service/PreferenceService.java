@@ -33,12 +33,16 @@ public class PreferenceService {
     public PreferenceResponse set(UUID recipientId, SetPreferenceRequest request) {
         NotificationPreference preference = of(recipientId);
         preference.change(
-                request.emailEnabled(), request.quietStart(), request.quietEnd(), ZoneId.of(request.timeZone()));
+                request.emailEnabled(),
+                request.smsEnabled(),
+                request.quietStart(),
+                request.quietEnd(),
+                ZoneId.of(request.timeZone()));
         return PreferenceResponse.of(preferences.save(preference));
     }
 
     private NotificationPreference standard(UUID recipientId) {
         return new NotificationPreference(
-                recipientId, true, defaults.quietStart(), defaults.quietEnd(), defaults.timeZone());
+                recipientId, true, false, defaults.quietStart(), defaults.quietEnd(), defaults.timeZone());
     }
 }

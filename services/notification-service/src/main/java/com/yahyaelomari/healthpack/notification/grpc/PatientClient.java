@@ -35,7 +35,10 @@ public class PatientClient {
                         timed -> timed.getPatientContact(request),
                         PatientServiceUnavailableException::new)
                 .filter(GetPatientContactResponse::getFound)
-                .map(found ->
-                        new Contact(found.getEmail().isBlank() ? null : found.getEmail(), found.getDoNotContact()));
+                .map(found -> new Contact(orNull(found.getEmail()), orNull(found.getPhone()), found.getDoNotContact()));
+    }
+
+    private static String orNull(String value) {
+        return value.isBlank() ? null : value;
     }
 }

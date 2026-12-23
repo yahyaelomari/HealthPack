@@ -53,6 +53,6 @@ class NotificationPreferenceTest {
     }
 
     private static NotificationPreference preference(LocalTime start, LocalTime end) {
-        return new NotificationPreference(UUID.randomUUID(), true, start, end, PARIS);
+        return new NotificationPreference(UUID.randomUUID(), true, false, start, end, PARIS);
     }
 }

@@ -29,6 +29,9 @@ message GetPatientResponse {
   string mrn = 3;
   string first_name = 4;
   string last_name = 5;
+  // True when nothing new may be recorded for this patient: they left, died, or
+  // the record was a duplicate. The old data can still be read.
+  bool closed = 6;
 }
 
 message BatchGetPatientsRequest {
@@ -51,4 +54,6 @@ message GetPatientContactResponse {
   string email = 2;
   // True for a patient who has died. Nobody should write to them any more.
   bool do_not_contact = 3;
+  // As it was typed in, or empty when there is none.
+  string phone = 4;
 }

@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.scheduling.service;
 
+import com.yahyaelomari.healthpack.common.error.StatusConflictException;
 import com.yahyaelomari.healthpack.scheduling.api.dto.BookAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.config.ReminderProperties;
@@ -12,6 +13,7 @@ import com.yahyaelomari.healthpack.scheduling.exception.SlotHeldException;
 import com.yahyaelomari.healthpack.scheduling.exception.SlotNotOfferedException;
 import com.yahyaelomari.healthpack.scheduling.exception.SlotUnavailableException;
 import com.yahyaelomari.healthpack.scheduling.grpc.PatientClient;
+import com.yahyaelomari.healthpack.scheduling.grpc.PatientState;
 import com.yahyaelomari.healthpack.scheduling.hold.SlotHolds;
 import com.yahyaelomari.healthpack.scheduling.mapper.AppointmentMapper;
 import com.yahyaelomari.healthpack.scheduling.repository.AppointmentRepository;
@@ -81,7 +83,7 @@ class AppointmentServiceTest {
 
     @Test
     void bookThrowsSlotUnavailableOnAConstraintViolation() {
-        when(patientClient.exists(any())).thenReturn(true);
+        when(patientClient.stateOf(any())).thenReturn(PatientState.ACTIVE);
         when(availabilityService.isOffered(any(), any())).thenReturn(true);
         when(appointmentRepository.saveAndFlush(any(Appointment.class)))
                 .thenThrow(new DataIntegrityViolationException("no_double_booking"));
@@ -92,7 +94,7 @@ class AppointmentServiceTest {
 
     @Test
     void bookThrowsSlotUnavailableOnADeadlock() {
-        when(patientClient.exists(any())).thenReturn(true);
+        when(patientClient.stateOf(any())).thenReturn(PatientState.ACTIVE);
         when(availabilityService.isOffered(any(), any())).thenReturn(true);
         when(appointmentRepository.saveAndFlush(any(Appointment.class)))
                 .thenThrow(new CannotAcquireLockException("deadlock detected"));
@@ -103,15 +105,23 @@ class AppointmentServiceTest {
 
     @Test
     void bookThrowsPatientNotFoundWhenThePatientClientSaysItDoesNotExist() {
-        when(patientClient.exists(any())).thenReturn(false);
+        when(patientClient.stateOf(any())).thenReturn(PatientState.MISSING);
 
         assertThatThrownBy(() -> appointmentService.book(newBookRequest(), "me"))
                 .isInstanceOf(PatientNotFoundException.class);
     }
 
     @Test
+    void nothingIsBookedForAPatientWhoLeft() {
+        when(patientClient.stateOf(any())).thenReturn(PatientState.CLOSED);
+
+        assertThatThrownBy(() -> appointmentService.book(newBookRequest(), "me")).isInstanceOf(StatusConflictException.class);
+        verifyNoInteractions(appointmentRepository);
+    }
+
+    @Test
     void aTimeThatIsNotOneOfTheSlotsIsNeverSaved() {
-        when(patientClient.exists(any())).thenReturn(true);
+        when(patientClient.stateOf(any())).thenReturn(PatientState.ACTIVE);
         when(availabilityService.isOffered(any(), any())).thenReturn(false);
 
         assertThatThrownBy(() -> appointmentService.book(newBookRequest(), "me")).isInstanceOf(SlotNotOfferedException.class);
@@ -122,7 +132,7 @@ class AppointmentServiceTest {
     void aSlotSomeoneElseHoldsIsNotBookedAndMyOwnHoldEndsWithTheBooking() {
         BookAppointmentRequest request = newBookRequest();
         Slot slot = new Slot(request.slotStart(), request.slotEnd());
-        when(patientClient.exists(any())).thenReturn(true);
+        when(patientClient.stateOf(any())).thenReturn(PatientState.ACTIVE);
         when(availabilityService.isOffered(any(), any())).thenReturn(true);
         when(slotHolds.heldByOthers(request.practitionerId(), List.of(slot), "me")).thenReturn(Set.of());
         when(slotHolds.heldByOthers(request.practitionerId(), List.of(slot), "late")).thenReturn(Set.of(slot));

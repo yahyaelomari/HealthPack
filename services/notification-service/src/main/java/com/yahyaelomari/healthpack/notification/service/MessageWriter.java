@@ -13,10 +13,10 @@ import org.springframework.stereotype.Service;
 import org.thymeleaf.ITemplateEngine;
 import org.thymeleaf.context.Context;
 
-/** Turns a template and its variables into an email. The wording is in email.properties. */
+/** Turns a template and its variables into something to read. The wording is in email.properties. */
 @Service
 @RequiredArgsConstructor
-public class EmailWriter {
+public class MessageWriter {
 
     private static final Locale LANGUAGE = Locale.ENGLISH;
     private static final DateTimeFormatter TIME =
@@ -26,12 +26,15 @@ public class EmailWriter {
     private final ITemplateEngine html;
     private final EmailProperties settings;
 
-    public Email write(NotificationTemplate template, Map<String, String> variables) {
-        String time = Instant.parse(variables.get(NotificationTemplate.STARTS_AT))
-                .atZone(ZoneId.of(variables.get(NotificationTemplate.TIME_ZONE)))
-                .format(TIME);
+    /** Short, because it is paid by length, and without a name, because it can show on a locked phone. */
+    public String sms(NotificationTemplate template, Map<String, String> variables) {
+        return say("sms", say(template + ".subject"), timeIn(variables));
+    }
+
+    public Email email(NotificationTemplate template, Map<String, String> variables) {
         String subject = say(template + ".subject");
-        String message = say(template + ".message", variables.get(NotificationTemplate.PRACTITIONER), time);
+        String message =
+                say(template + ".message", variables.get(NotificationTemplate.PRACTITIONER), timeIn(variables));
         String button = say("button");
         String footer = say("footer");
         String link = settings.webUrl().resolve("/appointments").toString();
@@ -41,6 +44,12 @@ public class EmailWriter {
                 Map.of("subject", subject, "message", message, "button", button, "link", link, "footer", footer));
         String text = String.join("\n\n", message, button + ": " + link, footer);
         return new Email(subject, text, html.process("email", page));
+    }
+
+    private static String timeIn(Map<String, String> variables) {
+        return Instant.parse(variables.get(NotificationTemplate.STARTS_AT))
+                .atZone(ZoneId.of(variables.get(NotificationTemplate.TIME_ZONE)))
+                .format(TIME);
     }
 
     private String say(String key, Object... values) {

@@ -140,9 +140,11 @@ public class PatientGrpcService extends PatientLookupServiceGrpc.PatientLookupSe
     private static GetPatientContactResponse toContactResponse(Patient patient) {
         ContactInfo contact = patient.getContact();
         String email = contact == null ? null : contact.getEmail();
+        String phone = contact == null ? null : contact.getPhone();
         return GetPatientContactResponse.newBuilder()
                 .setFound(true)
                 .setEmail(email == null ? "" : email)
+                .setPhone(phone == null ? "" : phone)
                 .setDoNotContact(patient.isDeceased())
                 .build();
     }
@@ -154,6 +156,7 @@ public class PatientGrpcService extends PatientLookupServiceGrpc.PatientLookupSe
                 .setMrn(patient.getMrn())
                 .setFirstName(patient.getFirstName())
                 .setLastName(patient.getLastName())
+                .setClosed(!patient.getStatus().acceptsNewActivity())
                 .build();
     }
 }
