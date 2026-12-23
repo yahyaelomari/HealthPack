@@ -8,5 +8,5 @@
 - When RabbitMQ is down, booking still works. The messages wait and go out later.
 - A crash between the confirmation and the delete sends a message twice. Every receiver must recognise one it already handled.
 - A message leaves up to a second late, and each service asks its database once a second.
-- A message for a queue that doesn't exist stays in the table and is logged each time. A hundred of them would hold up the ones behind.
+- A message for a queue that doesn't exist stays in the table and is logged each time. It holds up nothing but its own queue.
 - Reading PostgreSQL's change log with Debezium would avoid the polling. It needs Kafka Connect and rights on the database's log, which is a lot for a few messages a second.

@@ -69,6 +69,9 @@ class AppointmentServiceTest {
     @Mock
     private PatientNotices notices;
 
+    @Mock
+    private ConfirmationPdf confirmationPdf;
+
     @Spy
     private TransactionOperations transaction = TransactionOperations.withoutTransaction();
 

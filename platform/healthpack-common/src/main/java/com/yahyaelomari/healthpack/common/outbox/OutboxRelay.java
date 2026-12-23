@@ -19,6 +19,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 @RequiredArgsConstructor
 public class OutboxRelay {
 
+    /** How many messages of each queue to send at once. */
     private static final int BATCH = 100;
 
     /** Well under the lock's two minutes. What is left is for the next run, a second later. */
@@ -38,13 +39,16 @@ public class OutboxRelay {
             batch = oldest();
             sent = sender.send(batch);
             delete(sent);
-        } while (batch.size() == BATCH && sent.size() == BATCH && System.nanoTime() < end);
+        } while (batch.size() >= BATCH && !sent.isEmpty() && System.nanoTime() < end);
     }
 
+    /** The oldest of each queue: messages for a queue that doesn't exist must not hold up the other queues. */
     private List<OutboxMessage> oldest() {
         return jdbc.sql("""
                         SELECT position, id, queue, type, data, correlation_id, created_at
-                        FROM outbox_message ORDER BY position LIMIT :batch""").param("batch", BATCH).query(OutboxRelay::toMessage).list();
+                        FROM (SELECT *, row_number() OVER (PARTITION BY queue ORDER BY position) AS place
+                              FROM outbox_message) AS waiting
+                        WHERE place <= :batch ORDER BY position""").param("batch", BATCH).query(OutboxRelay::toMessage).list();
     }
 
     private void delete(List<Long> positions) {

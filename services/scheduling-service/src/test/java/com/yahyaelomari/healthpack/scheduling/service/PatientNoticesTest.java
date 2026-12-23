@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,12 +85,18 @@ class PatientNoticesTest extends AbstractIntegrationTest {
     private UUID practitionerId;
 
     @TestConfiguration
-    static class NotificationServiceIsRunning {
+    static class TheOtherServicesAreRunning {
 
         /** notification-service creates this queue; here nobody listens to it. */
         @Bean
         Queue notifySend() {
             return new Queue(PatientNotices.QUEUE);
+        }
+
+        /** The same for document-service. */
+        @Bean
+        Queue pdfRender() {
+            return new Queue(ConfirmationPdf.QUEUE);
         }
     }
 
@@ -141,6 +148,29 @@ class PatientNoticesTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void aConfirmedAppointmentGetsItsPaperAndANewOneWhenItMoves() {
+        AppointmentResponse booked = book(NINE);
+        appointmentService.reschedule(
+                booked.id(), new RescheduleAppointmentRequest(NINE, NINE.plus(HALF_AN_HOUR)), booked.version());
+        AppointmentResponse confirmed = appointmentService.confirm(booked.id());
+        appointmentService.reschedule(
+                booked.id(),
+                new RescheduleAppointmentRequest(NINE.plus(HALF_AN_HOUR), NINE.plus(HALF_AN_HOUR.multipliedBy(2))),
+                confirmed.version());
+
+        List<JsonNode> papers = List.of(next(ConfirmationPdf.QUEUE), next(ConfirmationPdf.QUEUE));
+
+        assertThat(papers)
+                .extracting(paper -> paper.path("content").path("startsAt").asString())
+                .containsExactly("2099-01-05T09:00:00Z", "2099-01-05T09:30:00Z");
+        assertThat(papers)
+                .extracting(paper -> paper.path("idempotencyKey").asString())
+                .doesNotHaveDuplicates();
+        assertThat(rabbit.receive(ConfirmationPdf.QUEUE, 300)).isNull();
+        IntStream.range(0, 3).forEach(number -> next()); // booked and moved twice
+    }
+
+    @Test
     void aBookingThatFailsTellsNobody() {
         book(NINE);
         next();
@@ -160,7 +190,11 @@ class PatientNoticesTest extends AbstractIntegrationTest {
     }
 
     private JsonNode next() {
-        Message message = rabbit.receive(PatientNotices.QUEUE, 10_000);
+        return next(PatientNotices.QUEUE);
+    }
+
+    private JsonNode next(String queue) {
+        Message message = rabbit.receive(queue, 10_000);
         assertThat(message).as("a message within ten seconds").isNotNull();
         return json.readTree(message.getBody());
     }

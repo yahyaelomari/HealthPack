@@ -170,13 +170,14 @@ class OutboxTest {
     void aMessageForAMissingQueueWaitsAndDoesNotHoldUpTheOthers() {
         String missing = "test." + UUID.randomUUID();
         transaction.executeWithoutResult(tx -> {
-            outbox.add(missing, "early", 1);
+            // More than the relay sends at once
+            IntStream.range(0, 150).forEach(number -> outbox.add(missing, "early", number));
             outbox.add(queue, "fine", 2);
         });
 
         relay.sendWaiting();
         assertThat(receive()).isPresent();
-        assertThat(waiting()).isOne();
+        assertThat(waiting()).isEqualTo(150);
 
         admin.declareQueue(new Queue(missing));
         relay.sendWaiting();
