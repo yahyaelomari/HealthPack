@@ -120,6 +120,13 @@
         "clientRole": false,
         "containerId": "75d31060-0474-4c80-a828-a718e4f2256c",
         "attributes": {}
+      },
+      {
+        "name": "LAB",
+        "description": "The computer of a laboratory: reads what it has to measure and reports the results",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
       }
     ],
     "client": {
@@ -504,6 +511,14 @@
       ]
     },
     {
+      "username": "service-account-healthpack-laboratory",
+      "enabled": true,
+      "serviceAccountClientId": "healthpack-laboratory",
+      "realmRoles": [
+        "LAB"
+      ]
+    },
+    {
       "id": "aaaaaaaa-0000-4000-8000-000000000001",
       "username": "pat.jones",
       "email": "pat.jones@healthpack.test",
@@ -757,6 +772,51 @@
       "nodeReRegistrationTimeout": 0,
       "defaultClientScopes": [
         "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "organization",
+        "microprofile-jwt"
+      ]
+    },
+    {
+      "id": "c3a1f6a2-0a53-4d0e-8a3e-6f3c1b9d7e21",
+      "clientId": "healthpack-laboratory",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "healthpack-laboratory",
+      "redirectUris": [],
+      "webOrigins": [],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "frontchannelLogout": false,
+      "protocol": "openid-connect",
+      "attributes": {
+        "realm_client": "false",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": true,
+      "nodeReRegistrationTimeout": -1,
+      "defaultClientScopes": [
+        "web-origins",
+        "service_account",
         "acr",
         "roles",
         "profile",

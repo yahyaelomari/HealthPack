@@ -9,6 +9,7 @@ import com.yahyaelomari.healthpack.common.security.KeycloakRealmRoleConverter;
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import com.yahyaelomari.healthpack.lab.config.SecurityConfig;
 import com.yahyaelomari.healthpack.lab.service.LabOrderService;
+import com.yahyaelomari.healthpack.lab.service.LabReportService;
 import jakarta.servlet.ServletException;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * Who gets past the filter chain. The services are mocks, so any answer but a 401 or 403 means the caller was let in.
  * Whose orders a patient may open is LabOrderApiTest.
  */
-@WebMvcTest(LabOrderController.class)
+@WebMvcTest({LabOrderController.class, LabReportController.class})
 @Import(SecurityConfig.class)
 class AccessRulesTest {
 
@@ -39,21 +40,29 @@ class AccessRulesTest {
     private LabOrderService labOrders;
 
     @MockitoBean
+    private LabReportService labReports;
+
+    @MockitoBean
     private PatientAccess patientAccess;
 
-    @ParameterizedTest(name = "{0} {1}: patient {2}, practitioner {3}, admin {4}")
+    @ParameterizedTest(name = "{0} {1}: patient {2}, practitioner {3}, admin {4}, laboratory {5}")
     @CsvSource(textBlock = """
-            GET,  /api/v1/lab-orders/{id},           true, true, false
-            GET,  /api/v1/lab-orders?patientId={id}, true, true, false
-            POST, /api/v1/lab-orders,                false, true, false
-            POST, /api/v1/lab-orders/{id}/cancel,    false, true, false
-            GET,  /api/v1/not-a-thing,               false, false, false
+            GET,  /api/v1/lab-orders/{id},           true, true, false, false
+            GET,  /api/v1/lab-orders/{id}/results,   true, true, false, false
+            GET,  /api/v1/lab-orders?patientId={id}, true, true, false, false
+            POST, /api/v1/lab-orders,                false, true, false, false
+            POST, /api/v1/lab-orders/{id}/cancel,    false, true, false, false
+            GET,  /api/v1/lab-orders/waiting,        false, false, false, true
+            POST, /api/v1/lab-results/hl7,           false, false, false, true
+            GET,  /api/v1/not-a-thing,               false, false, false, false
             """)
     void eachRoleReachesOnlyItsOwnEndpoints(
-            String method, String path, boolean patient, boolean practitioner, boolean admin) throws Exception {
+            String method, String path, boolean patient, boolean practitioner, boolean admin, boolean laboratory)
+            throws Exception {
         assertThat(letsIn(method, path, "PATIENT")).as("PATIENT").isEqualTo(patient);
         assertThat(letsIn(method, path, "PRACTITIONER")).as("PRACTITIONER").isEqualTo(practitioner);
         assertThat(letsIn(method, path, "ADMIN")).as("ADMIN").isEqualTo(admin);
+        assertThat(letsIn(method, path, "LAB")).as("LAB").isEqualTo(laboratory);
     }
 
     @Test

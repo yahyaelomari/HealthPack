@@ -13,6 +13,36 @@
     "bearerAuth" : [ ]
   } ],
   "paths" : {
+    "/api/v1/lab-results/hl7" : {
+      "post" : {
+        "tags" : [ "lab-report-controller" ],
+        "operationId" : "receive",
+        "requestBody" : {
+          "content" : {
+            "application/hl7-v2" : {
+              "schema" : {
+                "type" : "string",
+                "maxLength" : 200000,
+                "minLength" : 0
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/hl7-v2" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lab-orders" : {
       "get" : {
         "tags" : [ "lab-order-controller" ],
@@ -174,6 +204,76 @@
           }
         }
       }
+    },
+    "/api/v1/lab-orders/{id}/results" : {
+      "get" : {
+        "tags" : [ "lab-order-controller" ],
+        "operationId" : "resultsOf",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LabResultResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lab-orders/waiting" : {
+      "get" : {
+        "tags" : [ "lab-report-controller" ],
+        "operationId" : "waiting",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelWaitingOrderResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -291,6 +391,81 @@
           }
         },
         "required" : [ "content", "page" ]
+      },
+      "LabResultResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "display" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "number"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "referenceLow" : {
+            "type" : [ "number", "null" ]
+          },
+          "referenceHigh" : {
+            "type" : [ "number", "null" ]
+          },
+          "measuredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "code", "display", "id", "measuredAt", "referenceHigh", "referenceLow", "unit", "value" ]
+      },
+      "PagedModelWaitingOrderResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WaitingOrderResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
+      "WaitingOrderResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "patientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "display" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "type" : "string",
+            "enum" : [ "ROUTINE", "URGENT", "STAT" ]
+          },
+          "orderedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "code", "display", "id", "orderedAt", "patientId", "priority" ]
       }
     },
     "securitySchemes" : {

@@ -3,7 +3,8 @@
 # Everything it attacks is a throwaway copy on a private Docker network (Postgres, Keycloak, the
 # service), removed at the end. No host port is opened and the development databases are not touched.
 #
-#   scripts/dast.sh clinical-service [user]     user: dr.doe (default), pat.jones or admin.user
+#   scripts/dast.sh clinical-service [user]     user: dr.doe (default), pat.jones or admin.user, or a client
+#                                               with a login of its own, such as healthpack-laboratory
 #
 # Works for REST services that need only Postgres and Keycloak to start. A service that calls
 # patient, terminology or clinical-service over gRPC gets a real one beside it, so its calls answer instead of 503.
@@ -12,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh; source quality/images.env
 export DOCKER_HOST="${DOCKER_HOST:-unix:///var/run/docker.sock}"
-[[ -n "${1:-}" ]] || { sed -n 2,10p "$0"; exit 2; }
+[[ -n "${1:-}" ]] || { sed -n 2,11p "$0"; exit 2; }
 mod="$(resolve_module "$1")"; svc="$(basename "$mod")"; user="${2:-dr.doe}"
 port=$(sed -nE 's/^server\.port=\$\{SERVER_PORT:([0-9]+)\}.*/\1/p' "$mod/src/main/resources/application.properties")
 [[ -n "$port" ]] || { echo "dast: no server.port in $mod" >&2; exit 2; }
@@ -75,7 +76,10 @@ wait_for "http://app:$port/v3/api-docs" "$net-app"
 
 # The realm file holds invented demo users for local use
 pass=$(jq -r --arg u "$user" '.users[]|select(.username==$u)|.credentials[0].value' infra/keycloak/healthpack-realm.json)
-token=$(web "$issuer/protocol/openid-connect/token" -d grant_type=password -d client_id=healthpack-web -d "username=$user" --data-urlencode "password=$pass" | jq -r '.access_token // empty')
+secret=$(jq -r --arg u "$user" '.clients[]|select(.clientId==$u)|.secret // empty' infra/keycloak/healthpack-realm.json)
+if [[ -n "$secret" ]]; then login=(-d grant_type=client_credentials -d "client_id=$user" --data-urlencode "client_secret=$secret")
+else login=(-d grant_type=password -d client_id=healthpack-web -d "username=$user" --data-urlencode "password=$pass"); fi
+token=$(web "$issuer/protocol/openid-connect/token" "${login[@]}" | jq -r '.access_token // empty')
 [[ -n "$token" ]] || { echo "dast: no token for $user" >&2; exit 2; }
 # A scan whose token is refused only ever sees 401s and looks clean, so prove the token works first.
 code=$(web -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "http://app:$port/dast-token-check")

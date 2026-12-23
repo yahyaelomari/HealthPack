@@ -1,0 +1,69 @@
+# Results from a laboratory
+
+A practitioner orders a test, the laboratory measures it, and the result ends up in the patient's record. Laboratories speak HL7 v2, a text format from the 1980s that nearly every hospital still uses.
+
+```mermaid
+sequenceDiagram
+    actor DR as Practitioner
+    participant LAB as lab-service
+    participant LIS as Laboratory computer
+    actor PAT as Patient
+    DR->>LAB: POST /api/v1/lab-orders
+    LIS->>LAB: GET /api/v1/lab-orders/waiting
+    LAB-->>LIS: STAT first, then urgent, then routine
+    LIS->>LAB: POST /api/v1/lab-results/hl7 (ORU^R01)
+    LAB-->>LIS: ACK, in the record or not
+    PAT->>LAB: GET /api/v1/lab-orders/{id}/results
+```
+
+## A message
+
+```
+MSH|^~\&|LIS|CITYLAB|LAB-SERVICE|HEALTHPACK|20260112101500+0100||ORU^R01^ORU_R01|MSG-1|P|2.5.1
+PID|1||bbbbbbbb-0000-4000-8000-000000000001^^^HEALTHPACK||Jones^Pat
+OBR|1|12121212-0000-4000-8000-000000000001|A-4711|24321-2^Basic metabolic 2000 panel^LN|||20260112093000+0100|||||||||||||||20260112101500+0100|||F
+OBX|1|NM|2823-3^Potassium^LN||4.1|mmol/L|3.5-5.1|N|||F|||20260112095000+0100
+OBX|2|NM|2345-7^Glucose^LN||104|mg/dL|<100|H|||F
+```
+
+Each line is a segment, and its fields are numbered from 1 behind the name. In `MSH` the first `|` counts as a field too.
+
+| Field | What HealthPack does with it |
+|---|---|
+| `MSH-10` | The laboratory's number for the message. The same number from the same login is saved once |
+| `PID-3` | The patient. If the order is for someone else, the message is refused: two tubes may be mixed up |
+| `OBR-2` | The order, as given in the list of waiting orders |
+| `OBR-25` | Has to be `F`, final. Preliminary results and corrections aren't supported yet |
+| `OBX-2`, `OBX-5` | The value. Only numbers (`NM`) |
+| `OBX-3` | What was measured, a LOINC code that terminology-service knows |
+| `OBX-6`, `OBX-7` | The unit, and what is normal: `3.5-5.1`, `<100` or `>=60` |
+| `OBX-14`, `OBR-7` | When it was measured, or else when the sample was taken. Without an offset, `CLINIC_TIME_ZONE` counts |
+
+The patient's name and birth date in `PID` are never read, stored or logged.
+
+## The answer
+
+It is an HL7 message as well, and `MSA-1` says how it went.
+
+| `MSA-1` | Means | What the laboratory does |
+|---|---|---|
+| `AA` | Everything is in the record | Nothing more |
+| `AE` | Something in the message is wrong. Nothing was saved, and `ERR-8` says why | Correct it and send it again |
+| `AR` | HealthPack doesn't take this kind of message | Report it another way |
+
+An HTTP error means that the message wasn't judged at all: 400 for something that isn't HL7, 401 or 403 for a wrong login, 503 when terminology-service is down. After a 503 or a lost connection the laboratory sends the same message again. If it was saved the first time, it gets `AA` and nothing is saved twice.
+
+A message is saved as a whole or not at all, so a laboratory never has to find out which half arrived.
+
+## Who may send
+
+Only a login with the role `LAB`. The realm has one for development, the client `healthpack-laboratory`. It sees the orders that wait and can report results. It can't read results, not even its own.
+
+## Try it
+
+```bash
+scripts/laboratory.sh                  # what waits
+scripts/laboratory.sh <order-id>       # invented results for one order
+```
+
+Real laboratories usually open a TCP connection (MLLP) instead of using HTTP. A small adapter in the hospital, such as Mirth Connect, takes the message there and sends it on over HTTPS. The message stays the same.

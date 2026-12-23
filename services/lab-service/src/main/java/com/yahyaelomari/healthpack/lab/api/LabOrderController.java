@@ -3,12 +3,14 @@ package com.yahyaelomari.healthpack.lab.api;
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import com.yahyaelomari.healthpack.lab.api.dto.CancelLabOrderRequest;
 import com.yahyaelomari.healthpack.lab.api.dto.LabOrderResponse;
+import com.yahyaelomari.healthpack.lab.api.dto.LabResultResponse;
 import com.yahyaelomari.healthpack.lab.api.dto.PlaceLabOrderRequest;
 import com.yahyaelomari.healthpack.lab.domain.OrderStatus;
 import com.yahyaelomari.healthpack.lab.exception.LabOrderNotFoundException;
 import com.yahyaelomari.healthpack.lab.service.LabOrderService;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -41,14 +43,16 @@ public class LabOrderController {
                 .body(order);
     }
 
-    /** Someone else's order looks exactly like one that doesn't exist. */
     @GetMapping("/{id}")
     public LabOrderResponse findById(@PathVariable UUID id) {
-        LabOrderResponse order = labOrders.findById(id);
-        if (!patientAccess.allows(order.patientId())) {
-            throw new LabOrderNotFoundException(id);
-        }
-        return order;
+        return findIfAllowed(id);
+    }
+
+    /** What the laboratory measured. An empty list means that the order still waits. */
+    @GetMapping("/{id}/results")
+    public List<LabResultResponse> resultsOf(@PathVariable UUID id) {
+        findIfAllowed(id);
+        return labOrders.resultsOf(id);
     }
 
     @GetMapping
@@ -68,5 +72,14 @@ public class LabOrderController {
     @PostMapping("/{id}/cancel")
     public LabOrderResponse cancel(@PathVariable UUID id, @Valid @RequestBody CancelLabOrderRequest request) {
         return labOrders.cancel(id, request.reason());
+    }
+
+    /** Someone else's order looks exactly like one that doesn't exist. */
+    private LabOrderResponse findIfAllowed(UUID id) {
+        LabOrderResponse order = labOrders.findById(id);
+        if (!patientAccess.allows(order.patientId())) {
+            throw new LabOrderNotFoundException(id);
+        }
+        return order;
     }
 }

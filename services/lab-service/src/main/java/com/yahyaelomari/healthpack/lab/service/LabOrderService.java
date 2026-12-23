@@ -4,7 +4,9 @@ import com.yahyaelomari.healthpack.common.encounter.VisitLookup;
 import com.yahyaelomari.healthpack.common.terminology.CodeLookup;
 import com.yahyaelomari.healthpack.common.terminology.CodedConcept;
 import com.yahyaelomari.healthpack.lab.api.dto.LabOrderResponse;
+import com.yahyaelomari.healthpack.lab.api.dto.LabResultResponse;
 import com.yahyaelomari.healthpack.lab.api.dto.PlaceLabOrderRequest;
+import com.yahyaelomari.healthpack.lab.api.dto.WaitingOrderResponse;
 import com.yahyaelomari.healthpack.lab.domain.LabOrder;
 import com.yahyaelomari.healthpack.lab.domain.OrderStatus;
 import com.yahyaelomari.healthpack.lab.event.LabOrderFacts;
@@ -12,11 +14,13 @@ import com.yahyaelomari.healthpack.lab.exception.AlreadyOrderedException;
 import com.yahyaelomari.healthpack.lab.exception.LabOrderNotFoundException;
 import com.yahyaelomari.healthpack.lab.mapper.LabOrderMapper;
 import com.yahyaelomari.healthpack.lab.repository.LabOrderRepository;
+import com.yahyaelomari.healthpack.lab.repository.LabResultRepository;
 import com.yahyaelomari.healthpack.proto.encounter.EncounterSummary;
 import com.yahyaelomari.healthpack.proto.terminology.ConceptCategory;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +41,7 @@ public class LabOrderService {
     private static final Set<ConceptCategory> TESTS = EnumSet.of(ConceptCategory.PANEL, ConceptCategory.MEASUREMENT);
 
     private final LabOrderRepository orders;
+    private final LabResultRepository results;
     private final LabOrderMapper mapper;
     private final VisitLookup visits;
     private final CodeLookup codes;
@@ -92,6 +97,19 @@ public class LabOrderService {
         LabOrder cancelled = orders.saveAndFlush(order);
         facts.cancelled(cancelled);
         return mapper.toResponse(cancelled);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<WaitingOrderResponse> waiting(Pageable pageable) {
+        return orders.findWaiting(pageable).map(mapper::toWaiting);
+    }
+
+    /** Nothing while the order waits. */
+    @Transactional(readOnly = true)
+    public List<LabResultResponse> resultsOf(UUID id) {
+        return results.findByLabOrderIdOrderByCode(id).stream()
+                .map(mapper::toResponse)
+                .toList();
     }
 
     private LabOrder getOrThrow(UUID id) {

@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.lab.config;
 
+import static com.yahyaelomari.healthpack.common.security.Roles.LAB;
 import static com.yahyaelomari.healthpack.common.security.Roles.PATIENT;
 import static com.yahyaelomari.healthpack.common.security.Roles.PRACTITIONER;
 
@@ -22,6 +23,9 @@ public class SecurityConfig {
         return ServiceSecurity.build(
                 http,
                 requests -> requests
+                        // The computer of the laboratory sees its list of work, and never what someone else reported
+                        .requestMatchers("/api/v1/lab-orders/waiting", "/api/v1/lab-results/hl7")
+                        .hasRole(LAB)
                         // The controller lets a patient in for their own orders only
                         .requestMatchers(HttpMethod.GET, "/api/v1/lab-orders/**")
                         .hasAnyRole(PATIENT, PRACTITIONER)

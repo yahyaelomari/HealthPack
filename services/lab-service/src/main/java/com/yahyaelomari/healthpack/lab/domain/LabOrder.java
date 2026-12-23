@@ -100,6 +100,14 @@ public class LabOrder {
         cancelReason = reason;
     }
 
+    /** The laboratory has answered. */
+    public void markResulted() {
+        if (status != OrderStatus.ORDERED) {
+            throw new StatusConflictException("Lab order " + id + " is " + status + " and takes no more results");
+        }
+        status = OrderStatus.RESULTED;
+    }
+
     @Override
     public boolean equals(Object other) {
         return this == other || (other instanceof LabOrder order && id != null && id.equals(order.id));

@@ -2,6 +2,7 @@ package com.yahyaelomari.healthpack.common.error;
 
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -24,7 +25,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 /**
  * Error answers every REST service gives the same way: a {@link ProblemException}, a request that
- * fails validation, an unknown sort field, and Spring's own errors (wrong method, unreadable JSON).
+ * fails validation, an unknown sort field, a broken query string, and Spring's own errors (wrong method,
+ * unreadable JSON).
  * It comes last, so a handler in the service itself wins.
  */
 @AutoConfiguration
@@ -53,6 +55,13 @@ public class ProblemDetailsAutoConfiguration {
         @ExceptionHandler(PropertyReferenceException.class)
         ProblemDetail handleUnknownSortField(PropertyReferenceException ex) {
             return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Unknown sort field");
+        }
+
+        // Tomcat reads the query string only when the first parameter is asked for, such as "?page=0&=".
+        @ExceptionHandler(InvalidParameterException.class)
+        ProblemDetail handleUnreadableParameters(InvalidParameterException ex) {
+            return ProblemDetail.forStatusAndDetail(
+                    HttpStatusCode.valueOf(ex.getErrorCode()), "The request parameters can't be read");
         }
 
         /** A bug, or something that broke. The caller learns only that; the log line has the correlation ID. */
