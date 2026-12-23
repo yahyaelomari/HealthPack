@@ -10,4 +10,5 @@ com.yahyaelomari.healthpack.common.cache.RedisCacheAutoConfiguration
 com.yahyaelomari.healthpack.common.tracing.TracePrivacyAutoConfiguration
 com.yahyaelomari.healthpack.common.scheduling.ScheduledJobsAutoConfiguration
 com.yahyaelomari.healthpack.common.outbox.OutboxAutoConfiguration
+com.yahyaelomari.healthpack.common.outbox.EventOutboxAutoConfiguration
 com.yahyaelomari.healthpack.common.openapi.ApiDescriptionAutoConfiguration

@@ -15,3 +15,4 @@ One page per decision that would be expensive to change: what the problem was, w
 | 9 | [A request to notify someone says who, never where](0009-notifications-name-the-patient.md) |
 | 10 | [A document is made once, however often it is asked for](0010-documents-made-once.md) |
 | 11 | [The browser never sees a token](0011-the-browser-never-sees-a-token.md) |
+| 12 | [A fact is published once, for everyone, and kept](0012-facts-in-kafka.md) |
