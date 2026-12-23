@@ -1,0 +1,26 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000061",
+    "source": "scheduling-service",
+    "type": "practitioner.registered",
+    "subject": "cccccccc-0000-4000-8000-000000000001",
+    "time": "2099-01-02T08:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0061",
+    "actor": "99999999-0000-4000-8000-000000000003",
+    "data": {}
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000062",
+    "source": "scheduling-service",
+    "type": "practitioner.contact-changed",
+    "subject": "cccccccc-0000-4000-8000-000000000001",
+    "time": "2099-01-02T08:01:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0062",
+    "actor": "99999999-0000-4000-8000-000000000003",
+    "data": {}
+  }
+]

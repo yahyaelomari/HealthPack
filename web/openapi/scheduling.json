@@ -81,6 +81,68 @@
         }
       }
     },
+    "/api/v1/practitioners/{id}/contact" : {
+      "get" : {
+        "tags" : [ "practitioner-contact-controller" ],
+        "operationId" : "find",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PractitionerContactResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "practitioner-contact-controller" ],
+        "operationId" : "set",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetPractitionerContactRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PractitionerContactResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/appointments/{id}/reschedule" : {
       "put" : {
         "tags" : [ "appointment-controller" ],
@@ -643,6 +705,34 @@
           }
         },
         "required" : [ "day", "from", "to" ]
+      },
+      "SetPractitionerContactRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "phone" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "\\+[1-9][0-9 ().-]{6,30}"
+          }
+        },
+        "required" : [ "email" ]
+      },
+      "PractitionerContactResponse" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "phone" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "email", "phone" ]
       },
       "RescheduleAppointmentRequest" : {
         "type" : "object",

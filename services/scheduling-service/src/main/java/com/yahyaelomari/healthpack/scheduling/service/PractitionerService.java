@@ -4,6 +4,7 @@ import com.yahyaelomari.healthpack.scheduling.api.dto.PractitionerResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RegisterPractitionerRequest;
 import com.yahyaelomari.healthpack.scheduling.domain.Practitioner;
 import com.yahyaelomari.healthpack.scheduling.domain.Specialty;
+import com.yahyaelomari.healthpack.scheduling.event.PractitionerFacts;
 import com.yahyaelomari.healthpack.scheduling.exception.DuplicateNpiException;
 import com.yahyaelomari.healthpack.scheduling.exception.PractitionerNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.mapper.PractitionerMapper;
@@ -24,6 +25,7 @@ public class PractitionerService {
 
     private final PractitionerRepository practitionerRepository;
     private final PractitionerMapper practitionerMapper;
+    private final PractitionerFacts facts;
 
     public PractitionerResponse register(RegisterPractitionerRequest request) {
         Practitioner practitioner = Practitioner.builder()
@@ -32,7 +34,9 @@ public class PractitionerService {
                 .specialty(request.specialty())
                 .build();
 
-        return practitionerMapper.toResponse(saveOrThrowIfNpiTaken(practitioner));
+        Practitioner registered = saveOrThrowIfNpiTaken(practitioner);
+        facts.registered(registered);
+        return practitionerMapper.toResponse(registered);
     }
 
     // The unique constraint decides, not a lookup first: two concurrent registrations can't both win.

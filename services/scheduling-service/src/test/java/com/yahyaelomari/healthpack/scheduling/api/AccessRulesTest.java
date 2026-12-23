@@ -11,6 +11,7 @@ import com.yahyaelomari.healthpack.scheduling.config.SecurityConfig;
 import com.yahyaelomari.healthpack.scheduling.hold.SlotHoldService;
 import com.yahyaelomari.healthpack.scheduling.service.AppointmentService;
 import com.yahyaelomari.healthpack.scheduling.service.AvailabilityService;
+import com.yahyaelomari.healthpack.scheduling.service.PractitionerContactService;
 import com.yahyaelomari.healthpack.scheduling.service.PractitionerService;
 import jakarta.servlet.ServletException;
 import java.util.List;
@@ -33,7 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest({
     AppointmentController.class,
     AvailabilityController.class,
-    PractitionerController.class, PractitionerDayController.class,
+    PractitionerController.class, PractitionerContactController.class, PractitionerDayController.class,
     SlotHoldController.class
 })
 @Import(SecurityConfig.class)
@@ -51,6 +52,9 @@ class AccessRulesTest {
     private PractitionerService practitionerService;
 
     @MockitoBean
+    private PractitionerContactService practitionerContactService;
+
+    @MockitoBean
     private AvailabilityService availabilityService;
 
     @MockitoBean
@@ -64,6 +68,8 @@ class AccessRulesTest {
             GET,  /api/v1/practitioners,                true,  true,  true
             GET,  /api/v1/practitioners/{id},           true,  true,  true
             POST, /api/v1/practitioners,                false, false, true
+            GET,  /api/v1/practitioners/{id}/contact,   false, false, true
+            PUT,  /api/v1/practitioners/{id}/contact,   false, false, true
             GET,  /api/v1/practitioners/{id}/availability, true, true, true
             PUT,  /api/v1/practitioners/{id}/availability, false, false, true
             GET,  /api/v1/practitioners/{id}/appointments, false, true, true

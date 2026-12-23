@@ -23,6 +23,9 @@ public class SecurityConfig {
                 // It names other people's patients
                 .requestMatchers(HttpMethod.GET, "/api/v1/practitioners/*/appointments")
                 .hasAnyRole(PRACTITIONER, ADMIN)
+                // An address at work is not for patients, and whoever changes it decides who gets the alerts
+                .requestMatchers("/api/v1/practitioners/*/contact")
+                .hasRole(ADMIN)
                 // Anyone logged in can look for a practitioner to book
                 .requestMatchers(HttpMethod.GET, "/api/v1/practitioners/**")
                 .authenticated()

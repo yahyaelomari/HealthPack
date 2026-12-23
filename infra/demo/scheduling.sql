@@ -7,6 +7,11 @@ VALUES ('cccccccc-0000-4000-8000-000000000001', '9000000001', 'Dr. Jamie Doe', '
        ('cccccccc-0000-4000-8000-000000000005', '9000000005', 'Dr. Tomas Reyes', 'PSYCHIATRY')
 ON CONFLICT DO NOTHING;
 
+-- Mailpit catches everything that is sent to them
+UPDATE practitioner
+SET email = lower(replace(substr(full_name, 5), ' ', '.')) || '@clinic.example'
+WHERE npi LIKE '900000000_' AND email IS NULL;
+
 -- Everyone works Monday to Friday, 9:00 to 12:00 and 14:00 to 17:00
 INSERT INTO availability_rule (id, practitioner_id, day_of_week, start_time, end_time, slot_minutes)
 SELECT gen_random_uuid(), practitioner.id, day, hours.opens, hours.closes, 30
