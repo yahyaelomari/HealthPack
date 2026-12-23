@@ -116,7 +116,7 @@ a dead-letter queue matter.
 | `bff-graphql` | 8509 | — | GraphQL for the frontend | ⬜ M8 |
 | `document-service` | 8510 | — | PDF rendering, signing, storage | ✅ M5 |
 | `notification-service` | 8511 | — | Email, web push, SMS | ✅ M4 |
-| `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | ⬜ M6 |
+| `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | 🚧 records every fact, search next |
 | `chat-service` | 8513 | — | WebSocket chat and AI streaming | ⬜ M9 |
 | `ai-service` | 8514 | 9514 | RAG over patient documents | ⬜ M9 |
 
