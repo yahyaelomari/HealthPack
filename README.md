@@ -151,6 +151,10 @@ docker compose -f infra/docker-compose.yml up -d
 
 # 3. run one service
 ./mvnw -pl services/patient-service spring-boot:run
+
+# 4. optional: invented patients, practitioners, appointments and visits to look at
+#    (after identity, patient, scheduling and clinical have each started once)
+scripts/demo-data.sh
 ```
 
 | What | Where |
