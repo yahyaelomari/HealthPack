@@ -16,7 +16,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
  */
 public class PatientAccess {
 
-    private static final Set<String> STAFF = Set.of("ROLE_" + Roles.PRACTITIONER, "ROLE_" + Roles.ADMIN);
+    private static final Set<String> STAFF =
+            Set.of("ROLE_" + Roles.PRACTITIONER, "ROLE_" + Roles.PHARMACIST, "ROLE_" + Roles.ADMIN);
     private static final String PATIENT = "ROLE_" + Roles.PATIENT;
 
     private final LinkedPatientLookup lookup;

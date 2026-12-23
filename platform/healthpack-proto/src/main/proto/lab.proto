@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package healthpack.lab;
+
+option java_package = "com.yahyaelomari.healthpack.proto.lab";
+option java_multiple_files = true;
+
+// Internal only: tells other services what came back from the laboratory. lab-service answers.
+service LabReportLookupService {
+  // One order, without its values: who wants those needs a login and asks lab-service over REST. A malformed
+  // ID is INVALID_ARGUMENT. An unknown order, or one without results yet, is not an error.
+  rpc GetLabReport (GetLabReportRequest) returns (GetLabReportResponse);
+}
+
+message GetLabReportRequest {
+  string lab_order_id = 1;
+}
+
+message GetLabReportResponse {
+  enum Outcome {
+    // Nobody can say, because a value came without a range
+    OUTCOME_UNSPECIFIED = 0;
+    // Every value is in its range
+    NORMAL = 1;
+    // At least one is not
+    ABNORMAL = 2;
+    // At least one is dangerous
+    CRITICAL = 3;
+  }
+
+  bool found = 1;
+  // LOINC, for the test or the panel that was ordered
+  string code = 2;
+  // Its official text
+  string display = 3;
+  Outcome outcome = 4;
+}

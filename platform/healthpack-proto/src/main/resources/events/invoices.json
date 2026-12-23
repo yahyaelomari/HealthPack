@@ -1,0 +1,32 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000081",
+    "source": "billing-service",
+    "type": "invoice.issued",
+    "subject": "14141414-0000-4000-8000-000000000001",
+    "time": "2099-01-12T09:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0081",
+    "actor": "99999999-0000-4000-8000-000000000003",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000082",
+    "source": "billing-service",
+    "type": "invoice.voided",
+    "subject": "14141414-0000-4000-8000-000000000001",
+    "time": "2099-01-12T09:30:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0082",
+    "actor": "99999999-0000-4000-8000-000000000003",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001"
+    }
+  }
+]

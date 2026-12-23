@@ -45,7 +45,7 @@ class PatientAccessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ROLE_PRACTITIONER", "ROLE_ADMIN"})
+    @ValueSource(strings = {"ROLE_PRACTITIONER", "ROLE_PHARMACIST", "ROLE_ADMIN"})
     void staffPassWithoutALookup(String role) {
         PatientAccess withoutIdentity = new PatientAccess(subject -> {
             throw new IdentityUnavailableException(null);

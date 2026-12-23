@@ -73,7 +73,10 @@ class FactListenerTest extends AbstractIntegrationTest {
                 "healthpack.encounters",
                 "healthpack.lab-orders",
                 "healthpack.lab-alerts",
-                "healthpack.practitioners")) {
+                "healthpack.practitioners",
+                "healthpack.prescriptions",
+                "healthpack.invoices",
+                "healthpack.consents")) {
             String fact = event(UUID.randomUUID());
             send(topic, fact);
             first.add(fact);
@@ -89,8 +92,16 @@ class FactListenerTest extends AbstractIntegrationTest {
     @Test
     void everyFactOfEveryServiceIsRecordedOnceAndInOrder() throws IOException {
         List<String> sent = new ArrayList<>();
-        for (String kind :
-                List.of("patients", "appointments", "encounters", "lab-orders", "lab-alerts", "practitioners")) {
+        for (String kind : List.of(
+                "patients",
+                "appointments",
+                "encounters",
+                "lab-orders",
+                "lab-alerts",
+                "practitioners",
+                "prescriptions",
+                "invoices",
+                "consents")) {
             for (JsonNode example : examples(kind)) {
                 // The examples have fixed IDs. Another run of this test would find them in the log already
                 String fact = example.toString()

@@ -127,6 +127,13 @@
         "composite": false,
         "clientRole": false,
         "attributes": {}
+      },
+      {
+        "name": "PHARMACIST",
+        "description": "Hands out what a practitioner prescribed, and sees prescriptions only",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
       }
     ],
     "client": {
@@ -566,6 +573,25 @@
       "emailVerified": true,
       "realmRoles": [
         "ADMIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "changeit",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "aaaaaaaa-0000-4000-8000-000000000005",
+      "username": "sam.lee",
+      "email": "sam.lee@healthpack.test",
+      "firstName": "Sam",
+      "lastName": "Lee",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": [
+        "PHARMACIST"
       ],
       "credentials": [
         {
