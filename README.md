@@ -108,7 +108,7 @@ a dead-letter queue matter.
 | `identity-service` | 8501 | 9501 | Subject↔patient links, consent | 🚧 links done, consent M9 |
 | `patient-service` | 8502 | 9502 | Patient identity and demographics | ✅ M1 |
 | `scheduling-service` | 8503 | — | Availability, slots, appointments | ✅ M3 |
-| `clinical-service` | 8504 | 9504 | Encounters, observations, conditions | 🚧 REST done, events M6 |
+| `clinical-service` | 8504 | 9504 | Encounters, observations, conditions | 🚧 timeline next |
 | `lab-service` | 8505 | — | Lab orders, HL7 v2 ingestion, critical values | ⬜ M7 |
 | `pharmacy-service` | 8506 | — | Prescriptions, interaction checks | ⬜ M7 |
 | `billing-service` | 8507 | — | Invoices, Stripe payments | ⬜ M10 |
@@ -116,7 +116,7 @@ a dead-letter queue matter.
 | `bff-graphql` | 8509 | — | GraphQL for the frontend | ⬜ M8 |
 | `document-service` | 8510 | — | PDF rendering, signing, storage | ✅ M5 |
 | `notification-service` | 8511 | — | Email, web push, SMS | ✅ M4 |
-| `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | 🚧 records every fact, search next |
+| `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | ✅ M6 |
 | `chat-service` | 8513 | — | WebSocket chat and AI streaming | ⬜ M9 |
 | `ai-service` | 8514 | 9514 | RAG over patient documents | ⬜ M9 |
 

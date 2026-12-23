@@ -12,4 +12,7 @@ public interface AuditHeadRepository extends Repository<AuditHead, Short> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT head FROM AuditHead head")
     AuditHead lock();
+
+    @Query("SELECT head FROM AuditHead head")
+    AuditHead read();
 }

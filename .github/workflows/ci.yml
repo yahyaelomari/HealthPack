@@ -98,6 +98,7 @@ jobs:
           - { service: clinical-service, user: dr.doe }
           - { service: notification-service, user: admin.user }
           - { service: document-service, user: admin.user }
+          - { service: audit-service, user: admin.user }
     steps:
       - name: Checkout
         uses: actions/checkout@v4

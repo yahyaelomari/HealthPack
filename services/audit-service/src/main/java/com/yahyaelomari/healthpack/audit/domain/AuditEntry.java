@@ -8,6 +8,9 @@ import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -73,8 +76,8 @@ public class AuditEntry implements Persistable<Long> {
     @Getter(AccessLevel.NONE)
     private boolean saved;
 
-    private AuditEntry(AuditHead head, Fact fact, Instant recordedAt, ChainHash chain) {
-        this.position = head.getPosition() + 1;
+    private AuditEntry(long previousPosition, String previousHash, Fact fact, Instant recordedAt, ChainHash chain) {
+        this.position = previousPosition + 1;
         this.eventId = fact.id();
         this.source = fact.source();
         this.type = fact.type();
@@ -82,15 +85,39 @@ public class AuditEntry implements Persistable<Long> {
         this.patientId = fact.patientId();
         this.actor = fact.actor();
         this.correlationId = fact.correlationId();
-        this.occurredAt = fact.occurredAt();
+        this.occurredAt = fact.occurredAt().truncatedTo(ChronoUnit.MICROS); // as PostgreSQL keeps it
         this.recordedAt = recordedAt;
         this.event = fact.text();
-        this.previousHash = head.getHash();
+        this.previousHash = previousHash;
         this.hash = chain.next(previousHash, position, recordedAt, event);
     }
 
-    public static AuditEntry following(AuditHead head, Fact fact, Instant recordedAt, ChainHash chain) {
-        return new AuditEntry(head, fact, recordedAt, chain);
+    /** The entry that comes after the one with this position and hash. */
+    public static AuditEntry following(
+            long previousPosition, String previousHash, Fact fact, Instant recordedAt, ChainHash chain) {
+        return new AuditEntry(previousPosition, previousHash, fact, recordedAt, chain);
+    }
+
+    /** Compares every column. */
+    public boolean saysTheSameAs(AuditEntry other) {
+        return allColumns().equals(other.allColumns());
+    }
+
+    private List<Object> allColumns() {
+        return Arrays.asList(
+                position,
+                eventId,
+                source,
+                type,
+                subject,
+                patientId,
+                actor,
+                correlationId,
+                occurredAt,
+                recordedAt,
+                event,
+                previousHash,
+                hash);
     }
 
     @Override

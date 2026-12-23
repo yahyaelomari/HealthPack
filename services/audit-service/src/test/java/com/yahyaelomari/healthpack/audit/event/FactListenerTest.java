@@ -60,12 +60,19 @@ class FactListenerTest extends AbstractIntegrationTest {
     @MockitoSpyBean
     private AuditLog auditLog;
 
-    /** The service looks for new topics now and then. Creating them first saves the tests that wait. */
+    /**
+     * The service looks for new topics now and then, so they are made first. Then it has nothing left to read when a
+     * test starts: Mockito can't change what the spy does while another thread is calling it.
+     */
     @BeforeEach
-    void theServiceReadsTheTopics() {
+    void theServiceReadsTheTopicsAndWaits() {
+        List<String> first = new ArrayList<>();
         for (String topic : List.of("healthpack.patients", "healthpack.appointments", "healthpack.encounters")) {
-            send(topic, event(UUID.randomUUID()));
+            String fact = event(UUID.randomUUID());
+            send(topic, fact);
+            first.add(fact);
         }
+        await().atMost(PATIENCE).until(() -> first.stream().allMatch(fact -> timesRecorded(fact) > 0));
     }
 
     @AfterEach

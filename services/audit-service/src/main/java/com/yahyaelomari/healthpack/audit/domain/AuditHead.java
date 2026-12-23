@@ -15,6 +15,9 @@ import lombok.NoArgsConstructor;
 @Table(name = "audit_head")
 public class AuditHead {
 
+    /** What the first entry has as the hash of the one before it. */
+    public static final String START = "0".repeat(64);
+
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     private short id;

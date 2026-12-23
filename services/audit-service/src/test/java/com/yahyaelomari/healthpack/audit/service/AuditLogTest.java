@@ -8,6 +8,7 @@ import com.yahyaelomari.healthpack.audit.domain.ChainHash;
 import com.yahyaelomari.healthpack.audit.domain.Fact;
 import com.yahyaelomari.healthpack.audit.repository.AuditEntryRepository;
 import com.yahyaelomari.healthpack.audit.support.AbstractIntegrationTest;
+import com.yahyaelomari.healthpack.audit.support.Facts;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -17,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import tools.jackson.databind.json.JsonMapper;
 
 /** Entries stay in the database after a test, as they do in life: each test looks only at what it added. */
 @SpringBootTest
@@ -109,9 +109,6 @@ class AuditLogTest extends AbstractIntegrationTest {
     }
 
     private static Fact fact() {
-        return Fact.read(JsonMapper.shared(), """
-                {"specversion": "1.0", "id": "%s", "source": "scheduling-service", "type": "appointment.booked",
-                 "subject": "%s", "time": "2099-01-05T09:00:00.123456Z", "actor": "login-7",
-                 "data": {"patientId": "%s"}}""".formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
+        return Facts.about(UUID.randomUUID(), "login-7");
     }
 }

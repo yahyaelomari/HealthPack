@@ -7,6 +7,7 @@ import com.yahyaelomari.healthpack.audit.domain.Fact;
 import com.yahyaelomari.healthpack.audit.repository.AuditEntryRepository;
 import com.yahyaelomari.healthpack.audit.repository.AuditHeadRepository;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,7 +31,8 @@ public class AuditLog {
             return false;
         }
         // PostgreSQL keeps microseconds. More would be lost, and the hash is over this time too
-        AuditEntry entry = AuditEntry.following(head, fact, clock.instant().truncatedTo(ChronoUnit.MICROS), chain);
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        AuditEntry entry = AuditEntry.following(head.getPosition(), head.getHash(), fact, now, chain);
         entries.save(entry);
         head.moveTo(entry);
         return true;

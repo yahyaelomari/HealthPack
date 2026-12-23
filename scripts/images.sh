@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
 export DOCKER_HOST="${DOCKER_HOST:-unix:///var/run/docker.sock}"
-FINISHED=(edge-gateway identity-service patient-service scheduling-service clinical-service notification-service document-service web)
+FINISHED=(edge-gateway identity-service patient-service scheduling-service clinical-service notification-service document-service audit-service web)
 
 push=""; [[ "${1:-}" == --push ]] && { push=1; shift; }
 services=("$@"); [[ $# -gt 0 ]] || services=("${FINISHED[@]}")

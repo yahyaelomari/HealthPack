@@ -2,6 +2,7 @@ package com.yahyaelomari.healthpack.audit.domain;
 
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
+import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.HexFormat;
@@ -21,6 +22,12 @@ public class ChainHash {
 
     public ChainHash(String key) {
         this.key = new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), ALGORITHM);
+    }
+
+    /** Takes equally long wherever the difference is, so the time says nothing about the right hash. */
+    public static boolean same(String one, String other) {
+        return MessageDigest.isEqual(
+                one.getBytes(StandardCharsets.US_ASCII), other.getBytes(StandardCharsets.US_ASCII));
     }
 
     /** @return 64 hexadecimal digits */
