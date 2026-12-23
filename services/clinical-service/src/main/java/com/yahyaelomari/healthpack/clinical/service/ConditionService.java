@@ -11,9 +11,14 @@ import com.yahyaelomari.healthpack.clinical.exception.EncounterNotFoundException
 import com.yahyaelomari.healthpack.clinical.mapper.ConditionMapper;
 import com.yahyaelomari.healthpack.clinical.repository.ConditionRepository;
 import com.yahyaelomari.healthpack.clinical.repository.EncounterRepository;
+import com.yahyaelomari.healthpack.common.terminology.CodeLookup;
+import com.yahyaelomari.healthpack.common.terminology.CodedConcept;
+import com.yahyaelomari.healthpack.proto.terminology.ConceptCategory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.util.List;
 import java.util.UUID;
@@ -27,14 +32,23 @@ public class ConditionService {
     private final EncounterRepository encounterRepository;
     private final ConditionMapper conditionMapper;
     private final EncounterFacts facts;
+    private final CodeLookup codes;
+    private final TransactionOperations transaction;
 
+    // No transaction here: looking up the code must not hold a database connection. Only the save has one.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ConditionResponse diagnose(UUID encounterId, DiagnoseRequest request) {
+        CodedConcept diagnosis = codes.require(ConceptCategory.DIAGNOSIS, request.code());
+        return transaction.execute(status -> save(encounterId, diagnosis, request));
+    }
+
+    private ConditionResponse save(UUID encounterId, CodedConcept diagnosis, DiagnoseRequest request) {
         Encounter encounter = getOpenOrThrow(encounterId);
 
         Condition condition = Condition.builder()
                 .encounterId(encounterId)
-                .code(request.code())
-                .display(request.display())
+                .code(diagnosis.code())
+                .display(diagnosis.display())
                 .onsetDate(request.onsetDate())
                 .recordedAt(request.recordedAt())
                 .build();

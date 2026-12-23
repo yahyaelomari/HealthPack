@@ -22,6 +22,20 @@ That loads 74,879 diagnoses and 18,044 drugs and ingredients. ICD-10-CM changes 
 
 LOINC needs a free account, so the script doesn't load it. The starter codes cover the vital signs and the most common blood tests.
 
+## What happens when a code is saved
+
+A request to clinical-service has only the code. The service asks for its official text and stores both, so a record can't say "8480-6, body weight".
+
+| Answer | What the caller gets |
+|---|---|
+| The code is known | It is saved with its official text |
+| It doesn't exist, was withdrawn, or is something else, such as a drug where a diagnosis belongs | 400 |
+| terminology-service is down or takes longer than 2 seconds | 503, and nothing is saved |
+
+A code that nobody checked would stay wrong for years, so an outage stops the entry instead of letting it through. The text is stored too: an old record keeps the words that the practitioner saw, even when the official text changes later.
+
+The unit isn't checked. LOINC allows several for most measurements, and the usual one is only a suggestion.
+
 ## How a code is looked up
 
 1. In the memory of this copy of the service (Caffeine, one hour).

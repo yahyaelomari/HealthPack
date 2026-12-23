@@ -3,7 +3,11 @@ package com.yahyaelomari.healthpack.clinical.api;
 import com.yahyaelomari.healthpack.clinical.exception.ConditionNotFoundException;
 import com.yahyaelomari.healthpack.clinical.exception.EncounterClosedException;
 import com.yahyaelomari.healthpack.clinical.service.ConditionService;
+import com.yahyaelomari.healthpack.common.terminology.TerminologyUnavailableException;
+import com.yahyaelomari.healthpack.common.terminology.UnknownCodeException;
+import com.yahyaelomari.healthpack.proto.terminology.ConceptCategory;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -16,6 +20,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ConditionController.class)
@@ -32,6 +37,23 @@ class ConditionControllerTest {
     private ConditionService conditionService;
 
     @Test
+    void anUnknownCodeIsA400AndAnOutageA503() throws Exception {
+        when(conditionService.diagnose(any(), any()))
+                .thenThrow(new UnknownCodeException(ConceptCategory.DIAGNOSIS, "X00.0"))
+                .thenThrow(new TerminologyUnavailableException(new IllegalStateException("down")));
+        MockHttpServletRequestBuilder diagnose = post("/api/v1/encounters/{encounterId}/conditions", UUID.randomUUID())
+                .contentType("application/json")
+                .content("""
+                        {"code": "X00.0", "recordedAt": "2026-01-01T10:05:00Z"}
+                        """);
+
+        mockMvc.perform(diagnose)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("No diagnosis has the code X00.0"));
+        mockMvc.perform(diagnose).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
     void diagnoseReturns409WhenTheEncounterIsClosed() throws Exception {
         UUID encounterId = UUID.randomUUID();
         when(conditionService.diagnose(eq(encounterId), any()))
@@ -42,7 +64,6 @@ class ConditionControllerTest {
                         .content("""
                                 {
                                   "code": "I10",
-                                  "display": "Essential hypertension",
                                   "recordedAt": "2026-01-01T10:05:00Z"
                                 }
                                 """))

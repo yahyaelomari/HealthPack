@@ -3,6 +3,7 @@ com.yahyaelomari.healthpack.common.security.ReactiveJwtRoleConverterAutoConfigur
 com.yahyaelomari.healthpack.common.web.StrictPagingAutoConfiguration
 com.yahyaelomari.healthpack.common.error.ProblemDetailsAutoConfiguration
 com.yahyaelomari.healthpack.common.security.PatientAccessAutoConfiguration
+com.yahyaelomari.healthpack.common.terminology.CodeLookupAutoConfiguration
 com.yahyaelomari.healthpack.common.grpc.ServiceTokenClientAutoConfiguration
 com.yahyaelomari.healthpack.common.grpc.ServiceTokenServerAutoConfiguration
 com.yahyaelomari.healthpack.common.correlation.CorrelationIdAutoConfiguration

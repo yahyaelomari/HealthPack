@@ -10,7 +10,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
- * {@code @Digits} mirrors the {@code numeric(12,3)} column in
+ * {@code code} is a LOINC code. What it means isn't part of the request:
+ * terminology-service knows, so a record can't say "8480-6, body weight".
+ *
+ * <p>{@code @Digits} mirrors the {@code numeric(12,3)} column in
  * V1__clinical.sql, so a value that would not fit is rejected as a 400 here
  * instead of surfacing as a database error.
  */
@@ -19,10 +22,6 @@ public record RecordObservationRequest(
         @NotBlank
         @Size(max = 32)
         String code,
-
-        @NotBlank
-        @Size(max = 200)
-        String display,
 
         @NotNull
         @Digits(integer = 9, fraction = 3)

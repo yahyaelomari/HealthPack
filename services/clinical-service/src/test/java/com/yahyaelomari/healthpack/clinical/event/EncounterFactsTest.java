@@ -20,6 +20,9 @@ import com.yahyaelomari.healthpack.clinical.service.EncounterService;
 import com.yahyaelomari.healthpack.clinical.service.ObservationService;
 import com.yahyaelomari.healthpack.clinical.support.AbstractIntegrationTest;
 import com.yahyaelomari.healthpack.common.correlation.CorrelationId;
+import com.yahyaelomari.healthpack.common.terminology.CodeLookup;
+import com.yahyaelomari.healthpack.common.terminology.CodedConcept;
+import com.yahyaelomari.healthpack.proto.terminology.ConceptCategory;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -90,9 +93,15 @@ class EncounterFactsTest extends AbstractIntegrationTest {
     @MockitoBean
     private PatientClient patients;
 
+    @MockitoBean
+    private CodeLookup codes;
+
     @BeforeEach
-    void thePatientExists() {
+    void thePatientAndTheCodesExist() {
         when(patients.stateOf(any())).thenReturn(PatientState.ACTIVE);
+        when(codes.require(ConceptCategory.DIAGNOSIS, "I10")).thenReturn(new CodedConcept("I10", "Hypertension", null));
+        when(codes.require(ConceptCategory.MEASUREMENT, "8867-4"))
+                .thenReturn(new CodedConcept("8867-4", "Heart rate", "/min"));
     }
 
     @AfterEach
@@ -115,8 +124,7 @@ class EncounterFactsTest extends AbstractIntegrationTest {
         try (MDC.MDCCloseable ignored = CorrelationId.open("web-app-0001")) {
             visit = open(UUID.randomUUID());
             observations.record(visit.id(), heartRate());
-            ConditionResponse condition =
-                    conditions.diagnose(visit.id(), new DiagnoseRequest("I10", "Hypertension", null, START));
+            ConditionResponse condition = conditions.diagnose(visit.id(), new DiagnoseRequest("I10", null, START));
             EncounterResponse finished = encounters.finish(visit.id(), START.plusSeconds(1800));
             assertThat(finished.version()).isEqualTo(visit.version() + 1);
             walkIn = open(null);
@@ -142,7 +150,7 @@ class EncounterFactsTest extends AbstractIntegrationTest {
             encounters.finish(visit.id(), START.plusSeconds(1800));
             late.add(CompletableFuture.runAsync(() -> observations.record(visit.id(), heartRate())));
             late.add(CompletableFuture.runAsync(
-                    () -> conditions.diagnose(visit.id(), new DiagnoseRequest("I10", "Hypertension", null, START))));
+                    () -> conditions.diagnose(visit.id(), new DiagnoseRequest("I10", null, START))));
             // Both have to wait and see how this ends
             assertThatThrownBy(() -> CompletableFuture.anyOf(late.toArray(CompletableFuture[]::new))
                             .get(500, TimeUnit.MILLISECONDS))
@@ -161,7 +169,7 @@ class EncounterFactsTest extends AbstractIntegrationTest {
     }
 
     private static RecordObservationRequest heartRate() {
-        return new RecordObservationRequest("8867-4", "Heart rate", new BigDecimal("72"), "beats/min", START);
+        return new RecordObservationRequest("8867-4", new BigDecimal("72"), "beats/min", START);
     }
 
     private static void logIn(String subject) {

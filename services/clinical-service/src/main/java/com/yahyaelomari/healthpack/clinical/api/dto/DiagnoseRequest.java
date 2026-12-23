@@ -9,7 +9,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * {@code onsetDate} is optional and a plain date: a patient who says the pain
+ * {@code code} is an ICD-10-CM code; its text comes from terminology-service.
+ *
+ * <p>{@code onsetDate} is optional and a plain date: a patient who says the pain
  * started "sometime last Tuesday" has not given a timestamp.
  */
 public record DiagnoseRequest(
@@ -17,10 +19,6 @@ public record DiagnoseRequest(
         @NotBlank
         @Size(max = 32)
         String code,
-
-        @NotBlank
-        @Size(max = 200)
-        String display,
 
         @PastOrPresent
         LocalDate onsetDate,

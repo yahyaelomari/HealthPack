@@ -90,6 +90,19 @@ class TimelineApiTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void theLongestOfficialTextFits() throws Exception {
+        String text = "x".repeat(228); // S06.816D in ICD-10-CM
+        conditions.saveAndFlush(Condition.builder()
+                .encounterId(visit(me, NINE).getId())
+                .code("S06.816D")
+                .display(text)
+                .recordedAt(NINE.plusSeconds(600))
+                .build());
+
+        mockMvc.perform(myTimeline()).andExpect(jsonPath("$.content[0].text").value(text));
+    }
+
+    @Test
     void aCancelledVisitIsLeftOutWithEverythingInIt() throws Exception {
         Encounter visit = visit(me, NINE);
         weight(visit, NINE.plusSeconds(300));

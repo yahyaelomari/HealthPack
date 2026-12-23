@@ -6,7 +6,7 @@
 #   scripts/dast.sh clinical-service [user]     user: dr.doe (default), pat.jones or admin.user
 #
 # Works for REST services that need only Postgres and Keycloak to start. A service that calls
-# patient-service over gRPC gets a real patient-service beside it, so its calls answer instead of 503.
+# patient-service or terminology-service over gRPC gets a real one beside it, so its calls answer instead of 503.
 # Exit: 0 clean, 1 findings, 2 the scan did not run properly. Reports: .factory/dast/<service>/
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,20 +17,24 @@ mod="$(resolve_module "$1")"; svc="$(basename "$mod")"; user="${2:-dr.doe}"
 port=$(sed -nE 's/^server\.port=\$\{SERVER_PORT:([0-9]+)\}.*/\1/p' "$mod/src/main/resources/application.properties")
 [[ -n "$port" ]] || { echo "dast: no server.port in $mod" >&2; exit 2; }
 db="${svc%-service}"; net="hp-dast-$$"; out="$PWD/.factory/dast/$svc"
-props="$mod/src/main/resources/application.properties"; patient=""
-[[ $svc != patient-service ]] && grep -q PATIENT_GRPC_TARGET "$props" && patient=services/patient-service
+props="$mod/src/main/resources/application.properties"
+beside=(); projects="$mod"   # the services it calls
+for name in patient terminology; do
+  if [[ $svc != "$name-service" ]] && grep -q "${name^^}_GRPC_TARGET" "$props"; then beside+=("$name"); projects+=",services/$name-service"; fi
+done
 rm -rf "$out"; mkdir -p "$out"; chmod 777 "$out"   # ZAP writes as its own user
 
 use_jdk25
-( maven_lock; ./mvnw -B -ntp -q -pl "$mod${patient:+,$patient}" -am package -DskipTests )
-jar=$(ls "$mod"/target/*.jar | grep -v original | head -1); cp "$jar" "$out/app.jar"
-if [[ -n $patient ]]; then jar=$(ls "$patient"/target/*.jar | grep -v original | head -1); cp "$jar" "$out/patient.jar"; fi
+( maven_lock; ./mvnw -B -ntp -q -pl "$projects" -am package -DskipTests )
+jar_of() { ls "$1"/target/*.jar | grep -v original | head -1; }
+cp "$(jar_of "$mod")" "$out/app.jar"
+for name in "${beside[@]}"; do cp "$(jar_of "services/$name-service")" "$out/$name.jar"; done
 
 cleanup() {
   docker logs "$net-app" > "$out/service.log" 2>&1 || true
-  docker rm -fv "$net-app" "$net-patient" "$net-kc" "$net-db" >/dev/null 2>&1 || true
+  docker rm -fv "$net-app" "${beside[@]/#/$net-}" "$net-kc" "$net-db" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
-  rm -f "$out/app.jar" "$out/patient.jar"
+  rm -f "$out"/*.jar
 }
 trap cleanup EXIT
 docker network create "$net" >/dev/null
@@ -50,14 +54,19 @@ issuer=http://keycloak:8080/realms/healthpack
 wait_for "$issuer" "$net-kc"
 kc_env=(-e KEYCLOAK_ISSUER_URI="$issuer" -e KEYCLOAK_JWKS_URI="$issuer/protocol/openid-connect/certs" -e KEYCLOAK_TOKEN_URI="$issuer/protocol/openid-connect/token")
 grpc_env=()
-if [[ -n $patient ]]; then
-  until docker exec "$net-db" pg_isready -q -U healthpack -d "$db"; do sleep 1; done
-  docker exec "$net-db" createdb -U healthpack patient
-  docker run -d --name "$net-patient" --network "$net" --network-alias patient -v "$out/patient.jar:/app.jar:ro,z" \
-    -e DB_URL="jdbc:postgresql://db:5432/patient" "${kc_env[@]}" "$JRE_IMAGE" java -jar /app.jar >/dev/null
-  wait_for "http://patient:8502/v3/api-docs" "$net-patient"
-  grpc_env=(-e PATIENT_GRPC_TARGET=static://patient:9502)
-fi
+until docker exec "$net-db" pg_isready -q -U healthpack -d "$db"; do sleep 1; done
+for name in "${beside[@]}"; do
+  props="services/$name-service/src/main/resources/application.properties"
+  docker exec "$net-db" createdb -U healthpack "$name"
+  docker run -d --name "$net-$name" --network "$net" --network-alias "$name" -v "$out/$name.jar:/app.jar:ro,z" \
+    -e DB_URL="jdbc:postgresql://db:5432/$name" "${kc_env[@]}" "$JRE_IMAGE" java -jar /app.jar >/dev/null
+  grpc_env+=(-e "${name^^}_GRPC_TARGET=static://$name:$(sed -nE 's/^spring\.grpc\.server\.port=\$\{GRPC_PORT:([0-9]+)\}.*/\1/p' "$props")")
+done
+for name in "${beside[@]}"; do
+  props="services/$name-service/src/main/resources/application.properties"
+  # Up and serving. Their readiness would also ask for Redis, which isn't here and which they can do without
+  wait_for "http://$name:$(sed -nE 's/^server\.port=\$\{SERVER_PORT:([0-9]+)\}.*/\1/p' "$props")/actuator/health/liveness" "$net-$name"
+done
 docker run -d --name "$net-app" --network "$net" --network-alias app -v "$out/app.jar:/app.jar:ro,z" \
   -e DB_URL="jdbc:postgresql://db:5432/$db" "${kc_env[@]}" "${grpc_env[@]}" \
   "$JRE_IMAGE" java -jar /app.jar >/dev/null
