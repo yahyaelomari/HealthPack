@@ -64,6 +64,18 @@ class GatewayJwtSecurityTest {
                 .expectStatus().isUnauthorized();
     }
 
+    /** The ticket in its address is checked by chat-service, which isn't there in this test. */
+    @Test
+    void onlyTheLiveConnectionOfTheChatNeedsNoToken() {
+        webTestClient.get().uri("/ws/chat?ticket=x")
+                .exchange()
+                .expectStatus().value(status -> assertThat(status).isNotIn(401, 403));
+
+        webTestClient.post().uri("/ws/chat").exchange().expectStatus().isUnauthorized();
+        webTestClient.get().uri("/ws/chat/other").exchange().expectStatus().isUnauthorized();
+        webTestClient.post().uri("/api/v1/chat/tickets").exchange().expectStatus().isUnauthorized();
+    }
+
     @Test
     void aRequestWithARealTokenPassesAuthentication() {
         String token = KEYCLOAK.getAccessToken("healthpack", "healthpack-web", "dr.doe", "changeit");

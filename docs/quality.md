@@ -34,7 +34,7 @@ SonarQube on `localhost:9100` is for agents; GitHub can't reach it, so CI uses S
 
 ### ZAP
 
-`dast.sh` starts a real patient-service beside any service that reads `PATIENT_GRPC_TARGET`, so its gRPC calls answer instead of failing with 503. ZAP runs with `-silent` (no update check, news or telemetry), which also stops it hanging at start. Run one scan at a time: two at once, or one beside a SonarQube scan, starve ZAP and it never starts. In CI each service's report is attached to the run as `zap-<service>`.
+`dast.sh` starts a real patient-service beside any service that reads `PATIENT_GRPC_TARGET`, so its gRPC calls answer instead of failing with 503, a real identity-service beside any that asks who the login stands for, and Redis where it is used. ZAP runs with `-silent` (no update check, news or telemetry), which also stops it hanging at start. Run one scan at a time: two at once, or one beside a SonarQube scan, starve ZAP and it never starts. In CI each service's report is attached to the run as `zap-<service>`.
 
 ## Exit codes
 

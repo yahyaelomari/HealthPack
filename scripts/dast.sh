@@ -34,7 +34,7 @@ for name in "${beside[@]}"; do cp "$(jar_of "services/$name-service")" "$out/$na
 
 cleanup() {
   docker logs "$net-app" > "$out/service.log" 2>&1 || true
-  docker rm -fv "$net-app" "${beside[@]/#/$net-}" "$net-kc" "$net-db" >/dev/null 2>&1 || true
+  docker rm -fv "$net-app" "${beside[@]/#/$net-}" "$net-redis" "$net-kc" "$net-db" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
   rm -f "$out"/*.jar
 }
@@ -52,6 +52,11 @@ wait_for() {   # url, container; gives up at once if the container has exited
   done
   echo "dast: $1 never came up. Last errors:" >&2; docker logs "$2" 2>&1 | grep -E 'ERROR|Caused by' | tail -5 | cut -c1-300 >&2; exit 2
 }
+redis_env=()
+if grep -q REDIS_HOST "$props"; then   # without it, some requests would only ever see 503
+  docker run -d --name "$net-redis" --network "$net" --network-alias redis redis:8-alpine >/dev/null
+  redis_env=(-e REDIS_HOST=redis)
+fi
 issuer=http://keycloak:8080/realms/healthpack
 wait_for "$issuer" "$net-kc"
 kc_env=(-e KEYCLOAK_ISSUER_URI="$issuer" -e KEYCLOAK_JWKS_URI="$issuer/protocol/openid-connect/certs" -e KEYCLOAK_TOKEN_URI="$issuer/protocol/openid-connect/token")
@@ -71,7 +76,7 @@ for name in "${beside[@]}"; do
   if [[ -f "quality/dast/$name-service.sql" ]]; then docker exec -i "$net-db" psql -q -v ON_ERROR_STOP=1 -U healthpack -d "$name" < "quality/dast/$name-service.sql"; fi
 done
 docker run -d --name "$net-app" --network "$net" --network-alias app -v "$out/app.jar:/app.jar:ro,z" \
-  -e DB_URL="jdbc:postgresql://db:5432/$db" "${kc_env[@]}" "${grpc_env[@]}" \
+  -e DB_URL="jdbc:postgresql://db:5432/$db" "${kc_env[@]}" "${grpc_env[@]}" "${redis_env[@]}" \
   "$JRE_IMAGE" java -jar /app.jar >/dev/null
 wait_for "http://app:$port/v3/api-docs" "$net-app"
 

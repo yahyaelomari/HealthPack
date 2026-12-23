@@ -118,7 +118,7 @@ a dead-letter queue matter.
 | `document-service` | 8510 | — | PDF rendering, signing, storage | ✅ M5 |
 | `notification-service` | 8511 | — | Email, web push, SMS | ✅ M4 |
 | `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | ✅ M6 |
-| `chat-service` | 8513 | — | WebSocket chat and AI streaming | ⬜ M9 |
+| `chat-service` | 8513 | — | WebSocket chat and AI streaming ([docs](docs/chat.md)) | ✅ M9 |
 | `ai-service` | 8514 | 9514 | RAG over patient documents | ⬜ M9 |
 
 ✅ done · 🚧 in progress · ⬜ planned

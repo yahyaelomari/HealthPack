@@ -100,6 +100,8 @@ jobs:
           - { service: lab-service, user: dr.doe }
           - { service: pharmacy-service, user: dr.doe }
           - { service: pharmacy-service, user: sam.lee }
+          - { service: chat-service, user: pat.jones }
+          - { service: chat-service, user: dr.doe }
           - { service: notification-service, user: admin.user }
           - { service: document-service, user: admin.user }
           - { service: audit-service, user: admin.user }
