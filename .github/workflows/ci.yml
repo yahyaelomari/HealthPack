@@ -101,6 +101,8 @@ jobs:
           - { service: notification-service, user: admin.user }
           - { service: document-service, user: admin.user }
           - { service: audit-service, user: admin.user }
+          - { service: billing-service, user: admin.user }
+          - { service: billing-service, user: pat.jones }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
