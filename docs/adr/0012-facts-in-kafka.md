@@ -12,6 +12,7 @@
 
 **Consequences.**
 - A fact can arrive twice, after a crash between the confirmation and the delete. Every reader must recognise an ID it already handled.
+- When a copy of the service dies while it publishes, its lock stays for two minutes, and the facts wait that long.
 - Waiting for each confirmation allows some hundred facts a second for each service. That is far more than a clinic makes. With more, the relay could publish facts about different records at the same time.
 - A fact that Kafka refuses, such as one that is too large, holds up its topic until someone looks at it. Skipping it would break the order without anyone noticing.
 - Fields can be added to a type but never removed or given a new meaning, because the old facts are still there. A new meaning is a new type.

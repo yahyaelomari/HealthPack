@@ -33,7 +33,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** The job is run by hand, and the clock is set by hand. The messages stay in the outbox, where they are counted. */
-@SpringBootTest(properties = "healthpack.scheduled-jobs.enabled=false")
+@SpringBootTest
 class ReminderJobTest extends AbstractIntegrationTest {
 
     private static final Instant START = Instant.parse("2099-01-05T09:00:00Z");
@@ -89,6 +89,7 @@ class ReminderJobTest extends AbstractIntegrationTest {
         appointments.deleteAll(); // committed rows would show up in the other tests
         practitioners.deleteById(practitionerId);
         jdbc.update("DELETE FROM outbox_message");
+        jdbc.update("DELETE FROM outbox_event");
     }
 
     @Test

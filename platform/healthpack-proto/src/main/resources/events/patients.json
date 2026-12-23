@@ -1,0 +1,77 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000001",
+    "source": "patient-service",
+    "type": "patient.registered",
+    "subject": "bbbbbbbb-0000-4000-8000-000000000001",
+    "time": "2099-01-01T08:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0001",
+    "actor": "99999999-0000-4000-8000-000000000001",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "status": "ACTIVE"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000002",
+    "source": "patient-service",
+    "type": "patient.updated",
+    "subject": "bbbbbbbb-0000-4000-8000-000000000001",
+    "time": "2099-01-02T08:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0002",
+    "actor": "99999999-0000-4000-8000-000000000001",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "status": "ACTIVE"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000003",
+    "source": "patient-service",
+    "type": "patient.deactivated",
+    "subject": "bbbbbbbb-0000-4000-8000-000000000001",
+    "time": "2099-01-03T08:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0003",
+    "actor": "99999999-0000-4000-8000-000000000001",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "status": "INACTIVE"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000004",
+    "source": "patient-service",
+    "type": "patient.reactivated",
+    "subject": "bbbbbbbb-0000-4000-8000-000000000001",
+    "time": "2099-01-04T08:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0004",
+    "actor": "99999999-0000-4000-8000-000000000001",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "status": "ACTIVE"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000005",
+    "source": "patient-service",
+    "type": "patient.died",
+    "subject": "bbbbbbbb-0000-4000-8000-000000000001",
+    "time": "2099-01-05T08:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0005",
+    "actor": "99999999-0000-4000-8000-000000000001",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "status": "DECEASED"
+    }
+  }
+]

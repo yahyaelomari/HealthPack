@@ -8,6 +8,7 @@ import com.yahyaelomari.healthpack.scheduling.config.ReminderProperties;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
 import com.yahyaelomari.healthpack.scheduling.domain.AppointmentStatus;
 import com.yahyaelomari.healthpack.scheduling.domain.Slot;
+import com.yahyaelomari.healthpack.scheduling.event.AppointmentFacts;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentVersionConflictException;
 import com.yahyaelomari.healthpack.scheduling.exception.PatientNotFoundException;
@@ -50,6 +51,7 @@ public class AppointmentService {
     private final Clock clinicClock;
     private final PatientNotices notices;
     private final ConfirmationPdf confirmationPdf;
+    private final AppointmentFacts facts;
     private final ReminderProperties reminders;
     private final TransactionOperations transaction;
 
@@ -76,6 +78,7 @@ public class AppointmentService {
         Appointment saved = transaction.execute(status -> {
             Appointment stored = saveOrThrowIfSlotTaken(appointment);
             notices.booked(stored);
+            facts.booked(stored);
             return stored;
         });
         AppointmentResponse booked = appointmentMapper.toResponse(saved);
@@ -115,6 +118,7 @@ public class AppointmentService {
         appointment.confirm();
         Appointment confirmed = appointmentRepository.saveAndFlush(appointment);
         confirmationPdf.request(confirmed);
+        facts.confirmed(confirmed);
         return appointmentMapper.toResponse(confirmed);
     }
 
@@ -123,13 +127,16 @@ public class AppointmentService {
         appointment.cancel(reason);
         Appointment cancelled = appointmentRepository.saveAndFlush(appointment);
         notices.cancelled(cancelled);
+        facts.cancelled(cancelled);
         return appointmentMapper.toResponse(cancelled);
     }
 
     public AppointmentResponse complete(UUID id) {
         Appointment appointment = getOrThrow(id);
         appointment.complete();
-        return appointmentMapper.toResponse(appointmentRepository.save(appointment));
+        Appointment completed = appointmentRepository.saveAndFlush(appointment);
+        facts.completed(completed);
+        return appointmentMapper.toResponse(completed);
     }
 
     public AppointmentResponse reschedule(UUID id, RescheduleAppointmentRequest request, long expectedVersion) {
@@ -143,6 +150,7 @@ public class AppointmentService {
         appointment.reschedule(request.slotStart(), request.slotEnd());
         Appointment moved = saveOrThrowIfSlotTaken(appointment);
         notices.moved(moved);
+        facts.moved(moved);
         if (moved.getStatus() == AppointmentStatus.CONFIRMED) {
             confirmationPdf.request(moved);
         }

@@ -10,6 +10,7 @@ import com.yahyaelomari.healthpack.patient.api.dto.UpdatePatientRequest;
 import com.yahyaelomari.healthpack.patient.domain.Address;
 import com.yahyaelomari.healthpack.patient.domain.ContactInfo;
 import com.yahyaelomari.healthpack.patient.domain.Patient;
+import com.yahyaelomari.healthpack.patient.event.PatientFacts;
 import com.yahyaelomari.healthpack.patient.exception.PatientNotFoundException;
 import com.yahyaelomari.healthpack.patient.exception.PatientVersionConflictException;
 import com.yahyaelomari.healthpack.patient.mapper.PatientMapper;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Everything a caller can do with a patient, in plain steps: look one up,
@@ -36,6 +38,7 @@ public class PatientService {
     private final PatientRepository patientRepository;
     private final PatientMapper patientMapper;
     private final MrnGenerator mrnGenerator;
+    private final PatientFacts facts;
 
     public PatientResponse register(RegisterPatientRequest request) {
         Patient patient = Patient.builder()
@@ -48,6 +51,7 @@ public class PatientService {
                 .build();
 
         Patient saved = patientRepository.save(patient);
+        facts.registered(saved);
         return patientMapper.toResponse(saved);
     }
 
@@ -66,7 +70,7 @@ public class PatientService {
         patient.updateDemographics(request.firstName(), request.lastName(), request.birthDate(), request.gender());
         patient.updateContact(toContactInfo(request.contact()));
 
-        return patientMapper.toResponse(patientRepository.save(patient));
+        return save(patient, facts::updated);
     }
 
     @Transactional(readOnly = true)
@@ -78,19 +82,29 @@ public class PatientService {
     public PatientResponse recordDeath(UUID id, LocalDate dateOfDeath) {
         Patient patient = getOrThrow(id);
         patient.recordDeath(dateOfDeath);
-        return patientMapper.toResponse(patientRepository.save(patient));
+        return save(patient, facts::died);
     }
 
     public PatientResponse deactivate(UUID id) {
         Patient patient = getOrThrow(id);
         patient.deactivate();
-        return patientMapper.toResponse(patientRepository.save(patient));
+        return save(patient, facts::deactivated);
     }
 
     public PatientResponse reactivate(UUID id) {
         Patient patient = getOrThrow(id);
         patient.reactivate();
-        return patientMapper.toResponse(patientRepository.save(patient));
+        return save(patient, facts::reactivated);
+    }
+
+    /** Writes now and not at the end of the transaction, so that the answer has the version the next change needs. */
+    private PatientResponse save(Patient patient, Consumer<Patient> fact) {
+        long before = patient.getVersion();
+        Patient saved = patientRepository.saveAndFlush(patient);
+        if (saved.getVersion() != before) { // the same values again change nothing, so there is nothing to tell
+            fact.accept(saved);
+        }
+        return patientMapper.toResponse(saved);
     }
 
     private Patient getOrThrow(UUID id) {

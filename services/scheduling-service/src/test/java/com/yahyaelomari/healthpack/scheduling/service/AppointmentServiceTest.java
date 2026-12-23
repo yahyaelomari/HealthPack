@@ -6,6 +6,7 @@ import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentReque
 import com.yahyaelomari.healthpack.scheduling.config.ReminderProperties;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
 import com.yahyaelomari.healthpack.scheduling.domain.Slot;
+import com.yahyaelomari.healthpack.scheduling.event.AppointmentFacts;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentVersionConflictException;
 import com.yahyaelomari.healthpack.scheduling.exception.PatientNotFoundException;
@@ -71,6 +72,9 @@ class AppointmentServiceTest {
 
     @Mock
     private ConfirmationPdf confirmationPdf;
+
+    @Mock
+    private AppointmentFacts facts;
 
     @Spy
     private TransactionOperations transaction = TransactionOperations.withoutTransaction();
