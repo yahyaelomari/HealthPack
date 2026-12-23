@@ -19,7 +19,9 @@ import io.grpc.inprocess.InProcessServerBuilder;
 import io.grpc.stub.StreamObserver;
 import java.io.IOException;
 import java.time.Duration;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,8 +83,18 @@ class CodeLookupTest {
     }
 
     @Test
+    void aCodeCanBeOneOfSeveralThings() {
+        Set<ConceptCategory> tests = EnumSet.of(ConceptCategory.PANEL, ConceptCategory.MEASUREMENT);
+
+        assertThat(codes.require(tests, "24331-1").code()).isEqualTo("24331-1");
+        assertThat(codes.require(tests, "29463-7").code()).isEqualTo("29463-7");
+        assertThatThrownBy(() -> codes.require(tests, "0-0"))
+                .hasMessageContaining("No measurement or panel has the code 0-0");
+    }
+
+    @Test
     void ofSeveralCodesTheUsableOnesAreFound() {
-        assertThat(codes.find(ConceptCategory.DIAGNOSIS, List.of("I10", "X00.0", "Z99.99")))
+        assertThat(codes.find(Set.of(ConceptCategory.DIAGNOSIS), List.of("I10", "X00.0", "Z99.99")))
                 .containsOnlyKeys("I10");
     }
 
@@ -104,7 +116,7 @@ class CodeLookupTest {
             mode = EnumSource.Mode.EXCLUDE,
             names = {"CONCEPT_CATEGORY_UNSPECIFIED", "UNRECOGNIZED"})
     void everyCategoryHasAVocabulary(ConceptCategory category) {
-        assertThat(codes.find(category, List.of("anything"))).isEmpty();
+        assertThat(codes.find(Set.of(category), List.of("anything"))).isEmpty();
     }
 
     private static class FakeTerminologyService extends TerminologyServiceGrpc.TerminologyServiceImplBase {

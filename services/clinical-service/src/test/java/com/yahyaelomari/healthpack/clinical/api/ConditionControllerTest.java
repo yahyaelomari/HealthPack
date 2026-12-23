@@ -14,6 +14,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -39,7 +40,7 @@ class ConditionControllerTest {
     @Test
     void anUnknownCodeIsA400AndAnOutageA503() throws Exception {
         when(conditionService.diagnose(any(), any()))
-                .thenThrow(new UnknownCodeException(ConceptCategory.DIAGNOSIS, "X00.0"))
+                .thenThrow(new UnknownCodeException(Set.of(ConceptCategory.DIAGNOSIS), "X00.0"))
                 .thenThrow(new TerminologyUnavailableException(new IllegalStateException("down")));
         MockHttpServletRequestBuilder diagnose = post("/api/v1/encounters/{encounterId}/conditions", UUID.randomUUID())
                 .contentType("application/json")

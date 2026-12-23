@@ -109,7 +109,7 @@ a dead-letter queue matter.
 | `patient-service` | 8502 | 9502 | Patient identity and demographics | ✅ M1 |
 | `scheduling-service` | 8503 | — | Availability, slots, appointments | ✅ M3 |
 | `clinical-service` | 8504 | 9504 | Encounters, observations, conditions, timeline | ✅ M6 |
-| `lab-service` | 8505 | — | Lab orders, HL7 v2 ingestion, critical values | ⬜ M7 |
+| `lab-service` | 8505 | — | Lab orders, HL7 v2 ingestion, critical values | 🚧 orders done, results next |
 | `pharmacy-service` | 8506 | — | Prescriptions, interaction checks | ⬜ M7 |
 | `billing-service` | 8507 | — | Invoices, Stripe payments | ⬜ M10 |
 | `terminology-service` | 8508 | 9508 | ICD-10, RxNorm, LOINC lookups, drug interactions ([docs](docs/terminology.md)) | ✅ M7 |

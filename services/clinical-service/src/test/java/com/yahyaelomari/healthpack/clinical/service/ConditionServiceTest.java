@@ -27,6 +27,7 @@ import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,7 +81,7 @@ class ConditionServiceTest {
     @Test
     void diagnoseRefusesACodeThatDoesNotExist() {
         when(codes.require(ConceptCategory.DIAGNOSIS, "I10"))
-                .thenThrow(new UnknownCodeException(ConceptCategory.DIAGNOSIS, "I10"));
+                .thenThrow(new UnknownCodeException(Set.of(ConceptCategory.DIAGNOSIS), "I10"));
 
         assertThatThrownBy(() -> conditionService.diagnose(UUID.randomUUID(), newRequest()))
                 .isInstanceOf(UnknownCodeException.class);
