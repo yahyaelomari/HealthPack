@@ -76,8 +76,9 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
+      # No package may run code of its own while it is installed
       - name: Install
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Check
         run: npm run check

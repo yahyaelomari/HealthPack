@@ -157,7 +157,7 @@ docker compose -f infra/docker-compose.yml up -d
 scripts/demo-data.sh
 
 # 5. the web app, on http://localhost:3030 (needs Node 22 or later, and the services it shows)
-cd web && npm ci && npm run dev
+cd web && npm ci --ignore-scripts && npm run dev
 ```
 
 | What | Where |

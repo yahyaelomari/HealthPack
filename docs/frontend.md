@@ -6,7 +6,7 @@ One Next.js app in `web/`, used by patients, practitioners and administrators. I
 
 ```bash
 cd web
-npm ci
+npm ci --ignore-scripts
 npm run dev      # http://localhost:3030
 npm run check    # what CI runs: types, lint, tests, build, known vulnerabilities
 ```
