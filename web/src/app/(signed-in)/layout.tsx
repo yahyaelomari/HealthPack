@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Navigation } from '@/components/navigation';
 import { ProblemNote } from '@/components/problem-note';
 import { me } from '@/lib/me';
+import { settings } from '@/lib/settings';
+import { LabAlerts } from './lab-alerts';
 import styles from './layout.module.css';
 
 export default async function SignedIn({ children }: Readonly<{ children: ReactNode }>) {
@@ -21,6 +23,7 @@ export default async function SignedIn({ children }: Readonly<{ children: ReactN
           </form>
         </div>
       </header>
+      {who.ok && who.data.practitionerId && <LabAlerts address={settings().chatUrl} />}
       <main id="content" className={styles.content}>
         {who.ok ? children : <ProblemNote problem={who.problem} />}
       </main>

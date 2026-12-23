@@ -50,6 +50,7 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 | Practitioner | ✅ Today's appointments | 29 |
 | Practitioner | ✅ Chat with a patient | 74 |
 | Practitioner | Visit: observations, conditions, orders, prescriptions | 55, 73 |
+| Practitioner | ✅ A dangerous lab result, live on any page, and the report behind it | 55 |
 | Pharmacist | ✅ Hand out: find the patient, see what is ready, hand it out | 73 |
 | Administrator | ✅ Find a patient | 29 |
 | Administrator | ✅ Billing: check a draft, add what was done, issue it or make it void | 75 |
