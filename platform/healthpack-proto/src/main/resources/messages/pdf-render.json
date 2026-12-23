@@ -1,0 +1,11 @@
+{
+  "idempotencyKey": "appointment-confirmation:dddddddd-0000-4000-8000-000000000007:1",
+  "type": "APPOINTMENT_CONFIRMATION",
+  "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+  "content": {
+    "practitioner": "Dr. Jamie Doe",
+    "startsAt": "2099-01-05T09:00:00Z",
+    "endsAt": "2099-01-05T09:30:00Z",
+    "timeZone": "Europe/Paris"
+  }
+}

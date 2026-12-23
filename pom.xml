@@ -76,6 +76,7 @@
         <!-- Test libraries not managed by Spring Boot -->
         <testcontainers-keycloak.version>4.3.1</testcontainers-keycloak.version>
         <rest-assured.version>6.0.1</rest-assured.version>
+        <verapdf.version>1.30.4</verapdf.version>
     </properties>
 
     <dependencyManagement>
@@ -215,6 +216,12 @@
                 <groupId>io.rest-assured</groupId>
                 <artifactId>rest-assured</artifactId>
                 <version>${rest-assured.version}</version>
+            </dependency>
+            <!-- The reference validator for PDF/A, the archival standard -->
+            <dependency>
+                <groupId>org.verapdf</groupId>
+                <artifactId>validation-model-jakarta</artifactId>
+                <version>${verapdf.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

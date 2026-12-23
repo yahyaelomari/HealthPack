@@ -7,7 +7,7 @@ where it's needed, when it's needed.
 HealthPack is an integrated care platform built as **15 Spring Boot microservices** that keep those
 pieces in sync by broadcasting to each other, so nobody has to remember to notify anybody.
 
-> **Status:** M4 — a patient books a free slot through the gateway, and hears about it by email, in the browser or by text message. Next: PDF documents (M5).
+> **Status:** M5 — a patient books a free slot through the gateway, and hears about it by email, in the browser or by text message. Documents are made as signed PDFs. Next: the web app (v0.2).
 > **Roadmap:** v0.1 Nov 2026 · v0.2 Dec 2026 · v0.3 Mar 2027 · v1.0 mid-2027
 > Built one service at a time. The table below marks what exists and what doesn't.
 
@@ -114,7 +114,7 @@ a dead-letter queue matter.
 | `billing-service` | 8507 | — | Invoices, Stripe payments | ⬜ M10 |
 | `terminology-service` | 8508 | 9508 | ICD-10, SNOMED, RxNorm, LOINC lookups | ⬜ M7 |
 | `bff-graphql` | 8509 | — | GraphQL for the frontend | ⬜ M8 |
-| `document-service` | 8510 | — | PDF rendering, signing, storage | ⬜ M5 |
+| `document-service` | 8510 | — | PDF rendering, signing, storage | ✅ M5 |
 | `notification-service` | 8511 | — | Email, web push, SMS | ✅ M4 |
 | `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | ⬜ M6 |
 | `chat-service` | 8513 | — | WebSocket chat and AI streaming | ⬜ M9 |

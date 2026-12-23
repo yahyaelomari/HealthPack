@@ -6,6 +6,7 @@ import com.yahyaelomari.healthpack.scheduling.api.dto.BookAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.config.ReminderProperties;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
+import com.yahyaelomari.healthpack.scheduling.domain.AppointmentStatus;
 import com.yahyaelomari.healthpack.scheduling.domain.Slot;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentVersionConflictException;
@@ -48,6 +49,7 @@ public class AppointmentService {
     private final SlotHolds slotHolds;
     private final Clock clinicClock;
     private final PatientNotices notices;
+    private final ConfirmationPdf confirmationPdf;
     private final ReminderProperties reminders;
     private final TransactionOperations transaction;
 
@@ -111,7 +113,9 @@ public class AppointmentService {
     public AppointmentResponse confirm(UUID id) {
         Appointment appointment = getOrThrow(id);
         appointment.confirm();
-        return appointmentMapper.toResponse(appointmentRepository.save(appointment));
+        Appointment confirmed = appointmentRepository.saveAndFlush(appointment);
+        confirmationPdf.request(confirmed);
+        return appointmentMapper.toResponse(confirmed);
     }
 
     public AppointmentResponse cancel(UUID id, String reason) {
@@ -139,6 +143,9 @@ public class AppointmentService {
         appointment.reschedule(request.slotStart(), request.slotEnd());
         Appointment moved = saveOrThrowIfSlotTaken(appointment);
         notices.moved(moved);
+        if (moved.getStatus() == AppointmentStatus.CONFIRMED) {
+            confirmationPdf.request(moved);
+        }
         return appointmentMapper.toResponse(moved);
     }
 

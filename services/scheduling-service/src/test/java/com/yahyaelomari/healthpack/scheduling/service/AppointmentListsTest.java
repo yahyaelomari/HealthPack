@@ -70,6 +70,9 @@ class AppointmentListsTest extends AbstractIntegrationTest {
     @MockitoBean
     private PatientNotices notices;
 
+    @MockitoBean
+    private ConfirmationPdf confirmationPdf;
+
     private UUID practitionerId;
     private UUID patientId;
 
