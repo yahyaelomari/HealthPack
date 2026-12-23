@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package healthpack.terminology;
+
+option java_package = "com.yahyaelomari.healthpack.proto.terminology";
+option java_multiple_files = true;
+
+// Internal only: what the codes for diagnoses, measurements and drugs mean. Other services ask before they store a
+// code, and take the text from here, so one code never has two names.
+service TerminologyService {
+  // Up to 100 codes. Known ones come back in request order, each once; the others are listed in unknown.
+  // An unknown code is not an error. More than the maximum, or a code without a vocabulary, is INVALID_ARGUMENT.
+  rpc LookUpConcepts (LookUpConceptsRequest) returns (LookUpConceptsResponse);
+  // For a search field: the beginning of a code, or parts of words in any order. The best match comes first.
+  // Withdrawn codes are left out. Fewer than three characters find nothing.
+  rpc SearchConcepts (SearchConceptsRequest) returns (SearchConceptsResponse);
+}
+
+enum Vocabulary {
+  VOCABULARY_UNSPECIFIED = 0;
+  ICD10CM = 1;
+  LOINC = 2;
+  RXNORM = 3;
+}
+
+enum ConceptCategory {
+  CONCEPT_CATEGORY_UNSPECIFIED = 0;
+  // ICD10CM
+  DIAGNOSIS = 1;
+  // LOINC: one value, such as the heart rate
+  MEASUREMENT = 2;
+  // LOINC: several measurements that are ordered together
+  PANEL = 3;
+  // RXNORM: something that can be prescribed, with its strength and form
+  DRUG = 4;
+  // RXNORM: what a drug consists of
+  INGREDIENT = 5;
+}
+
+message Code {
+  Vocabulary vocabulary = 1;
+  string code = 2;
+}
+
+message ConceptInfo {
+  Vocabulary vocabulary = 1;
+  string code = 2;
+  ConceptCategory category = 3;
+  string display = 4;
+  // False when the code was withdrawn: old records keep it, new ones must not use it
+  bool active = 5;
+  // The usual unit of a measurement
+  optional string unit = 6;
+}
+
+message LookUpConceptsRequest {
+  repeated Code codes = 1;
+}
+
+message LookUpConceptsResponse {
+  repeated ConceptInfo concepts = 1;
+  repeated Code unknown = 2;
+}
+
+message SearchConceptsRequest {
+  ConceptCategory category = 1;
+  string text = 2;
+  // At most 50. 20 when it is left out
+  int32 limit = 3;
+}
+
+message SearchConceptsResponse {
+  repeated ConceptInfo concepts = 1;
+}

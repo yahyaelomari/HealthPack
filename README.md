@@ -112,7 +112,7 @@ a dead-letter queue matter.
 | `lab-service` | 8505 | — | Lab orders, HL7 v2 ingestion, critical values | ⬜ M7 |
 | `pharmacy-service` | 8506 | — | Prescriptions, interaction checks | ⬜ M7 |
 | `billing-service` | 8507 | — | Invoices, Stripe payments | ⬜ M10 |
-| `terminology-service` | 8508 | 9508 | ICD-10, SNOMED, RxNorm, LOINC lookups | ⬜ M7 |
+| `terminology-service` | 8508 | 9508 | ICD-10, RxNorm, LOINC lookups ([docs](docs/terminology.md)) | 🚧 lookups done, interactions next |
 | `bff-graphql` | 8509 | — | GraphQL for the frontend | ⬜ M8 |
 | `document-service` | 8510 | — | PDF rendering, signing, storage | ✅ M5 |
 | `notification-service` | 8511 | — | Email, web push, SMS | ✅ M4 |
@@ -155,6 +155,9 @@ docker compose -f infra/docker-compose.yml up -d
 # 4. optional: invented patients, practitioners, appointments and visits to look at
 #    (after identity, patient, scheduling and clinical have each started once)
 scripts/demo-data.sh
+
+#    optional: all 75,000 diagnoses and 12,000 drugs instead of the 271 common codes
+scripts/terminology-data.sh
 
 # 5. the web app, on http://localhost:3030 (needs Node 22 or later, and the services it shows)
 cd web && npm ci && npm run dev
