@@ -5,6 +5,8 @@ import com.yahyaelomari.healthpack.patient.domain.Gender;
 import com.yahyaelomari.healthpack.patient.domain.Patient;
 import com.yahyaelomari.healthpack.patient.support.AbstractIntegrationTest;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
+import org.assertj.core.util.Throwables;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -40,6 +42,17 @@ class PatientRepositoryTest extends AbstractIntegrationTest {
         // application layer just gets to fail fast before hitting it.
         assertThatThrownBy(() -> patientRepository.saveAndFlush(newPatient("P-0001")))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void aDatabaseErrorDoesNotQuoteThePatientsRow() {
+        Query withoutStatus = entityManager.createNativeQuery("""
+                insert into patient (id, mrn, first_name, last_name, birth_date, gender)
+                values (gen_random_uuid(), 'P-0010', 'Invented', 'Zebrawood', '1931-02-03', 'FEMALE')""");
+
+        assertThatThrownBy(withoutStatus::executeUpdate)
+                .hasStackTraceContaining("null value in column \"status\"")
+                .satisfies(e -> assertThat(Throwables.getStackTrace(e)).doesNotContain("Failing row"));
     }
 
     @Test

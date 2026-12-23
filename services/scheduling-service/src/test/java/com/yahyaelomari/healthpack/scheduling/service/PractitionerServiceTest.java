@@ -6,6 +6,8 @@ import com.yahyaelomari.healthpack.scheduling.domain.Specialty;
 import com.yahyaelomari.healthpack.scheduling.exception.DuplicateNpiException;
 import com.yahyaelomari.healthpack.scheduling.exception.PractitionerNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import com.yahyaelomari.healthpack.scheduling.mapper.PractitionerMapper;
 import com.yahyaelomari.healthpack.scheduling.repository.PractitionerRepository;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -72,5 +75,14 @@ class PractitionerServiceTest {
         assertThatThrownBy(() -> practitionerService.register(
                 new RegisterPractitionerRequest("1234567890", "Dr. Jamie Doe", Specialty.CARDIOLOGY)))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void aSearchWithoutASpecialtyFindsEveryone() {
+        when(practitionerRepository.findAll(any(Pageable.class))).thenReturn(Page.empty());
+
+        practitionerService.search(null, Pageable.ofSize(20));
+
+        verify(practitionerRepository, never()).findBySpecialty(any(), any());
     }
 }

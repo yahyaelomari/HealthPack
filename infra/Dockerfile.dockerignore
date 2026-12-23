@@ -1,0 +1,3 @@
+# Only the built jars are sent to Docker: no source, no .git, no local settings
+*
+!services/*/target/*.jar

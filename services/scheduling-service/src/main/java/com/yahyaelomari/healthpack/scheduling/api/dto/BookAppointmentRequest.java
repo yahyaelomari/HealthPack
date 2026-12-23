@@ -8,10 +8,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Books a specific time directly — there is no {@code AvailabilityRule} or
- * pre-generated slot list here (a deliberate scope decision made in Feat
- * #13). The client proposes a time; the database's exclusion constraint is
- * what actually decides whether it is free.
+ * Books one of the slots from {@code GET /practitioners/{id}/slots}. A time that
+ * isn't one of them is refused; whether the slot is still free is decided by the
+ * database's exclusion constraint.
  */
 public record BookAppointmentRequest(
 

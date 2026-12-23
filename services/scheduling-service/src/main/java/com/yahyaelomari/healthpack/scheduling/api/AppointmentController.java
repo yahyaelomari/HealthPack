@@ -9,6 +9,11 @@ import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundExcep
 import com.yahyaelomari.healthpack.scheduling.service.AppointmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,7 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
+import java.security.Principal;
 import java.util.UUID;
 
 @RestController
@@ -33,9 +38,10 @@ public class AppointmentController {
     private final PatientAccess patientAccess;
 
     @PostMapping
-    public ResponseEntity<AppointmentResponse> book(@Valid @RequestBody BookAppointmentRequest request) {
+    public ResponseEntity<AppointmentResponse> book(
+            @Valid @RequestBody BookAppointmentRequest request, Principal caller) {
         patientAccess.check(request.patientId());
-        AppointmentResponse response = appointmentService.book(request);
+        AppointmentResponse response = appointmentService.book(request, caller.getName());
         return ResponseEntity.created(URI.create("/api/v1/appointments/" + response.id())).body(response);
     }
 
@@ -45,9 +51,12 @@ public class AppointmentController {
     }
 
     @GetMapping
-    public List<AppointmentResponse> findByPatient(@RequestParam UUID patientId) {
+    public Page<AppointmentResponse> findByPatient(
+            @RequestParam UUID patientId,
+            @ParameterObject @PageableDefault(size = 20, sort = {"slotStart", "id"}, direction = Sort.Direction.DESC)
+                    Pageable pageable) {
         patientAccess.check(patientId);
-        return appointmentService.findByPatientId(patientId);
+        return appointmentService.findByPatientId(patientId, pageable);
     }
 
     @PostMapping("/{id}/confirm")

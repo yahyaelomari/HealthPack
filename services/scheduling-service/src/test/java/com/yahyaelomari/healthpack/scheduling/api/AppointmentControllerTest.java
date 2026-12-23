@@ -42,9 +42,10 @@ class AppointmentControllerTest {
     @Test
     void bookReturns201WithALocationHeader() throws Exception {
         UUID id = UUID.randomUUID();
-        when(appointmentService.book(any())).thenReturn(sampleResponse(id));
+        when(appointmentService.book(any(), any())).thenReturn(sampleResponse(id));
 
         mockMvc.perform(post("/api/v1/appointments")
+                        .principal(() -> "login")
                         .contentType("application/json")
                         .content("""
                                 {
@@ -64,9 +65,10 @@ class AppointmentControllerTest {
     // the client as a 409, not a raw 500.
     @Test
     void bookReturns409WhenTheSlotIsTaken() throws Exception {
-        when(appointmentService.book(any())).thenThrow(new SlotUnavailableException());
+        when(appointmentService.book(any(), any())).thenThrow(new SlotUnavailableException());
 
         mockMvc.perform(post("/api/v1/appointments")
+                        .principal(() -> "login")
                         .contentType("application/json")
                         .content("""
                                 {
@@ -81,9 +83,10 @@ class AppointmentControllerTest {
 
     @Test
     void bookReturns503WhenThePatientServiceIsUnavailable() throws Exception {
-        when(appointmentService.book(any())).thenThrow(new PatientServiceUnavailableException(null));
+        when(appointmentService.book(any(), any())).thenThrow(new PatientServiceUnavailableException(null));
 
         mockMvc.perform(post("/api/v1/appointments")
+                        .principal(() -> "login")
                         .contentType("application/json")
                         .content("""
                                 {
@@ -98,9 +101,10 @@ class AppointmentControllerTest {
 
     @Test
     void bookReturns404WhenThePatientDoesNotExist() throws Exception {
-        when(appointmentService.book(any())).thenThrow(new PatientNotFoundException(UUID.randomUUID()));
+        when(appointmentService.book(any(), any())).thenThrow(new PatientNotFoundException(UUID.randomUUID()));
 
         mockMvc.perform(post("/api/v1/appointments")
+                        .principal(() -> "login")
                         .contentType("application/json")
                         .content("""
                                 {
@@ -116,6 +120,7 @@ class AppointmentControllerTest {
     @Test
     void bookReturns400WhenThePatientIdIsMissing() throws Exception {
         mockMvc.perform(post("/api/v1/appointments")
+                        .principal(() -> "login")
                         .contentType("application/json")
                         .content("""
                                 {

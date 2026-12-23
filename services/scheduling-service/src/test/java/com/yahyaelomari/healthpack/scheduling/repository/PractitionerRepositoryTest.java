@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Pageable;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -33,6 +34,19 @@ class PractitionerRepositoryTest extends AbstractIntegrationTest {
         assertThatThrownBy(() -> practitionerRepository.saveAndFlush(newPractitioner("5555555555")))
                 .isInstanceOfSatisfying(DataIntegrityViolationException.class, e ->
                         assertThat(e.getMostSpecificCause().getMessage()).contains("uk_practitioner_npi"));
+    }
+
+    @Test
+    void aSpecialtyFindsOnlyItsOwnPractitioners() {
+        Practitioner dermatologist = practitionerRepository.saveAndFlush(Practitioner.builder()
+                .npi("7777777777")
+                .fullName("Dr. Invented")
+                .specialty(Specialty.DERMATOLOGY)
+                .build());
+        practitionerRepository.saveAndFlush(newPractitioner("8888888888"));
+
+        assertThat(practitionerRepository.findBySpecialty(Specialty.DERMATOLOGY, Pageable.ofSize(20)))
+                .containsExactly(dermatologist);
     }
 
     @Test

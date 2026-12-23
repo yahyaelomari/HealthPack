@@ -1,6 +1,7 @@
 package com.yahyaelomari.healthpack.common.error;
 
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -13,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -30,6 +33,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @Import(ProblemDetailsAutoConfiguration.ProblemDetailsHandler.class)
 public class ProblemDetailsAutoConfiguration {
 
+    @Slf4j
     @RestControllerAdvice
     @Order(Ordered.LOWEST_PRECEDENCE)
     static class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
@@ -49,6 +53,17 @@ public class ProblemDetailsAutoConfiguration {
         @ExceptionHandler(PropertyReferenceException.class)
         ProblemDetail handleUnknownSortField(PropertyReferenceException ex) {
             return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Unknown sort field");
+        }
+
+        /** A bug, or something that broke. The caller learns only that; the log line has the correlation ID. */
+        @ExceptionHandler(Exception.class)
+        ProblemDetail handleUnexpected(Exception ex) throws Exception {
+            if (ex instanceof AccessDeniedException || ex instanceof AuthenticationException) {
+                throw ex; // Spring Security turns these into its 403 and 401
+            }
+            log.error("Request failed unexpectedly", ex);
+            return ProblemDetail.forStatusAndDetail(
+                    HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side");
         }
     }
 }

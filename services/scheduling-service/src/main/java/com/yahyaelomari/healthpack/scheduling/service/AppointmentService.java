@@ -4,20 +4,30 @@ import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.BookAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
+import com.yahyaelomari.healthpack.scheduling.domain.Slot;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentVersionConflictException;
 import com.yahyaelomari.healthpack.scheduling.exception.PatientNotFoundException;
+import com.yahyaelomari.healthpack.scheduling.exception.SlotHeldException;
+import com.yahyaelomari.healthpack.scheduling.exception.SlotNotOfferedException;
 import com.yahyaelomari.healthpack.scheduling.exception.SlotUnavailableException;
 import com.yahyaelomari.healthpack.scheduling.grpc.PatientClient;
+import com.yahyaelomari.healthpack.scheduling.hold.SlotHolds;
 import com.yahyaelomari.healthpack.scheduling.mapper.AppointmentMapper;
 import com.yahyaelomari.healthpack.scheduling.repository.AppointmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,15 +36,27 @@ import java.util.UUID;
 @Transactional
 public class AppointmentService {
 
+    private static final int CENTURY = 100;
+
     private final AppointmentRepository appointmentRepository;
     private final AppointmentMapper appointmentMapper;
     private final PatientClient patientClient;
+    private final AvailabilityService availabilityService;
+    private final SlotHolds slotHolds;
+    private final Clock clinicClock;
 
     // No transaction here: the gRPC patient check must not hold a database connection. save() runs in its own.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public AppointmentResponse book(BookAppointmentRequest request) {
+    public AppointmentResponse book(BookAppointmentRequest request, String login) {
         if (!patientClient.exists(request.patientId())) {
             throw new PatientNotFoundException(request.patientId());
+        }
+        requireOffered(request.practitionerId(), request.slotStart(), request.slotEnd());
+        Slot slot = new Slot(request.slotStart(), request.slotEnd());
+        if (!slotHolds
+                .heldByOthers(request.practitionerId(), List.of(slot), login)
+                .isEmpty()) {
+            throw new SlotHeldException();
         }
 
         Appointment appointment = Appointment.builder()
@@ -45,7 +67,9 @@ public class AppointmentService {
                 .reason(request.reason())
                 .build();
 
-        return appointmentMapper.toResponse(saveOrThrowIfSlotTaken(appointment));
+        AppointmentResponse booked = appointmentMapper.toResponse(saveOrThrowIfSlotTaken(appointment));
+        slotHolds.release(request.practitionerId(), slot, login);
+        return booked;
     }
 
     @Transactional(readOnly = true)
@@ -54,10 +78,25 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<AppointmentResponse> findByPatientId(UUID patientId) {
-        return appointmentRepository.findByPatientId(patientId).stream()
-                .map(appointmentMapper::toResponse)
-                .toList();
+    public Page<AppointmentResponse> findByPatientId(UUID patientId, Pageable pageable) {
+        return appointmentRepository.findByPatientId(patientId, pageable).map(appointmentMapper::toResponse);
+    }
+
+    /** Cancelled appointments are in the list too, so the gap they leave is explained. */
+    @Transactional(readOnly = true)
+    public Page<AppointmentResponse> findByPractitionerAndDay(UUID practitionerId, LocalDate date, Pageable pageable) {
+        LocalDate today = LocalDate.now(clinicClock);
+        if (date.isBefore(today.minusYears(CENTURY)) || date.isAfter(today.plusYears(CENTURY))) {
+            return Page.empty(pageable); // further away than the database can store a time
+        }
+        ZoneId zone = clinicClock.getZone();
+        return appointmentRepository
+                .findStartingIn(
+                        practitionerId,
+                        date.atStartOfDay(zone).toInstant(),
+                        date.plusDays(1).atStartOfDay(zone).toInstant(),
+                        pageable)
+                .map(appointmentMapper::toResponse);
     }
 
     public AppointmentResponse confirm(UUID id) {
@@ -85,6 +124,7 @@ public class AppointmentService {
             throw new AppointmentVersionConflictException();
         }
 
+        requireOffered(appointment.getPractitionerId(), request.slotStart(), request.slotEnd());
         appointment.reschedule(request.slotStart(), request.slotEnd());
         return appointmentMapper.toResponse(saveOrThrowIfSlotTaken(appointment));
     }
@@ -92,6 +132,12 @@ public class AppointmentService {
     private Appointment getOrThrow(UUID id) {
         return appointmentRepository.findById(id)
                 .orElseThrow(() -> new AppointmentNotFoundException(id));
+    }
+
+    private void requireOffered(UUID practitionerId, Instant start, Instant end) {
+        if (!availabilityService.isOffered(practitionerId, new Slot(start, end))) {
+            throw new SlotNotOfferedException();
+        }
     }
 
     // Shared by book() and reschedule(): both write a slotStart/slotEnd that

@@ -8,6 +8,11 @@ import com.yahyaelomari.healthpack.clinical.service.EncounterService;
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -42,9 +46,12 @@ public class EncounterController {
     }
 
     @GetMapping
-    public List<EncounterResponse> findByPatient(@RequestParam UUID patientId) {
+    public Page<EncounterResponse> findByPatient(
+            @RequestParam UUID patientId,
+            @ParameterObject @PageableDefault(size = 20, sort = {"startedAt", "id"}, direction = Sort.Direction.DESC)
+                    Pageable pageable) {
         patientAccess.check(patientId);
-        return encounterService.findByPatientId(patientId);
+        return encounterService.findByPatientId(patientId, pageable);
     }
 
     @PostMapping("/{id}/finish")

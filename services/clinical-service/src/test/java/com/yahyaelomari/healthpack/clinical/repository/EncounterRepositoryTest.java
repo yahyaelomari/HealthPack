@@ -7,6 +7,7 @@ import com.yahyaelomari.healthpack.clinical.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.data.domain.PageRequest;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -25,7 +26,8 @@ class EncounterRepositoryTest extends AbstractIntegrationTest {
         encounterRepository.saveAndFlush(newEncounter(patientId));
         encounterRepository.saveAndFlush(newEncounter(UUID.randomUUID()));
 
-        assertThat(encounterRepository.findByPatientId(patientId)).hasSize(1);
+        assertThat(encounterRepository.findByPatientId(patientId, PageRequest.of(0, 20)))
+                .hasSize(1);
     }
 
     @Test
