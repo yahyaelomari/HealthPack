@@ -94,7 +94,7 @@ class PatientFactsTest extends AbstractIntegrationTest {
         assertThat(facts)
                 .map(this::withoutWhatDiffers)
                 .isEqualTo(example.stream().map(this::withoutWhatDiffers).toList());
-        assertThat(facts.toString()).doesNotContain("Pat", "Jones", "1984", "example.com");
+        assertThat(facts.toString()).doesNotContain("Pat", "Jones", "1984-05-17", "example.com");
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.clinical.service;
 
+import com.yahyaelomari.healthpack.clinical.event.EncounterFacts;
 import com.yahyaelomari.healthpack.common.error.StatusConflictException;
 import com.yahyaelomari.healthpack.clinical.api.dto.EncounterResponse;
 import com.yahyaelomari.healthpack.clinical.api.dto.OpenEncounterRequest;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -29,9 +31,10 @@ public class EncounterService {
     private final EncounterRepository encounterRepository;
     private final EncounterMapper encounterMapper;
     private final PatientClient patientClient;
+    private final EncounterFacts facts;
+    private final TransactionOperations transaction;
 
-
-    // No transaction here: the gRPC patient check must not hold a database connection. save() runs in its own.
+    // No transaction here: the gRPC patient check must not hold a database connection. Only the save has one.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public EncounterResponse open(OpenEncounterRequest request) {
 
@@ -46,7 +49,11 @@ public class EncounterService {
                 .reason(request.reason())
                 .build();
 
-        return encounterMapper.toResponse(encounterRepository.save(encounter));
+        return transaction.execute(status -> {
+            Encounter started = encounterRepository.save(encounter);
+            facts.started(started);
+            return encounterMapper.toResponse(started);
+        });
     }
 
     @Transactional(readOnly = true)
@@ -62,13 +69,18 @@ public class EncounterService {
     public EncounterResponse finish(UUID id, Instant endedAt) {
         Encounter encounter = getOpenOrThrow(id);
         encounter.finish(endedAt);
-        return encounterMapper.toResponse(encounterRepository.save(encounter));
+        // Written now and not at the end of the transaction, so that the answer has the new version
+        Encounter finished = encounterRepository.saveAndFlush(encounter);
+        facts.finished(finished);
+        return encounterMapper.toResponse(finished);
     }
 
     public EncounterResponse cancel(UUID id, String reason) {
         Encounter encounter = getOpenOrThrow(id);
         encounter.cancel(reason);
-        return encounterMapper.toResponse(encounterRepository.save(encounter));
+        Encounter cancelled = encounterRepository.saveAndFlush(encounter);
+        facts.cancelled(cancelled);
+        return encounterMapper.toResponse(cancelled);
     }
 
     //HELPERS

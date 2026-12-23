@@ -1,0 +1,115 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000031",
+    "source": "clinical-service",
+    "type": "encounter.started",
+    "subject": "ffffffff-0000-4000-8000-000000000001",
+    "time": "2099-01-11T14:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0031",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "appointmentId": "dddddddd-0000-4000-8000-000000000007"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000032",
+    "source": "clinical-service",
+    "type": "observation.recorded",
+    "subject": "ffffffff-0000-4000-8000-000000000001",
+    "time": "2099-01-11T14:10:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0032",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "appointmentId": "dddddddd-0000-4000-8000-000000000007",
+      "observationId": "ffffffff-0000-4000-8000-000000000101"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000033",
+    "source": "clinical-service",
+    "type": "condition.diagnosed",
+    "subject": "ffffffff-0000-4000-8000-000000000001",
+    "time": "2099-01-11T14:20:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0033",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "appointmentId": "dddddddd-0000-4000-8000-000000000007",
+      "conditionId": "ffffffff-0000-4000-8000-000000000201"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000034",
+    "source": "clinical-service",
+    "type": "encounter.finished",
+    "subject": "ffffffff-0000-4000-8000-000000000001",
+    "time": "2099-01-11T14:30:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0034",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "appointmentId": "dddddddd-0000-4000-8000-000000000007"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000035",
+    "source": "clinical-service",
+    "type": "encounter.started",
+    "subject": "ffffffff-0000-4000-8000-000000000002",
+    "time": "2099-01-12T08:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0035",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000036",
+    "source": "clinical-service",
+    "type": "encounter.cancelled",
+    "subject": "ffffffff-0000-4000-8000-000000000002",
+    "time": "2099-01-12T08:05:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0036",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000037",
+    "source": "clinical-service",
+    "type": "condition.resolved",
+    "subject": "ffffffff-0000-4000-8000-000000000001",
+    "time": "2099-02-01T09:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0037",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "appointmentId": "dddddddd-0000-4000-8000-000000000007",
+      "conditionId": "ffffffff-0000-4000-8000-000000000201"
+    }
+  }
+]

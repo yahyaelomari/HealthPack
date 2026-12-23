@@ -4,6 +4,7 @@ import com.yahyaelomari.healthpack.clinical.api.dto.ConditionResponse;
 import com.yahyaelomari.healthpack.clinical.api.dto.DiagnoseRequest;
 import com.yahyaelomari.healthpack.clinical.domain.Condition;
 import com.yahyaelomari.healthpack.clinical.domain.Encounter;
+import com.yahyaelomari.healthpack.clinical.event.EncounterFacts;
 import com.yahyaelomari.healthpack.clinical.exception.ConditionNotFoundException;
 import com.yahyaelomari.healthpack.clinical.exception.EncounterClosedException;
 import com.yahyaelomari.healthpack.clinical.exception.EncounterNotFoundException;
@@ -25,9 +26,10 @@ public class ConditionService {
     private final ConditionRepository conditionRepository;
     private final EncounterRepository encounterRepository;
     private final ConditionMapper conditionMapper;
+    private final EncounterFacts facts;
 
     public ConditionResponse diagnose(UUID encounterId, DiagnoseRequest request) {
-        requireOpenEncounter(encounterId);
+        Encounter encounter = getOpenOrThrow(encounterId);
 
         Condition condition = Condition.builder()
                 .encounterId(encounterId)
@@ -37,7 +39,9 @@ public class ConditionService {
                 .recordedAt(request.recordedAt())
                 .build();
 
-        return conditionMapper.toResponse(conditionRepository.save(condition));
+        Condition diagnosed = conditionRepository.save(condition);
+        facts.diagnosed(diagnosed, encounter);
+        return conditionMapper.toResponse(diagnosed);
     }
 
     @Transactional(readOnly = true)
@@ -54,14 +58,18 @@ public class ConditionService {
         Condition condition = conditionRepository.findById(id)
                 .orElseThrow(() -> new ConditionNotFoundException(id));
         condition.resolve();
-        return conditionMapper.toResponse(conditionRepository.save(condition));
+        Condition resolved = conditionRepository.saveAndFlush(condition);
+        // A foreign key makes sure that the visit is there
+        facts.resolved(resolved, encounterRepository.findById(resolved.getEncounterId()).orElseThrow());
+        return conditionMapper.toResponse(resolved);
     }
 
-    private void requireOpenEncounter(UUID encounterId) {
-        Encounter encounter = encounterRepository.findById(encounterId)
+    private Encounter getOpenOrThrow(UUID encounterId) {
+        Encounter encounter = encounterRepository.findAndHoldById(encounterId)
                 .orElseThrow(() -> new EncounterNotFoundException(encounterId));
         if (!encounter.isOpen()) {
             throw new EncounterClosedException(encounterId);
         }
+        return encounter;
     }
 }

@@ -4,6 +4,7 @@ import com.yahyaelomari.healthpack.clinical.api.dto.ObservationResponse;
 import com.yahyaelomari.healthpack.clinical.api.dto.RecordObservationRequest;
 import com.yahyaelomari.healthpack.clinical.domain.Encounter;
 import com.yahyaelomari.healthpack.clinical.domain.Observation;
+import com.yahyaelomari.healthpack.clinical.event.EncounterFacts;
 import com.yahyaelomari.healthpack.clinical.exception.EncounterClosedException;
 import com.yahyaelomari.healthpack.clinical.exception.EncounterNotFoundException;
 import com.yahyaelomari.healthpack.clinical.mapper.ObservationMapper;
@@ -24,9 +25,10 @@ public class ObservationService {
     private final ObservationRepository observationRepository;
     private final EncounterRepository encounterRepository;
     private final ObservationMapper observationMapper;
+    private final EncounterFacts facts;
 
     public ObservationResponse record(UUID encounterId, RecordObservationRequest request) {
-        requireOpenEncounter(encounterId);
+        Encounter encounter = getOpenOrThrow(encounterId);
 
         Observation observation = Observation.builder()
                 .encounterId(encounterId)
@@ -37,7 +39,9 @@ public class ObservationService {
                 .recordedAt(request.recordedAt())
                 .build();
 
-        return observationMapper.toResponse(observationRepository.save(observation));
+        Observation recorded = observationRepository.save(observation);
+        facts.recorded(recorded, encounter);
+        return observationMapper.toResponse(recorded);
     }
 
 
@@ -51,11 +55,12 @@ public class ObservationService {
                 .toList();
     }
 
-    private void requireOpenEncounter(UUID encounterId) {
-        Encounter encounter = encounterRepository.findById(encounterId)
+    private Encounter getOpenOrThrow(UUID encounterId) {
+        Encounter encounter = encounterRepository.findAndHoldById(encounterId)
                 .orElseThrow(() -> new EncounterNotFoundException(encounterId));
         if (!encounter.isOpen()) {
             throw new EncounterClosedException(encounterId);
         }
+        return encounter;
     }
 }

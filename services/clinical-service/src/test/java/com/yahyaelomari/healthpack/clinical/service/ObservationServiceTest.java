@@ -4,6 +4,7 @@ import com.yahyaelomari.healthpack.clinical.api.dto.RecordObservationRequest;
 import com.yahyaelomari.healthpack.clinical.domain.Encounter;
 import com.yahyaelomari.healthpack.clinical.domain.EncounterType;
 import com.yahyaelomari.healthpack.clinical.domain.Observation;
+import com.yahyaelomari.healthpack.clinical.event.EncounterFacts;
 import com.yahyaelomari.healthpack.clinical.exception.EncounterClosedException;
 import com.yahyaelomari.healthpack.clinical.exception.EncounterNotFoundException;
 import com.yahyaelomari.healthpack.clinical.mapper.ObservationMapper;
@@ -42,13 +43,16 @@ class ObservationServiceTest {
     @Mock
     private ObservationMapper observationMapper;
 
+    @Mock
+    private EncounterFacts facts;
+
     @InjectMocks
     private ObservationService observationService;
 
     @Test
     void recordSavesAnObservationOnAnOpenEncounter() {
         UUID encounterId = UUID.randomUUID();
-        when(encounterRepository.findById(encounterId)).thenReturn(Optional.of(newEncounter()));
+        when(encounterRepository.findAndHoldById(encounterId)).thenReturn(Optional.of(newEncounter()));
 
         observationService.record(encounterId, newRequest());
 
@@ -58,7 +62,7 @@ class ObservationServiceTest {
     @Test
     void recordThrowsWhenTheEncounterDoesNotExist() {
         UUID encounterId = UUID.randomUUID();
-        when(encounterRepository.findById(encounterId)).thenReturn(Optional.empty());
+        when(encounterRepository.findAndHoldById(encounterId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> observationService.record(encounterId, newRequest()))
                 .isInstanceOf(EncounterNotFoundException.class);
@@ -70,7 +74,7 @@ class ObservationServiceTest {
         UUID encounterId = UUID.randomUUID();
         Encounter finished = newEncounter();
         finished.finish(Instant.now());
-        when(encounterRepository.findById(encounterId)).thenReturn(Optional.of(finished));
+        when(encounterRepository.findAndHoldById(encounterId)).thenReturn(Optional.of(finished));
 
         assertThatThrownBy(() -> observationService.record(encounterId, newRequest()))
                 .isInstanceOf(EncounterClosedException.class);
