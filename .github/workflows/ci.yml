@@ -73,6 +73,7 @@ jobs:
           - { service: patient-service, user: dr.doe }
           - { service: scheduling-service, user: admin.user }
           - { service: clinical-service, user: dr.doe }
+          - { service: notification-service, user: admin.user }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
