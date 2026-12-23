@@ -5,6 +5,7 @@ import org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
@@ -20,7 +21,7 @@ public class OutboxAutoConfiguration {
     }
 
     @Bean
-    OutboxRelay outboxRelay(JdbcClient jdbc, CachingConnectionFactory connections) {
-        return new OutboxRelay(jdbc, new RabbitSender(connections));
+    OutboxRelay outboxRelay(JdbcClient jdbc, CachingConnectionFactory connections, ApplicationContext context) {
+        return new OutboxRelay(jdbc, new RabbitSender(connections, context));
     }
 }
