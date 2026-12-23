@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Shared by every document</title>
+    <style th:fragment="style">
+        @page {
+            size: A4;
+            margin: 22mm 20mm 24mm;
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-family: "Liberation Sans";
+                font-size: 9pt;
+                color: #51655f;
+            }
+        }
+        body { font-family: "Liberation Sans"; font-size: 11pt; line-height: 1.5; color: #17302b; margin: 0; }
+        h1 { font-size: 20pt; line-height: 1.25; margin: 0 0 4mm; }
+        p { margin: 0 0 6mm; }
+        table { width: 100%; border-collapse: collapse; margin: 0 0 8mm; -fs-table-paginate: paginate; }
+        tr { page-break-inside: avoid; }
+        th, td { padding: 2.6mm 0; border-bottom: 0.3mm solid #d5dfdc; text-align: left; vertical-align: top; }
+        th { width: 42mm; font-weight: bold; color: #51655f; }
+        .letterhead { margin: 0 0 14mm; padding: 0 0 5mm; border-bottom: 0.8mm solid #0f6b5c; }
+        .letterhead .name { margin: 0; font-size: 14pt; font-weight: bold; color: #0f6b5c; }
+        .letterhead .contact { margin: 0; font-size: 9.5pt; color: #51655f; }
+        .issued { font-size: 9.5pt; color: #51655f; }
+    </style>
+</head>
+<body>
+<div th:fragment="letterhead" class="letterhead">
+    <p class="name" th:text="${clinic.name}">HealthPack Clinic</p>
+    <p class="contact" th:text="|${clinic.address} · ${clinic.phone}|">1 Example Street</p>
+</div>
+</body>
+</html>

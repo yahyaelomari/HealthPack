@@ -1,0 +1,80 @@
+package com.yahyaelomari.healthpack.document.service;
+
+import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder.FontStyle;
+import com.openhtmltopdf.outputdevice.helper.ExternalResourceControlPriority;
+import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
+import com.openhtmltopdf.pdfboxout.PdfRendererBuilder.PdfAConformance;
+import com.yahyaelomari.healthpack.document.config.ClinicProperties;
+import com.yahyaelomari.healthpack.document.domain.DocumentContent;
+import com.yahyaelomari.healthpack.document.domain.DocumentType;
+import com.yahyaelomari.healthpack.document.domain.PatientName;
+import java.awt.color.ColorSpace;
+import java.awt.color.ICC_Profile;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.time.Clock;
+import java.util.Locale;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Service;
+import org.thymeleaf.ITemplateEngine;
+import org.thymeleaf.context.Context;
+
+/**
+ * Turns a template into a PDF/A-2a file: the fonts and colours are inside it, so it looks the same in
+ * thirty years, and its headings and tables are marked, so a screen reader can read it aloud.
+ */
+@Service
+@RequiredArgsConstructor
+public class PdfRenderer {
+
+    private static final String FONT = "Liberation Sans";
+    private static final int NORMAL = 400;
+    private static final int BOLD = 700;
+
+    private final ITemplateEngine templates;
+    private final ClinicProperties clinic;
+    private final Clock clock;
+
+    public byte[] render(DocumentType type, PatientName patient, DocumentContent content) {
+        Map<String, Object> model = Map.of(
+                "clinic", clinic,
+                "patient", patient,
+                "content", content,
+                "issuedAt", clock.instant());
+        return toPdf(templates.process("pdf/" + type.getTemplate(), new Context(Locale.ENGLISH, model)));
+    }
+
+    /** Whatever the page asks for from elsewhere is refused, so no text in it can make this service fetch an address. */
+    byte[] toPdf(String html) {
+        ByteArrayOutputStream pdf = new ByteArrayOutputStream();
+        PdfRendererBuilder builder = new PdfRendererBuilder()
+                .usePdfAConformance(PdfAConformance.PDFA_2_A)
+                .usePdfUaAccessibility(true)
+                .useColorProfile(ICC_Profile.getInstance(ColorSpace.CS_sRGB).getData())
+                .withProducer("HealthPack")
+                .toStream(pdf);
+        builder.useFont(() -> font("LiberationSans-Regular.ttf"), FONT, NORMAL, FontStyle.NORMAL, true);
+        builder.useFont(() -> font("LiberationSans-Bold.ttf"), FONT, BOLD, FontStyle.NORMAL, true);
+        builder.useExternalResourceAccessControl(
+                (address, kind) -> false, ExternalResourceControlPriority.RUN_BEFORE_RESOLVING_URI);
+        builder.withHtmlContent(html, null);
+        try {
+            builder.run();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return pdf.toByteArray();
+    }
+
+    private static InputStream font(String file) {
+        try {
+            return new ClassPathResource("fonts/" + file).getInputStream();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

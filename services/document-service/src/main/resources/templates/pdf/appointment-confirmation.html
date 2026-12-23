@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Appointment confirmation</title>
+    <meta name="subject" content="When and with whom the appointment is"/>
+    <style th:replace="~{pdf/layout :: style}"></style>
+</head>
+<body>
+<div th:replace="~{pdf/layout :: letterhead}">Clinic</div>
+<h1>Appointment confirmation</h1>
+<p>This confirms the appointment below. Please arrive ten minutes early and bring this page or an ID.</p>
+<table>
+    <tr>
+        <th>Patient</th>
+        <td th:text="${patient.fullName}">Pat Jones</td>
+    </tr>
+    <tr>
+        <th>Patient number</th>
+        <td th:text="${patient.mrn}">P-2026-000001</td>
+    </tr>
+    <tr>
+        <th>Date</th>
+        <td th:text="${#temporals.format(content.start, 'EEEE d MMMM yyyy')}">Monday 5 January 2099</td>
+    </tr>
+    <tr>
+        <th>Time</th>
+        <td th:text="|${#temporals.format(content.start, 'HH:mm')} to ${#temporals.format(content.end, 'HH:mm')} (${content.timeZone})|">10:00 to 10:30</td>
+    </tr>
+    <tr>
+        <th>With</th>
+        <td th:text="${content.practitioner}">Dr. Jamie Doe</td>
+    </tr>
+</table>
+<p>If you can't come, please cancel or move the appointment in HealthPack, so that someone else can have the time.</p>
+<p class="issued" th:text="|Issued on ${#temporals.format(issuedAt.atZone(content.timeZone), 'd MMMM yyyy, HH:mm')}|">Issued on 1 January 2099</p>
+</body>
+</html>
