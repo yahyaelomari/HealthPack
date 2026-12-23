@@ -34,7 +34,7 @@ One Next.js app in `web/`, used by patients, practitioners and admins. It talks 
 
 ## Rules
 
-- Every list is paged. A patient's appointments and visits come newest first, 20 at a time; a practitioner's day comes earliest first, 50 at a time.
+- Every list is paged. A patient's appointments and visits come newest first, 20 at a time; a practitioner's day comes earliest first, 50 at a time. The answer is `{ content, page: { size, number, totalElements, totalPages } }`.
 - Server components load data, and client components are only for what reacts: the slot picker, forms, chat.
 - API types are generated from each service's OpenAPI document, so a changed field breaks the build and not the page.
 - Every error shows the `detail` of the problem answer and its `X-Correlation-Id`, which finds the request in the logs.

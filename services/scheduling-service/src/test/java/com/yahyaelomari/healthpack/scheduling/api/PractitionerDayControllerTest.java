@@ -47,7 +47,9 @@ class PractitionerDayControllerTest {
 
         mockMvc.perform(get("/api/v1/practitioners/{id}/appointments?date=2099-01-05", PRACTITIONER))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].id").value(id.toString()));
+                .andExpect(jsonPath("$.content[0].id").value(id.toString()))
+                .andExpect(jsonPath("$.page.size").value(50))
+                .andExpect(jsonPath("$.page.totalElements").value(1));
     }
 
     @ParameterizedTest
