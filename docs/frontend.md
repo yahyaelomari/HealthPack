@@ -51,7 +51,7 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 | Pharmacist | ✅ Hand out: find the patient, see what is ready, hand it out | 73 |
 | Administrator | ✅ Find a patient | 29 |
 | Administrator | ✅ Billing: check a draft, add what was done, issue it or make it void | 75 |
-| Administrator | Register patients and practitioners, working hours, login links | after 55 |
+| Administrator | ✅ Register patients and practitioners, working hours, login links | 55 |
 | Administrator | ✅ Audit log: who changed what, whether the log itself was changed, and one patient’s history as a file | 76 |
 
 ## Booking, step by step

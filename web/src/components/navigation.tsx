@@ -25,7 +25,8 @@ const PAGES: Entry[] = [
   { href: '/messages', label: 'Settings', role: 'PATIENT', also: '/privacy' },
   { href: '/', label: 'Today', role: 'PRACTITIONER' },
   { href: '/', label: 'Hand out', role: 'PHARMACIST' },
-  { href: '/', label: 'Patients', role: 'ADMIN' },
+  { href: '/', label: 'Patients', role: 'ADMIN', also: '/patients' },
+  { href: '/practitioners', label: 'Practitioners', role: 'ADMIN' },
   { href: '/billing', label: 'Billing', role: 'ADMIN' },
   { href: '/audit', label: 'Audit log', role: 'ADMIN' },
 ];
