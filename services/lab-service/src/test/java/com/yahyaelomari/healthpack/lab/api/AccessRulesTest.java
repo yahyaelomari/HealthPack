@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * Who gets past the filter chain. The services are mocks, so any answer but a 401 or 403 means the caller was let in.
  * Whose orders a patient may open is LabOrderApiTest.
  */
-@WebMvcTest({LabOrderController.class, LabReportController.class})
+@WebMvcTest({LabOrderController.class, LabReportController.class, LabResultController.class})
 @Import(SecurityConfig.class)
 class AccessRulesTest {
 
@@ -54,6 +54,7 @@ class AccessRulesTest {
             POST, /api/v1/lab-orders/{id}/cancel,    false, true, false, false
             GET,  /api/v1/lab-orders/waiting,        false, false, false, true
             POST, /api/v1/lab-results/hl7,           false, false, false, true
+            GET,  /api/v1/lab-results?patientId={id}, true, true, false, false
             GET,  /api/v1/not-a-thing,               false, false, false, false
             """)
     void eachRoleReachesOnlyItsOwnEndpoints(

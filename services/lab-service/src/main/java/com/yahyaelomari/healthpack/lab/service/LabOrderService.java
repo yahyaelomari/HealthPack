@@ -8,6 +8,7 @@ import com.yahyaelomari.healthpack.lab.api.dto.LabResultResponse;
 import com.yahyaelomari.healthpack.lab.api.dto.PlaceLabOrderRequest;
 import com.yahyaelomari.healthpack.lab.api.dto.WaitingOrderResponse;
 import com.yahyaelomari.healthpack.lab.domain.LabOrder;
+import com.yahyaelomari.healthpack.lab.domain.LabResult;
 import com.yahyaelomari.healthpack.lab.domain.OrderStatus;
 import com.yahyaelomari.healthpack.lab.event.LabOrderFacts;
 import com.yahyaelomari.healthpack.lab.exception.AlreadyOrderedException;
@@ -110,6 +111,15 @@ public class LabOrderService {
         return results.findByLabOrderIdOrderByCode(id).stream()
                 .map(mapper::toResponse)
                 .toList();
+    }
+
+    /** @param code LOINC, or an empty text for every test */
+    @Transactional(readOnly = true)
+    public Page<LabResultResponse> resultsOfPatient(UUID patientId, String code, Pageable pageable) {
+        Page<LabResult> found = code.isBlank()
+                ? results.findByPatientId(patientId, pageable)
+                : results.findByPatientIdAndCode(patientId, code, pageable);
+        return found.map(mapper::toResponse);
     }
 
     private LabOrder getOrThrow(UUID id) {

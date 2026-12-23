@@ -100,8 +100,45 @@ class LabReportApiTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[1].unit").value("mmol/L"))
                 .andExpect(jsonPath("$[1].referenceLow").value(3.5))
                 .andExpect(jsonPath("$[1].referenceHigh").value(5.1))
+                .andExpect(jsonPath("$[*].flag").value(contains("HIGH", "NORMAL")))
                 .andExpect(jsonPath("$[1].measuredAt").value("2026-01-12T08:50:00Z"));
         assertThat(statusOf(order)).isEqualTo(OrderStatus.RESULTED);
+    }
+
+    @Test
+    void aDangerousValueIsMarkedEvenWhenTheLaboratoryDoesNot() throws Exception {
+        LabOrder order = order(Priority.STAT, NINE);
+        String message = Messages.results(controlId, patient, order.getId());
+
+        send(message.replace("|4.1|mmol/L|3.5-5.1|N|", "|6.9|mmol/L|3.5-5.1||")
+                // The limit is in mg/dL, so it says nothing about this one
+                .replace("|104|mg/dL|<100|H|", "|5.5|mmol/L|<5.6||"));
+
+        mockMvc.perform(as("PATIENT", get("/api/v1/lab-orders/{id}/results", order.getId())))
+                .andExpect(jsonPath("$[*].flag").value(contains("NORMAL", "CRITICAL_HIGH")));
+    }
+
+    @Test
+    void theCourseOfOneValueIsNewestFirst() throws Exception {
+        String first = Messages.results(
+                controlId, patient, order(Priority.ROUTINE, NINE).getId());
+        String second = Messages.results(
+                controlId + "-2", patient, order(Priority.ROUTINE, NINE).getId());
+        send(first);
+        send(second.replace("|4.1|", "|4.4|").replace("20260112095000", "20260212095000"));
+
+        mockMvc.perform(as("PATIENT", get("/api/v1/lab-results"))
+                        .param("patientId", patient.toString())
+                        .param("code", "2823-3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].value").value(contains(4.4, 4.1)));
+        mockMvc.perform(as("PRACTITIONER", get("/api/v1/lab-results")).param("patientId", patient.toString()))
+                .andExpect(jsonPath("$.page.totalElements").value(4));
+        mockMvc.perform(as("PRACTITIONER", get("/api/v1/lab-results"))
+                        .param("patientId", UUID.randomUUID().toString()))
+                .andExpect(jsonPath("$.page.totalElements").value(0));
+        mockMvc.perform(as("PATIENT", get("/api/v1/lab-results?sort=nonsense")).param("patientId", patient.toString()))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -112,6 +149,8 @@ class LabReportApiTest extends AbstractIntegrationTest {
 
         mockMvc.perform(as("PATIENT", get("/api/v1/lab-orders/{id}/results", order.getId())))
                 .andExpect(status().isNotFound());
+        mockMvc.perform(as("PATIENT", get("/api/v1/lab-results")).param("patientId", patient.toString()))
+                .andExpect(status().isForbidden());
     }
 
     @Test

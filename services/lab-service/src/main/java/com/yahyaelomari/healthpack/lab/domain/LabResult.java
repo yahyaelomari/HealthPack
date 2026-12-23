@@ -1,7 +1,10 @@
 package com.yahyaelomari.healthpack.lab.domain;
 
+import jakarta.annotation.Nullable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -33,6 +36,10 @@ public class LabResult {
     @Column(name = "lab_order_id", nullable = false, updatable = false)
     private UUID labOrderId;
 
+    /** The one of the order, which never changes. It is here too, so that a patient's results are found quickly. */
+    @Column(name = "patient_id", nullable = false, updatable = false)
+    private UUID patientId;
+
     @Column(name = "code", nullable = false, updatable = false)
     private String code;
 
@@ -51,10 +58,37 @@ public class LabResult {
     @Column(name = "reference_high", updatable = false)
     private BigDecimal referenceHigh;
 
+    /** Null when nobody can say. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "flag", updatable = false)
+    private Flag flag;
+
     @Column(name = "measured_at", nullable = false, updatable = false)
     private Instant measuredAt;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    /**
+     * Compares a value with everything that is known about it. Whoever sees the bigger problem wins: a laboratory may
+     * know something about the sample that we don't, and some laboratories never mark a dangerous value.
+     *
+     * @param laboratory what the laboratory says about it, if it does
+     */
+    @Nullable
+    public static Flag judge(
+            BigDecimal value,
+            @Nullable BigDecimal referenceLow,
+            @Nullable BigDecimal referenceHigh,
+            @Nullable CriticalLimit limit,
+            @Nullable Flag laboratory) {
+        Flag flag = Flag.worse(Flag.of(value, referenceLow, referenceHigh, Flag.LOW, Flag.HIGH), laboratory);
+        if (limit == null) {
+            return flag;
+        }
+        Flag critical = Flag.of(value, limit.below(), limit.above(), Flag.CRITICAL_LOW, Flag.CRITICAL_HIGH);
+        // Not in danger doesn't mean normal
+        return critical == Flag.NORMAL ? flag : critical;
+    }
 }

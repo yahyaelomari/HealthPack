@@ -6,18 +6,22 @@ import ca.uhn.hl7v2.AcknowledgmentCode;
 import ca.uhn.hl7v2.model.Message;
 import com.yahyaelomari.healthpack.common.terminology.CodeLookup;
 import com.yahyaelomari.healthpack.common.terminology.CodedConcept;
+import com.yahyaelomari.healthpack.lab.domain.CriticalLimit;
 import com.yahyaelomari.healthpack.lab.domain.LabOrder;
 import com.yahyaelomari.healthpack.lab.domain.LabResult;
 import com.yahyaelomari.healthpack.lab.domain.OrderStatus;
+import com.yahyaelomari.healthpack.lab.event.LabOrderFacts;
 import com.yahyaelomari.healthpack.lab.hl7.LabMessages;
 import com.yahyaelomari.healthpack.lab.hl7.LabReport;
 import com.yahyaelomari.healthpack.lab.hl7.LabReport.ReportedOrder;
 import com.yahyaelomari.healthpack.lab.hl7.LabReport.ReportedValue;
 import com.yahyaelomari.healthpack.lab.hl7.UnusableReportException;
+import com.yahyaelomari.healthpack.lab.repository.CriticalLimits;
 import com.yahyaelomari.healthpack.lab.repository.LabOrderRepository;
 import com.yahyaelomari.healthpack.lab.repository.LabResultRepository;
 import com.yahyaelomari.healthpack.lab.repository.ReceivedMessages;
 import com.yahyaelomari.healthpack.proto.terminology.ConceptCategory;
+import jakarta.annotation.Nullable;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +45,8 @@ public class LabReportService {
     private final LabOrderRepository orders;
     private final LabResultRepository results;
     private final ReceivedMessages received;
+    private final CriticalLimits criticalLimits;
+    private final LabOrderFacts facts;
     private final TransactionOperations transaction;
 
     /**
@@ -84,9 +90,11 @@ public class LabReportService {
             throw wrong("Order " + reported.orderId() + " is " + order.getStatus() + " and takes no more results");
         }
         order.markResulted();
+        List<CriticalLimit> limits = criticalLimits.of(tests.keySet());
         results.saveAll(reported.values().stream()
-                .map(value -> resultOf(order, value, tests.get(value.code())))
+                .map(value -> resultOf(order, value, tests.get(value.code()), limitOf(value, limits)))
                 .toList());
+        facts.finalized(order);
     }
 
     private Map<String, CodedConcept> testsIn(LabReport report) {
@@ -108,15 +116,28 @@ public class LabReportService {
         return known;
     }
 
-    private static LabResult resultOf(LabOrder order, ReportedValue reported, CodedConcept test) {
+    /** Only in the same unit: 6 mmol/L of glucose is normal, and 6 mg/dL is deadly. */
+    @Nullable
+    private static CriticalLimit limitOf(ReportedValue reported, List<CriticalLimit> limits) {
+        return limits.stream()
+                .filter(limit ->
+                        limit.code().equals(reported.code()) && limit.unit().equals(reported.unit()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static LabResult resultOf(
+            LabOrder order, ReportedValue reported, CodedConcept test, @Nullable CriticalLimit limit) {
         return LabResult.builder()
                 .labOrderId(order.getId())
+                .patientId(order.getPatientId())
                 .code(test.code())
                 .display(test.display())
                 .value(reported.value())
                 .unit(reported.unit())
                 .referenceLow(reported.low())
                 .referenceHigh(reported.high())
+                .flag(LabResult.judge(reported.value(), reported.low(), reported.high(), limit, reported.flag()))
                 .measuredAt(reported.measuredAt())
                 .build();
     }

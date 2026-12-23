@@ -30,5 +30,37 @@
       "practitionerId": "cccccccc-0000-4000-8000-000000000001",
       "encounterId": "ffffffff-0000-4000-8000-000000000001"
     }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000053",
+    "source": "lab-service",
+    "type": "lab-order.placed",
+    "subject": "12121212-0000-4000-8000-000000000002",
+    "time": "2099-01-11T14:16:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0053",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000054",
+    "source": "lab-service",
+    "type": "lab-result.finalized",
+    "subject": "12121212-0000-4000-8000-000000000002",
+    "time": "2099-01-11T15:30:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "laboratory-0054",
+    "actor": "99999999-0000-4000-8000-000000000009",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001"
+    }
   }
 ]

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.uhn.hl7v2.AcknowledgmentCode;
 import ca.uhn.hl7v2.model.Message;
+import com.yahyaelomari.healthpack.lab.domain.Flag;
 import com.yahyaelomari.healthpack.lab.hl7.LabReport.ReportedOrder;
 import com.yahyaelomari.healthpack.lab.hl7.LabReport.ReportedValue;
 import com.yahyaelomari.healthpack.lab.support.Messages;
@@ -42,6 +43,7 @@ class LabMessagesTest {
                                     "mmol/L",
                                     new BigDecimal("3.5"),
                                     new BigDecimal("5.1"),
+                                    Flag.NORMAL,
                                     Instant.parse("2026-01-12T08:50:00Z")),
                             // Without a time of its own it has the one of the order
                             new ReportedValue(
@@ -50,6 +52,7 @@ class LabMessagesTest {
                                     "mg/dL",
                                     null,
                                     new BigDecimal("100"),
+                                    Flag.HIGH,
                                     Instant.parse("2026-01-12T08:30:00Z")));
         });
     }
@@ -94,6 +97,18 @@ class LabMessagesTest {
         assertThat(potassium.high()).isEqualTo(high);
     }
 
+    @ParameterizedTest
+    @CsvSource({"N, NORMAL", "L, LOW", "H, HIGH", "LL, CRITICAL_LOW", "HH, CRITICAL_HIGH", "'',", "'\"\"',"})
+    void theLaboratoryCanSayWhatItThinks(String flag, Flag expected) {
+        ReportedValue potassium = read(MESSAGE.replace("|N|||F", "|" + flag + "|||F"))
+                .orders()
+                .getFirst()
+                .values()
+                .getFirst();
+
+        assertThat(potassium.flag()).isEqualTo(expected);
+    }
+
     @Test
     void aTimeWithoutAnOffsetIsTheTimeOfTheLaboratory() {
         ReportedValue potassium = read(MESSAGE.replace("20260112095000+0100", "20260712095000"))
@@ -116,6 +131,7 @@ class LabMessagesTest {
             Potassium^LN;           Potassium^L;           needs a LOINC code
             2345-7^Glucose;         2823-3^Glucose;        reported twice
             20260112095000+0100;    20261399;              the time can't be read
+            |N|||F;                 |A|||F;                OBX-8 has to be
             ^^^HEALTHPACK;          -X^^^HEALTHPACK;       PID-3 (patient)
             """)
     void whatIsWrongIsSaidWithoutTheValue(String right, String wrong, String reason) {

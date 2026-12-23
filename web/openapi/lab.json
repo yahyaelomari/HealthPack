@@ -178,6 +178,73 @@
         }
       }
     },
+    "/api/v1/lab-results" : {
+      "get" : {
+        "tags" : [ "lab-result-controller" ],
+        "operationId" : "findByPatient_1",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "code",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : ""
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Zero-based page index (0..N)",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "The size of the page to be returned",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ "measuredAt,DESC", "id,DESC" ],
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelLabResultResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lab-orders/{id}" : {
       "get" : {
         "tags" : [ "lab-order-controller" ],
@@ -355,6 +422,46 @@
         },
         "required" : [ "reason" ]
       },
+      "LabResultResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "labOrderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "display" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "number"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "referenceLow" : {
+            "type" : [ "number", "null" ]
+          },
+          "referenceHigh" : {
+            "type" : [ "number", "null" ]
+          },
+          "flag" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "NORMAL", "LOW", "HIGH", "CRITICAL_LOW", "CRITICAL_HIGH" ]
+          },
+          "measuredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "code", "display", "flag", "id", "labOrderId", "measuredAt", "referenceHigh", "referenceLow", "unit", "value" ]
+      },
       "PageMetadata" : {
         "type" : "object",
         "properties" : {
@@ -377,6 +484,21 @@
         },
         "required" : [ "number", "size", "totalElements", "totalPages" ]
       },
+      "PagedModelLabResultResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabResultResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
       "PagedModelLabOrderResponse" : {
         "type" : "object",
         "properties" : {
@@ -391,38 +513,6 @@
           }
         },
         "required" : [ "content", "page" ]
-      },
-      "LabResultResponse" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "display" : {
-            "type" : "string"
-          },
-          "value" : {
-            "type" : "number"
-          },
-          "unit" : {
-            "type" : "string"
-          },
-          "referenceLow" : {
-            "type" : [ "number", "null" ]
-          },
-          "referenceHigh" : {
-            "type" : [ "number", "null" ]
-          },
-          "measuredAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        },
-        "required" : [ "code", "display", "id", "measuredAt", "referenceHigh", "referenceLow", "unit", "value" ]
       },
       "PagedModelWaitingOrderResponse" : {
         "type" : "object",

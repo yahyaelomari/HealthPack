@@ -2,6 +2,7 @@ package com.yahyaelomari.healthpack.lab.event;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.when;
 
@@ -13,7 +14,9 @@ import com.yahyaelomari.healthpack.lab.api.dto.PlaceLabOrderRequest;
 import com.yahyaelomari.healthpack.lab.domain.Priority;
 import com.yahyaelomari.healthpack.lab.repository.LabOrderRepository;
 import com.yahyaelomari.healthpack.lab.service.LabOrderService;
+import com.yahyaelomari.healthpack.lab.service.LabReportService;
 import com.yahyaelomari.healthpack.lab.support.AbstractIntegrationTest;
+import com.yahyaelomari.healthpack.lab.support.Messages;
 import com.yahyaelomari.healthpack.proto.encounter.EncounterSummary;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -60,6 +63,9 @@ class LabOrderFactsTest extends AbstractIntegrationTest {
     private LabOrderService labOrders;
 
     @Autowired
+    private LabReportService labReports;
+
+    @Autowired
     private LabOrderRepository repository;
 
     @MockitoBean
@@ -89,13 +95,31 @@ class LabOrderFactsTest extends AbstractIntegrationTest {
                         .build());
         when(codes.require(anySet(), any())).thenReturn(new CodedConcept("58410-2", "CBC panel", null));
 
-        LabOrderResponse order = labOrders.place(new PlaceLabOrderRequest(
-                UUID.fromString(ids.get("encounterId").asString()), "58410-2", Priority.ROUTINE));
-        labOrders.cancel(order.id(), "a private reason");
+        when(codes.find(anySet(), anyCollection()))
+                .thenReturn(Map.of(
+                        "2823-3", new CodedConcept("2823-3", "Potassium", null),
+                        "2345-7", new CodedConcept("2345-7", "Glucose", null)));
 
-        List<JsonNode> facts = publishedAbout(order.id(), example.size());
-        assertThat(withoutWhatIsNewInEveryRun(facts)).isEqualTo(withoutWhatIsNewInEveryRun(example));
-        assertThat(facts.toString()).doesNotContain("58410-2", "CBC", "private reason");
+        LabOrderResponse cancelled = place(ids);
+        labOrders.cancel(cancelled.id(), "a private reason");
+        LabOrderResponse answered = place(ids);
+        logIn(example.getLast().get("actor").asString());
+        UUID patient = UUID.fromString(ids.get("patientId").asString());
+        labReports.receive("laboratory", Messages.results(UUID.randomUUID().toString(), patient, answered.id()));
+
+        List<JsonNode> aboutCancelled = publishedAbout(cancelled.id(), 2);
+        List<JsonNode> aboutAnswered = publishedAbout(answered.id(), 2);
+        assertThat(withoutWhatIsNewInEveryRun(aboutCancelled))
+                .isEqualTo(withoutWhatIsNewInEveryRun(example.subList(0, 2)));
+        assertThat(withoutWhatIsNewInEveryRun(aboutAnswered))
+                .isEqualTo(withoutWhatIsNewInEveryRun(example.subList(2, 4)));
+        assertThat(aboutCancelled + " " + aboutAnswered)
+                .doesNotContain("58410-2", "CBC", "private reason", "2823-3", "4.1");
+    }
+
+    private LabOrderResponse place(JsonNode ids) {
+        return labOrders.place(new PlaceLabOrderRequest(
+                UUID.fromString(ids.get("encounterId").asString()), "58410-2", Priority.ROUTINE));
     }
 
     private static List<JsonNode> withoutWhatIsNewInEveryRun(List<JsonNode> facts) {

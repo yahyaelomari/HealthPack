@@ -3,6 +3,7 @@
 #
 #   scripts/laboratory.sh                what waits, the most urgent first
 #   scripts/laboratory.sh <order-id>     sends results for this order and shows the answer
+#   scripts/laboratory.sh <order-id> high   the same with a dangerous potassium, for a metabolic panel
 #
 # Needs Keycloak, the gateway, lab-service and terminology-service. docs/lab-results.md explains the messages.
 set -euo pipefail
@@ -24,7 +25,7 @@ order=$(jq -c --arg id "$1" '.content[] | select(.id == $id)' <<< "$waiting")
 [[ -n "$order" ]] || { echo "No order $1 waits for a result" >&2; exit 1; }
 
 # code, unit, normal range, and a value that is about right
-potassium="2823-3|mmol/L|3.5-5.1|4.2"; sodium="2951-2|mmol/L|136-145|141"; glucose="2345-7|mg/dL|70-99|104"
+potassium="2823-3|mmol/L|3.5-5.1|$([[ "${2:-}" == high ]] && echo 6.9 || echo 4.2)"; sodium="2951-2|mmol/L|136-145|141"; glucose="2345-7|mg/dL|70-99|104"
 creatinine="2160-0|mg/dL|0.6-1.2|0.9"; calcium="17861-6|mg/dL|8.6-10.3|9.4"
 code=$(jq -r .code <<< "$order")
 case "$code" in

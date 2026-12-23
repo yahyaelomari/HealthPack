@@ -26,6 +26,11 @@ public class LabOrderFacts {
         publish("lab-order.cancelled", order);
     }
 
+    /** The results are in the record, and will not change. */
+    public void finalized(LabOrder order) {
+        publish("lab-result.finalized", order);
+    }
+
     private void publish(String type, LabOrder order) {
         outbox.add(
                 TOPIC,

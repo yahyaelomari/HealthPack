@@ -27,7 +27,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/lab-orders/waiting", "/api/v1/lab-results/hl7")
                         .hasRole(LAB)
                         // The controller lets a patient in for their own orders only
-                        .requestMatchers(HttpMethod.GET, "/api/v1/lab-orders/**")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/lab-orders/**", "/api/v1/lab-results")
                         .hasAnyRole(PATIENT, PRACTITIONER)
                         .requestMatchers("/api/v1/lab-orders/**")
                         .hasRole(PRACTITIONER));

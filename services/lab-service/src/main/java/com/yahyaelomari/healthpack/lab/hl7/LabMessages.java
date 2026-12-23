@@ -20,6 +20,7 @@ import ca.uhn.hl7v2.model.v251.segment.OBX;
 import ca.uhn.hl7v2.parser.CanonicalModelClassFactory;
 import ca.uhn.hl7v2.parser.PipeParser;
 import ca.uhn.hl7v2.validation.impl.ValidationContextFactory;
+import com.yahyaelomari.healthpack.lab.domain.Flag;
 import com.yahyaelomari.healthpack.lab.hl7.LabReport.ReportedOrder;
 import com.yahyaelomari.healthpack.lab.hl7.LabReport.ReportedValue;
 import jakarta.annotation.Nullable;
@@ -183,7 +184,7 @@ public class LabMessages {
         if (measuredAt == null) {
             throw wrong(where + "no time in OBX-14 or OBR-7");
         }
-        return new ReportedValue(code, new BigDecimal(number), unit, low, high, measuredAt);
+        return new ReportedValue(code, new BigDecimal(number), unit, low, high, flag(result, where), measuredAt);
     }
 
     /** A range can also be a text, such as "see comment". Then there is no limit. */
@@ -198,6 +199,23 @@ public class LabMessages {
         }
         Matcher one = open.matcher(range.strip());
         return one.matches() ? new BigDecimal(one.group(1)) : null;
+    }
+
+    /** A flag that isn't understood could be a warning, so it is never ignored. */
+    @Nullable
+    private static Flag flag(OBX result, String where) {
+        String flag = result.getAbnormalFlags(0).getValue();
+        if (flag == null || flag.isBlank() || flag.equals(EXPLICITLY_EMPTY)) {
+            return null;
+        }
+        return switch (flag) {
+            case "N" -> Flag.NORMAL;
+            case "L" -> Flag.LOW;
+            case "H" -> Flag.HIGH;
+            case "LL" -> Flag.CRITICAL_LOW;
+            case "HH" -> Flag.CRITICAL_HIGH;
+            default -> throw wrong(where + "OBX-8 has to be N, L, H, LL or HH");
+        };
     }
 
     @Nullable

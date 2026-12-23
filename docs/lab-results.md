@@ -37,9 +37,21 @@ Each line is a segment, and its fields are numbered from 1 behind the name. In `
 | `OBX-2`, `OBX-5` | The value. Only numbers (`NM`) |
 | `OBX-3` | What was measured, a LOINC code that terminology-service knows |
 | `OBX-6`, `OBX-7` | The unit, and what is normal: `3.5-5.1`, `<100` or `>=60` |
+| `OBX-8` | What the laboratory thinks of the value, if it says so |
 | `OBX-14`, `OBR-7` | When it was measured, or else when the sample was taken. Without an offset, `CLINIC_TIME_ZONE` counts |
 
 The patient's name and birth date in `PID` are never read, stored or logged.
+
+## How a value is judged
+
+| Flag | Means |
+|---|---|
+| `NORMAL` | Inside the reference range of the message. The limits themselves are inside |
+| `LOW`, `HIGH` | Outside of it |
+| `CRITICAL_LOW`, `CRITICAL_HIGH` | The patient is in danger now, for example with a potassium of 6.9 mmol/L |
+| none | There is no range, and the laboratory says nothing |
+
+Three sources are compared, and whoever sees the biggest problem wins: the reference range, the laboratory's own mark in `OBX-8` (`N`, `L`, `H`, `LL`, `HH`), and HealthPack's table `critical_limit`. Not every laboratory marks dangerous values, so the table is a second pair of eyes. It has 13 common limits for adults, **as a demo and not for the care of real patients**. A limit only counts for a value in the same unit.
 
 ## The answer
 
@@ -64,6 +76,7 @@ Only a login with the role `LAB`. The realm has one for development, the client 
 ```bash
 scripts/laboratory.sh                  # what waits
 scripts/laboratory.sh <order-id>       # invented results for one order
+scripts/laboratory.sh <order-id> high  # the same, with a dangerous potassium
 ```
 
 Real laboratories usually open a TCP connection (MLLP) instead of using HTTP. A small adapter in the hospital, such as Mirth Connect, takes the message there and sends it on over HTTPS. The message stays the same.
