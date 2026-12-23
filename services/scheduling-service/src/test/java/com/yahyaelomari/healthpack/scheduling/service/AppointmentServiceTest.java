@@ -6,6 +6,7 @@ import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentVersionConflictException;
 import com.yahyaelomari.healthpack.scheduling.exception.PatientNotFoundException;
+import com.yahyaelomari.healthpack.scheduling.exception.SlotNotOfferedException;
 import com.yahyaelomari.healthpack.scheduling.exception.SlotUnavailableException;
 import com.yahyaelomari.healthpack.scheduling.grpc.PatientClient;
 import com.yahyaelomari.healthpack.scheduling.mapper.AppointmentMapper;
@@ -22,8 +23,10 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -44,12 +47,16 @@ class AppointmentServiceTest {
     @Mock
     private PatientClient patientClient;
 
+    @Mock
+    private AvailabilityService availabilityService;
+
     @InjectMocks
     private AppointmentService appointmentService;
 
     @Test
     void bookThrowsSlotUnavailableOnAConstraintViolation() {
         when(patientClient.exists(any())).thenReturn(true);
+        when(availabilityService.isOffered(any(), any())).thenReturn(true);
         when(appointmentRepository.saveAndFlush(any(Appointment.class)))
                 .thenThrow(new DataIntegrityViolationException("no_double_booking"));
 
@@ -60,6 +67,7 @@ class AppointmentServiceTest {
     @Test
     void bookThrowsSlotUnavailableOnADeadlock() {
         when(patientClient.exists(any())).thenReturn(true);
+        when(availabilityService.isOffered(any(), any())).thenReturn(true);
         when(appointmentRepository.saveAndFlush(any(Appointment.class)))
                 .thenThrow(new CannotAcquireLockException("deadlock detected"));
 
@@ -73,6 +81,35 @@ class AppointmentServiceTest {
 
         assertThatThrownBy(() -> appointmentService.book(newBookRequest()))
                 .isInstanceOf(PatientNotFoundException.class);
+    }
+
+    @Test
+    void aTimeThatIsNotOneOfTheSlotsIsNeverSaved() {
+        when(patientClient.exists(any())).thenReturn(true);
+        when(availabilityService.isOffered(any(), any())).thenReturn(false);
+
+        assertThatThrownBy(() -> appointmentService.book(newBookRequest())).isInstanceOf(SlotNotOfferedException.class);
+        verifyNoInteractions(appointmentRepository);
+    }
+
+    @Test
+    void anAppointmentCannotBeMovedOutsideTheWorkingHours() {
+        UUID id = UUID.randomUUID();
+        Instant start = Instant.now().plusSeconds(3600);
+        Appointment existing = Appointment.builder()
+                .practitionerId(UUID.randomUUID())
+                .patientId(UUID.randomUUID())
+                .slotStart(start)
+                .slotEnd(start.plusSeconds(1800))
+                .build();
+        when(appointmentRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(availabilityService.isOffered(any(), any())).thenReturn(false);
+        RescheduleAppointmentRequest request =
+                new RescheduleAppointmentRequest(start.plusSeconds(7200), start.plusSeconds(9000));
+
+        assertThatThrownBy(() -> appointmentService.reschedule(id, request, existing.getVersion()))
+                .isInstanceOf(SlotNotOfferedException.class);
+        assertThat(existing.getSlotStart()).isEqualTo(start);
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.yahyaelomari.healthpack.common.security.KeycloakRealmRoleConverter;
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import com.yahyaelomari.healthpack.scheduling.config.SecurityConfig;
 import com.yahyaelomari.healthpack.scheduling.service.AppointmentService;
+import com.yahyaelomari.healthpack.scheduling.service.AvailabilityService;
 import com.yahyaelomari.healthpack.scheduling.service.PractitionerService;
 import jakarta.servlet.ServletException;
 import java.util.List;
@@ -28,7 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * caller was let in, a controller tripping over a mock's null included. Whose records a patient may
  * open is OwnRecordsTest.
  */
-@WebMvcTest({AppointmentController.class, PractitionerController.class})
+@WebMvcTest({AppointmentController.class, AvailabilityController.class, PractitionerController.class})
 @Import(SecurityConfig.class)
 class AccessRulesTest {
 
@@ -44,6 +45,9 @@ class AccessRulesTest {
     private PractitionerService practitionerService;
 
     @MockitoBean
+    private AvailabilityService availabilityService;
+
+    @MockitoBean
     private PatientAccess patientAccess;
 
     @ParameterizedTest(name = "{0} {1}: patient {2}, practitioner {3}, admin {4}")
@@ -51,6 +55,9 @@ class AccessRulesTest {
             GET,  /api/v1/practitioners,                true,  true,  true
             GET,  /api/v1/practitioners/{id},           true,  true,  true
             POST, /api/v1/practitioners,                false, false, true
+            GET,  /api/v1/practitioners/{id}/availability, true, true, true
+            PUT,  /api/v1/practitioners/{id}/availability, false, false, true
+            GET,  /api/v1/practitioners/{id}/slots,     true,  true,  true
             GET,  /api/v1/appointments/{id},            true, true,  true
             GET,  /api/v1/appointments?patientId={id},  true, true,  true
             POST, /api/v1/appointments,                 true, true,  true

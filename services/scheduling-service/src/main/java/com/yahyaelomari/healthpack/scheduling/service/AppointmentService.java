@@ -4,9 +4,11 @@ import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.BookAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
+import com.yahyaelomari.healthpack.scheduling.domain.Slot;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentVersionConflictException;
 import com.yahyaelomari.healthpack.scheduling.exception.PatientNotFoundException;
+import com.yahyaelomari.healthpack.scheduling.exception.SlotNotOfferedException;
 import com.yahyaelomari.healthpack.scheduling.exception.SlotUnavailableException;
 import com.yahyaelomari.healthpack.scheduling.grpc.PatientClient;
 import com.yahyaelomari.healthpack.scheduling.mapper.AppointmentMapper;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,6 +32,7 @@ public class AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final AppointmentMapper appointmentMapper;
     private final PatientClient patientClient;
+    private final AvailabilityService availabilityService;
 
     // No transaction here: the gRPC patient check must not hold a database connection. save() runs in its own.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -36,6 +40,7 @@ public class AppointmentService {
         if (!patientClient.exists(request.patientId())) {
             throw new PatientNotFoundException(request.patientId());
         }
+        requireOffered(request.practitionerId(), request.slotStart(), request.slotEnd());
 
         Appointment appointment = Appointment.builder()
                 .practitionerId(request.practitionerId())
@@ -85,6 +90,7 @@ public class AppointmentService {
             throw new AppointmentVersionConflictException();
         }
 
+        requireOffered(appointment.getPractitionerId(), request.slotStart(), request.slotEnd());
         appointment.reschedule(request.slotStart(), request.slotEnd());
         return appointmentMapper.toResponse(saveOrThrowIfSlotTaken(appointment));
     }
@@ -92,6 +98,12 @@ public class AppointmentService {
     private Appointment getOrThrow(UUID id) {
         return appointmentRepository.findById(id)
                 .orElseThrow(() -> new AppointmentNotFoundException(id));
+    }
+
+    private void requireOffered(UUID practitionerId, Instant start, Instant end) {
+        if (!availabilityService.isOffered(practitionerId, new Slot(start, end))) {
+            throw new SlotNotOfferedException();
+        }
     }
 
     // Shared by book() and reschedule(): both write a slotStart/slotEnd that
