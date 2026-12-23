@@ -7,20 +7,21 @@
 #                                               with a login of its own, such as healthpack-laboratory
 #
 # Works for REST services that need only Postgres and Keycloak to start. A service that calls
-# patient, terminology, clinical or scheduling-service over gRPC gets a real one beside it, so its calls answer instead of 503.
+# identity, patient, terminology, clinical or scheduling-service over gRPC gets a real one beside it, so its calls answer
+# instead of 503. The logins pat.jones and dr.doe are linked to the patient and the practitioner in quality/dast/.
 # Exit: 0 clean, 1 findings, 2 the scan did not run properly. Reports: .factory/dast/<service>/
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh; source quality/images.env
 export DOCKER_HOST="${DOCKER_HOST:-unix:///var/run/docker.sock}"
-[[ -n "${1:-}" ]] || { sed -n 2,11p "$0"; exit 2; }
+[[ -n "${1:-}" ]] || { sed -n 2,12p "$0"; exit 2; }
 mod="$(resolve_module "$1")"; svc="$(basename "$mod")"; user="${2:-dr.doe}"
 port=$(sed -nE 's/^server\.port=\$\{SERVER_PORT:([0-9]+)\}.*/\1/p' "$mod/src/main/resources/application.properties")
 [[ -n "$port" ]] || { echo "dast: no server.port in $mod" >&2; exit 2; }
 db="${svc%-service}"; net="hp-dast-$$"; out="$PWD/.factory/dast/$svc"
 props="$mod/src/main/resources/application.properties"
 beside=(); projects="$mod"   # the services it calls
-for name in patient terminology clinical scheduling; do
+for name in identity patient terminology clinical scheduling; do
   if [[ $svc != "$name-service" ]] && grep -q "${name^^}_GRPC_TARGET" "$props"; then beside+=("$name"); projects+=",services/$name-service"; fi
 done
 rm -rf "$out"; mkdir -p "$out"; chmod 777 "$out"   # ZAP writes as its own user

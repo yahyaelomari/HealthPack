@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.identity.api;
 
+import static org.hamcrest.Matchers.contains;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -64,6 +65,15 @@ class IdentityControllerTest {
                 .andExpect(jsonPath("$.roles[0]").value("PATIENT"))
                 .andExpect(jsonPath("$.patientId").value(PATIENT_ID.toString()))
                 .andExpect(jsonPath("$.practitionerId").isEmpty());
+    }
+
+    @Test
+    void meKnowsEveryRoleOfAPerson() throws Exception {
+        when(userLinkService.resolve("sub-1")).thenReturn(new LinkedIds(null, null));
+
+        mockMvc.perform(get("/api/v1/identity/me")
+                        .with(as("PATIENT", "PRACTITIONER", "PHARMACIST", "ADMIN", "SERVICE", "offline_access")))
+                .andExpect(jsonPath("$.roles").value(contains("ADMIN", "PATIENT", "PHARMACIST", "PRACTITIONER")));
     }
 
     @Test

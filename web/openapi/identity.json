@@ -2,7 +2,7 @@
   "openapi" : "3.1.0",
   "info" : {
     "title" : "Identity Service API",
-    "description" : "Which patient or practitioner a login stands for",
+    "description" : "Which patient or practitioner a login stands for, and what patients allow",
     "version" : "v1"
   },
   "servers" : [ {
@@ -13,6 +13,53 @@
     "bearerAuth" : [ ]
   } ],
   "paths" : {
+    "/api/v1/consents/{scope}" : {
+      "put" : {
+        "tags" : [ "consent-controller" ],
+        "summary" : "Allow something, as the patient; allowing it twice changes nothing",
+        "operationId" : "grant",
+        "parameters" : [ {
+          "name" : "scope",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "AI_ASSISTANT" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsentStateResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "consent-controller" ],
+        "summary" : "Take it back, as the patient; it counts at once",
+        "operationId" : "withdraw",
+        "parameters" : [ {
+          "name" : "scope",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "AI_ASSISTANT" ]
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/identity/links" : {
       "post" : {
         "tags" : [ "identity-controller" ],
@@ -61,6 +108,97 @@
         }
       }
     },
+    "/api/v1/consents" : {
+      "get" : {
+        "tags" : [ "consent-controller" ],
+        "summary" : "What the patient allows now, and since when",
+        "operationId" : "findByPatient",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConsentStateResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/consents/history" : {
+      "get" : {
+        "tags" : [ "consent-controller" ],
+        "summary" : "Everything the patient ever allowed, newest first, and when they took it back",
+        "operationId" : "history",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Zero-based page index (0..N)",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "The size of the page to be returned",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ "grantedAt,DESC", "id,DESC" ],
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelConsentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/identity/links/{id}" : {
       "delete" : {
         "tags" : [ "identity-controller" ],
@@ -85,6 +223,23 @@
   },
   "components" : {
     "schemas" : {
+      "ConsentStateResponse" : {
+        "type" : "object",
+        "properties" : {
+          "scope" : {
+            "type" : "string",
+            "enum" : [ "AI_ASSISTANT" ]
+          },
+          "granted" : {
+            "type" : "boolean"
+          },
+          "since" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "granted", "scope", "since" ]
+      },
       "LinkUserRequest" : {
         "type" : "object",
         "properties" : {
@@ -154,6 +309,65 @@
           }
         },
         "required" : [ "patientId", "practitionerId", "roles", "subject", "username" ]
+      },
+      "ConsentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "scope" : {
+            "type" : "string",
+            "enum" : [ "AI_ASSISTANT" ]
+          },
+          "grantedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "withdrawnAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "grantedAt", "id", "scope", "withdrawnAt" ]
+      },
+      "PageMetadata" : {
+        "type" : "object",
+        "properties" : {
+          "size" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "number", "size", "totalElements", "totalPages" ]
+      },
+      "PagedModelConsentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ConsentResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
       }
     },
     "securitySchemes" : {

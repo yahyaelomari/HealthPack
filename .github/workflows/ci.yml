@@ -90,9 +90,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The demo user whose role reaches most of the service
+        # The demo user whose role reaches most of the service, or two when their roles reach different parts
         include:
           - { service: identity-service, user: admin.user }
+          - { service: identity-service, user: pat.jones }
           - { service: patient-service, user: dr.doe }
           - { service: scheduling-service, user: admin.user }
           - { service: clinical-service, user: dr.doe }
@@ -107,14 +108,14 @@ jobs:
       - name: Set up JDK and Maven
         uses: ./.github/actions/setup-build
 
-      - name: ZAP scan of ${{ matrix.service }}
+      - name: ZAP scan of ${{ matrix.service }} as ${{ matrix.user }}
         run: scripts/dast.sh ${{ matrix.service }} ${{ matrix.user }}
 
       - name: Keep the ZAP report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: zap-${{ matrix.service }}
+          name: zap-${{ matrix.service }}-${{ matrix.user }}
           path: |
             .factory/dast/${{ matrix.service }}/report.html
             .factory/dast/${{ matrix.service }}/report.json
