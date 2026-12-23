@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.common.error;
 
+import java.sql.SQLException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tomcat.util.http.InvalidParameterException;
@@ -7,6 +8,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.data.core.PropertyReferenceException;
@@ -40,6 +42,9 @@ public class ProblemDetailsAutoConfiguration {
     @Order(Ordered.LOWEST_PRECEDENCE)
     static class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
 
+        /** PostgreSQL's code for a character that no text of it can hold. That is only the null character, U+0000. */
+        private static final String UNSTORABLE_CHARACTER = "22021";
+
         @Override
         protected ResponseEntity<Object> handleMethodArgumentNotValid(
                 MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -69,6 +74,11 @@ public class ProblemDetailsAutoConfiguration {
         ProblemDetail handleUnexpected(Exception ex) throws Exception {
             if (ex instanceof AccessDeniedException || ex instanceof AuthenticationException) {
                 throw ex; // Spring Security turns these into its 403 and 401
+            }
+            if (NestedExceptionUtils.getMostSpecificCause(ex) instanceof SQLException refused
+                    && UNSTORABLE_CHARACTER.equals(refused.getSQLState())) {
+                return ProblemDetail.forStatusAndDetail(
+                        HttpStatus.BAD_REQUEST, "The text contains a character that can't be saved");
             }
             log.error("Request failed unexpectedly", ex);
             return ProblemDetail.forStatusAndDetail(

@@ -2,7 +2,7 @@ package com.yahyaelomari.healthpack.patient.api;
 
 import com.yahyaelomari.healthpack.patient.exception.PatientNotFoundException;
 import com.yahyaelomari.healthpack.patient.exception.PatientVersionConflictException;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -36,8 +36,11 @@ public class PatientExceptionHandler {
     // Belt-and-suspenders: MrnGenerator should make a duplicate MRN
     // unreachable, but uk_patient_mrn from V1__patient.sql is the real
     // backstop, and this is what stops its violation surfacing as a raw 500.
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ProblemDetail handleDuplicateKey(DataIntegrityViolationException ex) {
+    // Spring wraps this one, and finds the handler by the cause. Its wrapper
+    // also stands for texts and numbers that PostgreSQL can't store, and those
+    // are no duplicates: healthpack-common answers them.
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ProblemDetail handleDuplicateKey(ConstraintViolationException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "A patient with this MRN already exists");
     }

@@ -7,6 +7,7 @@ import com.yahyaelomari.healthpack.patient.support.AbstractIntegrationTest;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import org.assertj.core.util.Throwables;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -41,7 +42,9 @@ class PatientRepositoryTest extends AbstractIntegrationTest {
         // uk_patient_mrn from V1__patient.sql — the real backstop, the
         // application layer just gets to fail fast before hitting it.
         assertThatThrownBy(() -> patientRepository.saveAndFlush(newPatient("P-0001")))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOf(DataIntegrityViolationException.class)
+                // What PatientExceptionHandler looks for
+                .hasCauseInstanceOf(ConstraintViolationException.class);
     }
 
     @Test

@@ -9,16 +9,19 @@ import com.yahyaelomari.healthpack.patient.exception.PatientNotFoundException;
 import com.yahyaelomari.healthpack.patient.exception.PatientVersionConflictException;
 import com.yahyaelomari.healthpack.patient.service.PatientFhirService;
 import com.yahyaelomari.healthpack.patient.service.PatientService;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import org.springframework.data.core.TypeInformation;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -66,6 +69,29 @@ class PatientControllerTest {
 
     @MockitoBean
     private PatientFhirService patientFhirService;
+
+    @Test
+    void onlyADuplicateIsCalledADuplicate() throws Exception {
+        String body = """
+                {
+                  "firstName": "John",
+                  "lastName": "Doe",
+                  "birthDate": "1990-01-01",
+                  "gender": "MALE",
+                  "contact": { "email": "john@example.com" }
+                }
+                """;
+        when(patientService.register(any()))
+                .thenThrow(new DataIntegrityViolationException(
+                        "refused",
+                        new ConstraintViolationException("duplicate", new SQLException("", "23505"), "uk_patient_mrn")))
+                .thenThrow(new DataIntegrityViolationException("refused", new SQLException("0x00", "22021")));
+
+        mockMvc.perform(post("/api/v1/patients").contentType("application/json").content(body))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/v1/patients").contentType("application/json").content(body))
+                .andExpect(status().isBadRequest());
+    }
 
     @Test
     void registerReturns201WithALocationHeader() throws Exception {
