@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.document.support;
 
+import java.util.function.Supplier;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -27,7 +28,8 @@ public abstract class AbstractIntegrationTest {
 
     @DynamicPropertySource
     static void storage(DynamicPropertyRegistry properties) {
-        properties.add(
-                "healthpack.storage.endpoint", () -> "http://" + MINIO.getHost() + ":" + MINIO.getMappedPort(9000));
+        Supplier<Object> address = () -> "http://" + MINIO.getHost() + ":" + MINIO.getMappedPort(9000);
+        properties.add("healthpack.storage.endpoint", address);
+        properties.add("healthpack.storage.public-endpoint", address);
     }
 }

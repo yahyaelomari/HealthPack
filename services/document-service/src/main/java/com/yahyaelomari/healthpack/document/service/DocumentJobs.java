@@ -40,6 +40,20 @@ public class DocumentJobs {
         job.complete();
     }
 
+    /** One try didn't work. Another one follows. */
+    public void tryFailed(String idempotencyKey) {
+        jobs.findByIdempotencyKey(idempotencyKey)
+                .filter(job -> !job.isComplete())
+                .ifPresent(DocumentJob::tryFailed);
+    }
+
+    /** The last try didn't work either. */
+    public void giveUp(String idempotencyKey) {
+        jobs.findByIdempotencyKey(idempotencyKey)
+                .filter(job -> !job.isComplete())
+                .ifPresent(DocumentJob::giveUp);
+    }
+
     @Transactional(readOnly = true)
     public String storedKeyOf(UUID jobId) {
         return documents.findByJobId(jobId).orElseThrow().getObjectKey();

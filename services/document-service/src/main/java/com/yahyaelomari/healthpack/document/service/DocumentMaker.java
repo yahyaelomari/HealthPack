@@ -5,7 +5,7 @@ import com.yahyaelomari.healthpack.document.domain.DocumentJob;
 import com.yahyaelomari.healthpack.document.domain.PatientName;
 import com.yahyaelomari.healthpack.document.domain.PdfFile;
 import com.yahyaelomari.healthpack.document.event.RenderPdf;
-import com.yahyaelomari.healthpack.document.exception.UnknownPatientException;
+import com.yahyaelomari.healthpack.document.exception.ImpossibleDocumentException;
 import com.yahyaelomari.healthpack.document.grpc.PatientClient;
 import com.yahyaelomari.healthpack.document.storage.DocumentStore;
 import java.io.IOException;
@@ -21,6 +21,7 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -45,12 +46,19 @@ public class DocumentMaker {
             log.info("Document job {} was already complete", job.getId());
             return;
         }
-        PatientName patient =
-                patients.nameOf(job.getPatientId()).orElseThrow(() -> new UnknownPatientException(job.getPatientId()));
-        DocumentContent content =
-                json.convertValue(job.getContent(), job.getType().getContentType());
-        byte[] pdf = renderer.render(job.getType(), patient, content);
+        PatientName patient = patients.nameOf(job.getPatientId())
+                .orElseThrow(() -> new ImpossibleDocumentException("No patient found with id " + job.getPatientId()));
+        byte[] pdf = renderer.render(job.getType(), patient, contentOf(job));
         save(job.getId(), signer.isOn() ? signer.sign(pdf) : pdf);
+    }
+
+    private DocumentContent contentOf(DocumentJob job) {
+        try {
+            return json.convertValue(job.getContent(), job.getType().getContentType());
+        } catch (JacksonException e) {
+            // Without the cause, because it can quote the content
+            throw new ImpossibleDocumentException("Job " + job.getId() + " lacks something its document needs");
+        }
     }
 
     private void save(UUID jobId, byte[] pdf) {

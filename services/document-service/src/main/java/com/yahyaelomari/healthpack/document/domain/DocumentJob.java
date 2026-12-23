@@ -106,6 +106,7 @@ public class DocumentJob {
     /** The last try didn't work either. */
     public void giveUp() {
         requireNotComplete();
+        attempts++;
         status = JobStatus.FAILED;
     }
 

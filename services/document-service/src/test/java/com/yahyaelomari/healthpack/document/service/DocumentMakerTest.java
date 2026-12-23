@@ -12,7 +12,7 @@ import com.yahyaelomari.healthpack.document.domain.JobStatus;
 import com.yahyaelomari.healthpack.document.domain.PatientName;
 import com.yahyaelomari.healthpack.document.domain.StoredDocument;
 import com.yahyaelomari.healthpack.document.event.RenderPdf;
-import com.yahyaelomari.healthpack.document.exception.UnknownPatientException;
+import com.yahyaelomari.healthpack.document.exception.ImpossibleDocumentException;
 import com.yahyaelomari.healthpack.document.grpc.PatientClient;
 import com.yahyaelomari.healthpack.document.repository.DocumentJobRepository;
 import com.yahyaelomari.healthpack.document.repository.StoredDocumentRepository;
@@ -42,7 +42,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.S3Object;
 
 /** From a command to a file in a real object storage and a row in a real database. */
-@SpringBootTest
+@SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=false")
 class DocumentMakerTest extends AbstractIntegrationTest {
 
     private static final String BUCKET = "healthpack-documents";
@@ -151,7 +151,7 @@ class DocumentMakerTest extends AbstractIntegrationTest {
         when(patients.nameOf(any())).thenReturn(Optional.empty());
         RenderPdf command = command(UUID.randomUUID());
 
-        assertThatThrownBy(() -> maker.make(command)).isInstanceOf(UnknownPatientException.class);
+        assertThatThrownBy(() -> maker.make(command)).isInstanceOf(ImpossibleDocumentException.class);
 
         assertThat(jobs.findByIdempotencyKey(command.idempotencyKey())
                         .orElseThrow()

@@ -25,7 +25,7 @@ class DocumentJobTest {
         job.complete();
 
         assertThat(job.isComplete()).isTrue();
-        assertThat(job.getAttempts()).isEqualTo(2);
+        assertThat(job.getAttempts()).isEqualTo(3);
     }
 
     @Test
