@@ -1,5 +1,7 @@
 package com.yahyaelomari.healthpack.patient.domain;
 
+import com.yahyaelomari.healthpack.common.error.ImpossibleValueException;
+import com.yahyaelomari.healthpack.common.error.StatusConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
@@ -125,7 +127,7 @@ public class Patient {
         this.birthDate = requireNotFuture(birthDate);
         this.gender = Objects.requireNonNull(gender, "gender is required");
         if (deceasedDate != null && deceasedDate.isBefore(this.birthDate)) {
-            throw new IllegalArgumentException("birth date cannot be after the recorded date of death");
+            throw new ImpossibleValueException("birth date cannot be after the recorded date of death");
         }
     }
 
@@ -136,10 +138,10 @@ public class Patient {
     public void recordDeath(LocalDate date) {
         Objects.requireNonNull(date, "date of death is required");
         if (date.isBefore(birthDate)) {
-            throw new IllegalArgumentException("date of death cannot precede date of birth");
+            throw new ImpossibleValueException("date of death cannot precede date of birth");
         }
         if (date.isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("date of death cannot be in the future");
+            throw new ImpossibleValueException("date of death cannot be in the future");
         }
         this.deceasedDate = date;
         this.status = PatientStatus.DECEASED;
@@ -147,14 +149,14 @@ public class Patient {
 
     public void deactivate() {
         if (status == PatientStatus.DECEASED) {
-            throw new IllegalStateException("a deceased patient cannot be deactivated");
+            throw new StatusConflictException("a deceased patient cannot be deactivated");
         }
         this.status = PatientStatus.INACTIVE;
     }
 
     public void reactivate() {
         if (status != PatientStatus.INACTIVE) {
-            throw new IllegalStateException("only an inactive patient can be reactivated");
+            throw new StatusConflictException("only an inactive patient can be reactivated");
         }
         this.status = PatientStatus.ACTIVE;
     }
@@ -221,7 +223,7 @@ public class Patient {
     private static LocalDate requireNotFuture(LocalDate birthDate) {
         Objects.requireNonNull(birthDate, "birthDate is required");
         if (birthDate.isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("birth date cannot be in the future");
+            throw new ImpossibleValueException("birth date cannot be in the future");
         }
         return birthDate;
     }

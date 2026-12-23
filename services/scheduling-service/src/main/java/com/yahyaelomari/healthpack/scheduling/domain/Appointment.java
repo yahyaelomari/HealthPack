@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.scheduling.domain;
 
+import com.yahyaelomari.healthpack.common.error.StatusConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -92,14 +93,14 @@ public class Appointment {
 
     public void confirm() {
         if (status != AppointmentStatus.REQUESTED) {
-            throw new IllegalStateException("only a requested appointment can be confirmed, was " + status);
+            throw new StatusConflictException("only a requested appointment can be confirmed, was " + status);
         }
         this.status = AppointmentStatus.CONFIRMED;
     }
 
     public void cancel(String reason) {
         if (status == AppointmentStatus.CANCELLED || status == AppointmentStatus.COMPLETED) {
-            throw new IllegalStateException("a " + status + " appointment cannot be cancelled");
+            throw new StatusConflictException("a " + status + " appointment cannot be cancelled");
         }
         this.status = AppointmentStatus.CANCELLED;
         this.reason = reason;
@@ -107,14 +108,14 @@ public class Appointment {
 
     public void complete() {
         if (status != AppointmentStatus.CONFIRMED) {
-            throw new IllegalStateException("only a confirmed appointment can be completed, was " + status);
+            throw new StatusConflictException("only a confirmed appointment can be completed, was " + status);
         }
         this.status = AppointmentStatus.COMPLETED;
     }
 
     public void reschedule(Instant newStart, Instant newEnd) {
         if (status == AppointmentStatus.CANCELLED || status == AppointmentStatus.COMPLETED) {
-            throw new IllegalStateException("a " + status + " appointment cannot be rescheduled");
+            throw new StatusConflictException("a " + status + " appointment cannot be rescheduled");
         }
         this.slotStart = Objects.requireNonNull(newStart, "slotStart is required");
         this.slotEnd = requireAfterStart(newEnd, this.slotStart);
