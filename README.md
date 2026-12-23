@@ -153,8 +153,8 @@ docker compose -f infra/docker-compose.yml up -d
 # 3. run one service
 ./mvnw -pl services/patient-service spring-boot:run
 
-# 4. optional: invented patients, practitioners, appointments and visits to look at
-#    (after identity, patient, scheduling and clinical have each started once)
+# 4. optional: invented patients, practitioners, appointments, visits, lab results, prescriptions,
+#    invoices and chats to look at (for each service that has started once)
 scripts/demo-data.sh
 
 #    optional: all 75,000 diagnoses and 12,000 drugs instead of the 271 common codes

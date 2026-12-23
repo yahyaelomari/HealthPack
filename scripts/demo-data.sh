@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Fills the local databases with invented patients, practitioners, appointments and a year of visits, so
-# there is something to look at. The logins pat.jones and dr.doe are linked to two of them.
+# Fills the local databases with invented patients, practitioners, appointments and a year of visits, with lab
+# results, prescriptions, invoices and chats, so there is something to look at. The logins pat.jones and dr.doe
+# are linked to two of them.
 #
 #   scripts/demo-data.sh
 #
