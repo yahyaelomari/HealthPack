@@ -59,6 +59,30 @@ jobs:
       - name: Static analysis, secrets and vulnerable dependencies
         run: scripts/quality.sh
 
+  # The web app: types from the services' API descriptions, lint, tests, build and known vulnerabilities
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # No package may run code of its own while it is installed
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Check
+        run: npm run check
+
   # OWASP ZAP attacks each REST service through scripts/dast.sh, the same script as locally:
   # a throwaway Postgres + Keycloak + the service on a private Docker network, logged in as a demo user.
   dast:
@@ -99,7 +123,7 @@ jobs:
   # One container image per finished service, from infra/Dockerfile. A pull request proves that they build.
   # On main they are also published to ghcr.io, once every other job has passed.
   images:
-    needs: [build, quality, dast]
+    needs: [build, quality, web, dast]
     runs-on: ubuntu-latest
     permissions:
       contents: read

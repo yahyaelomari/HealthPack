@@ -1,0 +1,15 @@
+.week {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.weeks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.weeks h2 {
+  font-variant-numeric: tabular-nums;
+}

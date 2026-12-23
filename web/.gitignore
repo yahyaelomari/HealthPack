@@ -1,0 +1,9 @@
+node_modules/
+.next/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+
+# Made from openapi/ by npm run types
+src/api/

@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.notification.api.dto;
 
+import jakarta.annotation.Nullable;
 import com.yahyaelomari.healthpack.notification.domain.NotificationPreference;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalTime;
@@ -8,8 +9,8 @@ import java.time.LocalTime;
 public record PreferenceResponse(
         boolean emailEnabled,
         boolean smsEnabled,
-        @Schema(type = "string", example = "22:00") LocalTime quietStart,
-        @Schema(type = "string", example = "07:00") LocalTime quietEnd,
+        @Schema(type = "string", example = "22:00") @Nullable LocalTime quietStart,
+        @Schema(type = "string", example = "07:00") @Nullable LocalTime quietEnd,
         String timeZone) {
 
     public static PreferenceResponse of(NotificationPreference preference) {

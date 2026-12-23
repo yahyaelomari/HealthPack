@@ -1,0 +1,76 @@
+.slip {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* The stub on the left holds the one thing people look for: the time. */
+.time {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 1.25rem 0.5rem;
+  background: var(--teal-pale);
+  color: var(--teal-dark);
+  border-right: 2px dashed var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.time time {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.time span {
+  font-size: 0.9rem;
+}
+
+.body {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1.1rem 1.25rem;
+}
+
+.body h3 {
+  font-size: 1.15rem;
+}
+
+.reason {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.status {
+  font-weight: 600;
+  color: var(--teal-dark);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+
+.slip[data-status='requested'] .status {
+  color: var(--warning);
+}
+
+.slip[data-status='cancelled'] .time,
+.slip[data-status='completed'] .time {
+  background: var(--background);
+  color: var(--muted);
+}
+
+.slip[data-status='cancelled'] time {
+  text-decoration: line-through;
+}
+
+.slip[data-status='cancelled'] .status,
+.slip[data-status='completed'] .status {
+  color: var(--muted);
+}

@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.notification.api.dto;
 
+import jakarta.annotation.Nullable;
 import com.yahyaelomari.healthpack.notification.domain.NotificationRequest;
 import com.yahyaelomari.healthpack.notification.domain.NotificationStatus;
 import com.yahyaelomari.healthpack.notification.domain.NotificationTemplate;
@@ -17,7 +18,7 @@ public record NotificationResponse(
         NotificationStatus status,
         Instant nextAttemptAt,
         Instant createdAt,
-        String correlationId) {
+        @Nullable String correlationId) {
 
     public static NotificationResponse of(NotificationRequest request) {
         return new NotificationResponse(

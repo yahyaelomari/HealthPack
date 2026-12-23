@@ -1,0 +1,32 @@
+.who {
+  display: grid;
+  gap: 1rem;
+}
+
+.who ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.who a {
+  display: grid;
+  gap: 0.15rem;
+  padding: 1rem 1.25rem;
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.who a:hover {
+  border-color: var(--teal);
+}
+
+.who span {
+  color: var(--muted);
+}

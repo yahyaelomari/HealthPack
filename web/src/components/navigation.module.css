@@ -1,0 +1,28 @@
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list a {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 999px;
+}
+
+.list a:hover {
+  background: var(--teal-dark);
+}
+
+.list a[aria-current='page'] {
+  background: var(--paper);
+  color: var(--teal-dark);
+  font-weight: 600;
+}

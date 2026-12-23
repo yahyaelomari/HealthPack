@@ -14,3 +14,4 @@ One page per decision that would be expensive to change: what the problem was, w
 | 8 | [A message is saved with the change it belongs to, and sent afterwards](0008-transactional-outbox.md) |
 | 9 | [A request to notify someone says who, never where](0009-notifications-name-the-patient.md) |
 | 10 | [A document is made once, however often it is asked for](0010-documents-made-once.md) |
+| 11 | [The browser never sees a token](0011-the-browser-never-sees-a-token.md) |

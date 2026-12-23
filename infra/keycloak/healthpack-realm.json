@@ -824,11 +824,11 @@
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
       "redirectUris": [
-        "http://localhost:3000/*",
+        "http://localhost:3030/login/callback",
         "http://localhost:8500/*"
       ],
       "webOrigins": [
-        "http://localhost:3000"
+        "http://localhost:3030"
       ],
       "notBefore": 0,
       "bearerOnly": false,
@@ -844,6 +844,7 @@
         "realm_client": "false",
         "backchannel.logout.session.required": "true",
         "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3030/",
         "backchannel.logout.revoke.offline.tokens": "false"
       },
       "authenticationFlowBindingOverrides": {},
