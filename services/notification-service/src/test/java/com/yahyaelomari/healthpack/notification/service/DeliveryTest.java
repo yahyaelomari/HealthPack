@@ -19,10 +19,11 @@ import com.yahyaelomari.healthpack.notification.domain.NotificationTemplate;
 import com.yahyaelomari.healthpack.notification.domain.Priority;
 import com.yahyaelomari.healthpack.notification.domain.RecipientType;
 import com.yahyaelomari.healthpack.notification.exception.ChannelFailedException;
+import com.yahyaelomari.healthpack.notification.exception.ContactUnavailableException;
 import com.yahyaelomari.healthpack.notification.exception.NoAddressException;
-import com.yahyaelomari.healthpack.notification.exception.PatientServiceUnavailableException;
 import com.yahyaelomari.healthpack.notification.grpc.Contact;
 import com.yahyaelomari.healthpack.notification.grpc.PatientClient;
+import com.yahyaelomari.healthpack.notification.grpc.PractitionerClient;
 import com.yahyaelomari.healthpack.notification.repository.NotificationRequestRepository;
 import java.time.Clock;
 import java.time.Duration;
@@ -36,10 +37,14 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mail.MailSendException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** What becomes of a message that is due at noon. */
+@ExtendWith(OutputCaptureExtension.class)
 class DeliveryTest {
 
     private static final Instant NOON = Instant.parse("2099-01-05T12:00:00Z");
@@ -50,6 +55,7 @@ class DeliveryTest {
     private final NotificationRequestRepository requests = mock(NotificationRequestRepository.class);
     private final PreferenceService preferences = mock(PreferenceService.class);
     private final PatientClient patients = mock(PatientClient.class);
+    private final PractitionerClient practitioners = mock(PractitionerClient.class);
     private final ChannelSender email = mock(ChannelSender.class);
     private final ChannelSender push = mock(ChannelSender.class);
     private final DeliveryRecorder recorder = mock(DeliveryRecorder.class);
@@ -57,6 +63,7 @@ class DeliveryTest {
             requests,
             preferences,
             patients,
+            practitioners,
             List.of(email, push),
             recorder,
             new DeliveryProperties(Duration.ofSeconds(2), List.of(Duration.ofMinutes(1), Duration.ofMinutes(5))),
@@ -168,7 +175,7 @@ class DeliveryTest {
 
     @Test
     void whenPatientServiceIsDownItIsTriedAgainUntilItIsGivenUp() {
-        when(patients.contactOf(PATIENT)).thenThrow(new PatientServiceUnavailableException(null));
+        when(patients.contactOf(PATIENT)).thenThrow(new ContactUnavailableException("patient-service", null));
 
         NotificationRequest request = deliver(request(Priority.ROUTINE, null));
         assertThat(request.getStatus()).isEqualTo(NotificationStatus.PENDING);
@@ -186,11 +193,29 @@ class DeliveryTest {
         when(patients.contactOf(PATIENT)).thenReturn(Optional.empty());
         NotificationRequest unknown = deliver(request(Priority.ROUTINE, null));
         verify(email).send(unknown, nobody);
+    }
 
-        NotificationRequest practitioner = request(Priority.ROUTINE, null);
-        ReflectionTestUtils.setField(practitioner, "recipientType", RecipientType.PRACTITIONER);
-        deliver(practitioner);
-        verify(patients, times(1)).contactOf(any());
+    @Test
+    void aPractitionerIsReachedAtTheirOwnAddress() {
+        Contact work = new Contact("jamie.doe@clinic.example", null, false);
+        when(practitioners.contactOf(PATIENT)).thenReturn(Optional.of(work));
+        NotificationRequest request = request(Priority.CRITICAL, null);
+        ReflectionTestUtils.setField(request, "recipientType", RecipientType.PRACTITIONER);
+
+        deliver(request);
+
+        verify(email).send(request, work);
+        verify(patients, never()).contactOf(any());
+    }
+
+    @Test
+    void aCriticalMessageThatReachesNobodyIsAnErrorInTheLog(CapturedOutput log) {
+        doThrow(new NoAddressException()).when(email).send(any(), any());
+
+        deliver(request(Priority.ROUTINE, null));
+        assertThat(log).doesNotContain("reached nobody");
+        deliver(request(Priority.CRITICAL, null));
+        assertThat(log).contains("Critical notification " + ID + " reached nobody");
     }
 
     private void preferQuiet(LocalTime start, LocalTime end) {

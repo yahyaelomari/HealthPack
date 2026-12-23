@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.ITemplateEngine;
 import org.thymeleaf.context.Context;
@@ -28,16 +29,15 @@ public class MessageWriter {
 
     /** Short, because it is paid by length, and without a name, because it can show on a locked phone. */
     public String sms(NotificationTemplate template, Map<String, String> variables) {
-        return say("sms", say(template + ".subject"), timeIn(variables));
+        return say(template, "sms", values(template, variables));
     }
 
     public Email email(NotificationTemplate template, Map<String, String> variables) {
-        String subject = say(template + ".subject");
-        String message =
-                say(template + ".message", variables.get(NotificationTemplate.PRACTITIONER), timeIn(variables));
-        String button = say("button");
-        String footer = say("footer");
-        String link = settings.webUrl().resolve("/appointments").toString();
+        String subject = say(template, "subject");
+        String message = say(template, "message", values(template, variables));
+        String button = say(template, "button");
+        String footer = say(template, "footer");
+        String link = settings.webUrl().resolve(template.page()).toString();
 
         Context page = new Context(
                 LANGUAGE,
@@ -46,13 +46,23 @@ public class MessageWriter {
         return new Email(subject, text, html.process("email", page));
     }
 
+    /** The {0}, {1} and {2} of the wording. */
+    private Object[] values(NotificationTemplate template, Map<String, String> variables) {
+        String subject = say(template, "subject");
+        return template == NotificationTemplate.LAB_RESULT_CRITICAL
+                ? new Object[] {subject, variables.get(NotificationTemplate.LAB_ORDER)}
+                : new Object[] {subject, variables.get(NotificationTemplate.PRACTITIONER), timeIn(variables)};
+    }
+
     private static String timeIn(Map<String, String> variables) {
         return Instant.parse(variables.get(NotificationTemplate.STARTS_AT))
                 .atZone(ZoneId.of(variables.get(NotificationTemplate.TIME_ZONE)))
                 .format(TIME);
     }
 
-    private String say(String key, Object... values) {
-        return wording.getMessage(key, values, LANGUAGE);
+    /** The template's own wording if it has one, and otherwise the one for all. */
+    private String say(NotificationTemplate template, String part, Object... values) {
+        String[] keys = {template + "." + part, part};
+        return wording.getMessage(new DefaultMessageSourceResolvable(keys, values), LANGUAGE);
     }
 }

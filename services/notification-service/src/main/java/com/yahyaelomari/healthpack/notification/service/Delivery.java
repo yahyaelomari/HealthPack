@@ -5,16 +5,17 @@ import com.yahyaelomari.healthpack.notification.domain.Channel;
 import com.yahyaelomari.healthpack.notification.domain.NotificationPreference;
 import com.yahyaelomari.healthpack.notification.domain.NotificationRequest;
 import com.yahyaelomari.healthpack.notification.domain.Priority;
-import com.yahyaelomari.healthpack.notification.domain.RecipientType;
+import com.yahyaelomari.healthpack.notification.exception.ContactUnavailableException;
 import com.yahyaelomari.healthpack.notification.exception.NoAddressException;
-import com.yahyaelomari.healthpack.notification.exception.PatientServiceUnavailableException;
 import com.yahyaelomari.healthpack.notification.grpc.Contact;
 import com.yahyaelomari.healthpack.notification.grpc.PatientClient;
+import com.yahyaelomari.healthpack.notification.grpc.PractitionerClient;
 import com.yahyaelomari.healthpack.notification.repository.NotificationRequestRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -23,19 +24,20 @@ import org.springframework.stereotype.Service;
 
 /**
  * Decides what happens to one message that is due: send it, wait, or drop it. There is no transaction
- * here on purpose: it calls patient-service, the mail server and more, and all of them can be slow.
+ * here on purpose: it calls other services, the mail server and more, and all of them can be slow.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class Delivery {
 
-    /** Somebody without a record, or one we can't look up. */
+    /** Somebody without a record. */
     private static final Contact UNKNOWN = new Contact(null, null, false);
 
     private final NotificationRequestRepository requests;
     private final PreferenceService preferences;
     private final PatientClient patients;
+    private final PractitionerClient practitioners;
     private final List<ChannelSender> senders;
     private final DeliveryRecorder recorder;
     private final DeliveryProperties settings;
@@ -68,7 +70,7 @@ public class Delivery {
         Contact contact;
         try {
             contact = contactOf(request);
-        } catch (PatientServiceUnavailableException e) {
+        } catch (ContactUnavailableException e) {
             log.warn("Notification {} has to wait: {}", request.getId(), e.getMessage());
             tryAgainOrGiveUp(request, now);
             return;
@@ -107,7 +109,7 @@ public class Delivery {
         if (mayWorkLater && request.hasTriesLeft(settings.retryDelays())) {
             request.tryAgain(settings.retryDelays(), now);
         } else if (worked.isEmpty()) {
-            request.giveUp();
+            giveUp(request);
         } else {
             request.sent();
         }
@@ -117,14 +119,24 @@ public class Delivery {
         if (request.hasTriesLeft(settings.retryDelays())) {
             request.tryAgain(settings.retryDelays(), now);
         } else {
-            request.giveUp();
+            giveUp(request);
+        }
+    }
+
+    private static void giveUp(NotificationRequest request) {
+        request.giveUp();
+        if (request.getPriority() == Priority.CRITICAL) {
+            log.error("Critical notification {} reached nobody", request.getId());
         }
     }
 
     private Contact contactOf(NotificationRequest request) {
-        // Practitioners get their first messages with the critical lab values (M7)
-        return request.getRecipientType() == RecipientType.PATIENT
-                ? patients.contactOf(request.getRecipientId()).orElse(UNKNOWN)
-                : UNKNOWN;
+        UUID id = request.getRecipientId();
+        Optional<Contact> contact =
+                switch (request.getRecipientType()) {
+                    case PATIENT -> patients.contactOf(id);
+                    case PRACTITIONER -> practitioners.contactOf(id);
+                };
+        return contact.orElse(UNKNOWN);
     }
 }

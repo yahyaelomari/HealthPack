@@ -1,7 +1,7 @@
 package com.yahyaelomari.healthpack.notification.grpc;
 
 import com.yahyaelomari.healthpack.common.grpc.GrpcCalls;
-import com.yahyaelomari.healthpack.notification.exception.PatientServiceUnavailableException;
+import com.yahyaelomari.healthpack.notification.exception.ContactUnavailableException;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientContactRequest;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientContactResponse;
 import com.yahyaelomari.healthpack.proto.patient.PatientLookupServiceGrpc;
@@ -33,12 +33,8 @@ public class PatientClient {
                         stub,
                         deadline,
                         timed -> timed.getPatientContact(request),
-                        PatientServiceUnavailableException::new)
+                        cause -> new ContactUnavailableException("patient-service", cause))
                 .filter(GetPatientContactResponse::getFound)
-                .map(found -> new Contact(orNull(found.getEmail()), orNull(found.getPhone()), found.getDoNotContact()));
-    }
-
-    private static String orNull(String value) {
-        return value.isBlank() ? null : value;
+                .map(found -> Contact.of(found.getEmail(), found.getPhone(), found.getDoNotContact()));
     }
 }

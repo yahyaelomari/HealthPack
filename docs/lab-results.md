@@ -57,7 +57,13 @@ Three sources are compared, and whoever sees the biggest problem wins: the refer
 
 A critical value causes the fact `lab-result.critical` on the Kafka topic `healthpack.lab-alerts`, a second or two after it was saved. It names the order, the patient, the practitioner and the visit, and not the test or the value.
 
+notification-service reads it and writes to the practitioner who ordered the test, by email and, if that is set up, by text message. Quiet hours and switched off channels don't count here. The message names the order and not the patient, the test or the value. Several dangerous values of one order make one message. An alert older than a day is no longer sent. An administrator sets the address with `PUT /api/v1/practitioners/{id}/contact` in scheduling-service. Without one the message fails, and the service writes that to its log as an error.
+
 Measured again within 15 minutes, the same test of the same patient causes no second alert. It does if the value was too high and is now too low, and it does again after 15 minutes. `CRITICAL_VALUE_DEDUPE_WINDOW` changes the time. [ADR 14](adr/0014-critical-values-with-kafka-streams.md) explains how this works, and why an alert can arrive twice but never get lost.
+
+## In the patient's timeline
+
+The fact `lab-result.finalized` has IDs only. clinical-service reads it, asks lab-service over gRPC which test it was and how it went, and adds one line to the timeline. The values stay in lab-service, so there is one place that has them, and the line leads there with the ID of the order. While lab-service is down, Kafka brings the fact again. The line stays when the visit is cancelled later: the blood was measured, and nobody may overlook what was found in it.
 
 ## The answer
 

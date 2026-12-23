@@ -7,7 +7,7 @@
 #                                               with a login of its own, such as healthpack-laboratory
 #
 # Works for REST services that need only Postgres and Keycloak to start. A service that calls
-# patient, terminology or clinical-service over gRPC gets a real one beside it, so its calls answer instead of 503.
+# patient, terminology, clinical or scheduling-service over gRPC gets a real one beside it, so its calls answer instead of 503.
 # Exit: 0 clean, 1 findings, 2 the scan did not run properly. Reports: .factory/dast/<service>/
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -20,7 +20,7 @@ port=$(sed -nE 's/^server\.port=\$\{SERVER_PORT:([0-9]+)\}.*/\1/p' "$mod/src/mai
 db="${svc%-service}"; net="hp-dast-$$"; out="$PWD/.factory/dast/$svc"
 props="$mod/src/main/resources/application.properties"
 beside=(); projects="$mod"   # the services it calls
-for name in patient terminology clinical; do
+for name in patient terminology clinical scheduling; do
   if [[ $svc != "$name-service" ]] && grep -q "${name^^}_GRPC_TARGET" "$props"; then beside+=("$name"); projects+=",services/$name-service"; fi
 done
 rm -rf "$out"; mkdir -p "$out"; chmod 777 "$out"   # ZAP writes as its own user

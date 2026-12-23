@@ -15,9 +15,12 @@ public interface NotificationRequestRepository extends JpaRepository<Notificatio
 
     boolean existsByDedupeKey(String dedupeKey);
 
-    /** The status is written out and not a parameter, so that PostgreSQL can use the index on waiting rows. */
+    /**
+     * What is critical goes first. The status is written out and not a parameter, so that PostgreSQL can use the index
+     * on waiting rows.
+     */
     @Query("select r.id from NotificationRequest r where r.status = PENDING and r.nextAttemptAt <= :now"
-            + " order by r.nextAttemptAt, r.createdAt")
+            + " order by case when r.priority = CRITICAL then 0 else 1 end, r.nextAttemptAt, r.createdAt")
     List<UUID> findDue(Instant now, Limit limit);
 
     Page<NotificationRequest> findByStatus(NotificationStatus status, Pageable pageable);

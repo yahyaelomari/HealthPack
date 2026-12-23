@@ -143,6 +143,6 @@ public class PushSender implements ChannelSender {
         return json.writeValueAsBytes(Map.of(
                 "title", wording.getMessage(request.getTemplate() + ".subject", null, Locale.ENGLISH),
                 "body", wording.getMessage("push", null, Locale.ENGLISH),
-                "url", "/appointments"));
+                "url", request.getTemplate().page()));
     }
 }

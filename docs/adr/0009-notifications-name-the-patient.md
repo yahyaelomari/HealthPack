@@ -9,4 +9,5 @@
 - notification-service can't send while patient-service is down. It tries again after 1, 5 and 30 minutes and 2 hours, then marks the message as failed, where an administrator can see it.
 - Senders don't know the wording, so a text is changed in one place.
 - A crash right after the mail server took an email sends it a second time. Both have the same Message-ID, and many mailboxes show them as one.
+- A message to a practitioner works the same way, and scheduling-service has the address.
 - Email itself isn't private. The text says when and with whom, never why.

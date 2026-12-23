@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.yahyaelomari.healthpack.notification.exception.PatientServiceUnavailableException;
+import com.yahyaelomari.healthpack.notification.exception.ContactUnavailableException;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientContactRequest;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientContactResponse;
 import com.yahyaelomari.healthpack.proto.patient.PatientLookupServiceGrpc;
@@ -65,8 +65,8 @@ class PatientClientTest {
 
     @Test
     void anOutageIsNotMistakenForAnUnknownPatient() {
-        assertThatThrownBy(() -> client.contactOf(DOWN)).isInstanceOf(PatientServiceUnavailableException.class);
-        assertThatThrownBy(() -> client.contactOf(HANGING)).isInstanceOf(PatientServiceUnavailableException.class);
+        assertThatThrownBy(() -> client.contactOf(DOWN)).isInstanceOf(ContactUnavailableException.class);
+        assertThatThrownBy(() -> client.contactOf(HANGING)).isInstanceOf(ContactUnavailableException.class);
     }
 
     @Test

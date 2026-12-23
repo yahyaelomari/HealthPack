@@ -19,8 +19,11 @@ public class DeliveryJob {
 
     private static final Limit BATCH = Limit.of(100);
 
-    /** One message takes 20 seconds at worst, so a run ends long before the lock's five minutes. */
-    private static final Duration LONGEST_RUN = Duration.ofMinutes(2);
+    /**
+     * A critical message that arrives during a run is the first of the next one, so a run is short. One message takes 20
+     * seconds at worst, so even the last of a run ends long before the lock's five minutes.
+     */
+    private static final Duration LONGEST_RUN = Duration.ofSeconds(20);
 
     private final NotificationRequestRepository requests;
     private final Delivery delivery;
