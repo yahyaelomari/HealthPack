@@ -49,9 +49,13 @@ public class MessageWriter {
     /** The {0}, {1} and {2} of the wording. */
     private Object[] values(NotificationTemplate template, Map<String, String> variables) {
         String subject = say(template, "subject");
-        return template == NotificationTemplate.LAB_RESULT_CRITICAL
-                ? new Object[] {subject, variables.get(NotificationTemplate.LAB_ORDER)}
-                : new Object[] {subject, variables.get(NotificationTemplate.PRACTITIONER), timeIn(variables)};
+        return switch (template) {
+            case APPOINTMENT_BOOKED, APPOINTMENT_MOVED, APPOINTMENT_CANCELLED, APPOINTMENT_REMINDER ->
+                new Object[] {subject, variables.get(NotificationTemplate.PRACTITIONER), timeIn(variables)};
+            case LAB_RESULT_CRITICAL -> new Object[] {subject, variables.get(NotificationTemplate.LAB_ORDER)};
+            case CHAT_MESSAGE -> new Object[] {subject};
+            case PAYMENT_RECEIVED -> new Object[] {subject, variables.get(NotificationTemplate.INVOICE)};
+        };
     }
 
     private static String timeIn(Map<String, String> variables) {

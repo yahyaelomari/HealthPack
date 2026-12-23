@@ -319,7 +319,7 @@
           },
           "template" : {
             "type" : "string",
-            "enum" : [ "APPOINTMENT_BOOKED", "APPOINTMENT_MOVED", "APPOINTMENT_CANCELLED", "APPOINTMENT_REMINDER", "LAB_RESULT_CRITICAL" ]
+            "enum" : [ "APPOINTMENT_BOOKED", "APPOINTMENT_MOVED", "APPOINTMENT_CANCELLED", "APPOINTMENT_REMINDER", "LAB_RESULT_CRITICAL", "CHAT_MESSAGE", "PAYMENT_RECEIVED" ]
           },
           "priority" : {
             "type" : "string",

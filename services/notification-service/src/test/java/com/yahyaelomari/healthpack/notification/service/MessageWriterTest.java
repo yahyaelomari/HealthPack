@@ -76,6 +76,34 @@ class MessageWriterTest {
         assertThat(sms).isEqualTo("HealthPack: A dangerous lab value needs you now. Lab order " + order + ".");
     }
 
+    @Test
+    void aChatMessageSaysNeitherWhoWroteNorWhat() {
+        Email email = writer.email(NotificationTemplate.CHAT_MESSAGE, Map.of());
+
+        assertThat(email.subject()).isEqualTo("You have a new chat message");
+        assertThat(email.text())
+                .contains("Someone has written to you", "http://localhost:3030/chat", "one notice until you have read it")
+                // Practitioners get it too
+                .doesNotContain("you are a patient here", "appointment", "null", "{");
+        assertThat(email.html()).contains("href=\"http://localhost:3030/chat\"").doesNotContain(" th:", "${");
+        assertThat(writer.sms(NotificationTemplate.CHAT_MESSAGE, Map.of()))
+                .isEqualTo("HealthPack: You have a new chat message.");
+    }
+
+    @Test
+    void aPaymentNamesTheInvoice() {
+        Map<String, String> variables = Map.of("invoice", "2026-000214");
+
+        Email email = writer.email(NotificationTemplate.PAYMENT_RECEIVED, variables);
+
+        assertThat(email.subject()).isEqualTo("Thank you for your payment").doesNotContain("2026");
+        assertThat(email.text())
+                .contains("your payment for invoice 2026-000214", "http://localhost:3030/invoices")
+                .doesNotContain("appointment", "null");
+        assertThat(writer.sms(NotificationTemplate.PAYMENT_RECEIVED, variables))
+                .isEqualTo("HealthPack: Thank you for your payment. Invoice 2026-000214.");
+    }
+
     private static Map<String, String> variables(String practitioner) {
         return Map.of("practitioner", practitioner, "startsAt", "2099-01-05T09:00:00Z", "timeZone", "Europe/Paris");
     }
