@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.clinical.api.dto;
 
+import jakarta.annotation.Nullable;
 import com.yahyaelomari.healthpack.clinical.domain.ClinicalStatus;
 
 import java.time.Instant;
@@ -13,7 +14,7 @@ public record ConditionResponse(
         String code,
         String display,
         ClinicalStatus clinicalStatus,
-        LocalDate onsetDate,
+        @Nullable LocalDate onsetDate,
         Instant recordedAt,
         Instant createdAt,
         Instant updatedAt,

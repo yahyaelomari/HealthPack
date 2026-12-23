@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.patient.api.dto;
 
+import jakarta.annotation.Nullable;
 import com.yahyaelomari.healthpack.patient.domain.Gender;
 import com.yahyaelomari.healthpack.patient.domain.PatientStatus;
 
@@ -24,7 +25,7 @@ public record PatientResponse(
         int age,
         Gender gender,
         PatientStatus status,
-        LocalDate deceasedDate,
+        @Nullable LocalDate deceasedDate,
         ContactInfoDto contact,
         Instant createdAt,
         Instant updatedAt,

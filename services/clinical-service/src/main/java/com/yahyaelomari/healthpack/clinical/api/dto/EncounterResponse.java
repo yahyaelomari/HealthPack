@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.clinical.api.dto;
 
+import jakarta.annotation.Nullable;
 import com.yahyaelomari.healthpack.clinical.domain.EncounterStatus;
 import com.yahyaelomari.healthpack.clinical.domain.EncounterType;
 
@@ -11,12 +12,12 @@ public record EncounterResponse(
         UUID id,
         UUID patientId,
         UUID practitionerId,
-        UUID appointmentId,
+        @Nullable UUID appointmentId,
         EncounterType type,
         EncounterStatus status,
         Instant startedAt,
-        Instant endedAt,
-        String reason,
+        @Nullable Instant endedAt,
+        @Nullable String reason,
         Instant createdAt,
         Instant updatedAt,
         long version

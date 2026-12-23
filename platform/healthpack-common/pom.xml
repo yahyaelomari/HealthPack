@@ -98,6 +98,12 @@
         </dependency>
 
         <!-- Only for the reactive half of the JWT role converter (edge-gateway) -->
+        <!-- For the services that describe a REST API -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <optional>true</optional>
+        </dependency>
         <dependency>
             <groupId>io.projectreactor</groupId>
             <artifactId>reactor-core</artifactId>

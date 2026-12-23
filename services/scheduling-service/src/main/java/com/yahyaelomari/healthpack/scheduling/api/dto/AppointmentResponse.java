@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.scheduling.api.dto;
 
+import jakarta.annotation.Nullable;
 import com.yahyaelomari.healthpack.scheduling.domain.AppointmentStatus;
 
 import java.time.Instant;
@@ -13,7 +14,7 @@ public record AppointmentResponse(
         Instant slotStart,
         Instant slotEnd,
         AppointmentStatus status,
-        String reason,
+        @Nullable String reason,
         Instant createdAt,
         Instant updatedAt,
 

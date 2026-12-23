@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.patient.api.dto;
 
+import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
@@ -16,12 +17,12 @@ public record ContactInfoDto(
 
         @Email
         @Size(max = 255)
-        String email,
+        @Nullable String email,
 
         @Pattern(regexp = "^\\+?[0-9][0-9 ()./-]{5,31}$", message = "must be a valid phone number")
-        String phone,
+        @Nullable String phone,
 
         @Valid
-        AddressDto address
+        @Nullable AddressDto address
 ) {
 }

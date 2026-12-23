@@ -3,6 +3,7 @@ package com.yahyaelomari.healthpack.document.api.dto;
 import com.yahyaelomari.healthpack.document.domain.DocumentJob;
 import com.yahyaelomari.healthpack.document.domain.DocumentType;
 import com.yahyaelomari.healthpack.document.domain.JobStatus;
+import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -13,7 +14,7 @@ public record JobResponse(
         UUID patientId,
         JobStatus status,
         int attempts,
-        String correlationId,
+        @Nullable String correlationId,
         Instant createdAt,
         Instant updatedAt) {
 
