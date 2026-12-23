@@ -105,7 +105,7 @@ public class AppointmentService {
         }
         ZoneId zone = clinicClock.getZone();
         return appointmentRepository
-                .findStartingIn(
+                .findByPractitionerIdAndSlotStartGreaterThanEqualAndSlotStartLessThan(
                         practitionerId,
                         date.atStartOfDay(zone).toInstant(),
                         date.plusDays(1).atStartOfDay(zone).toInstant(),

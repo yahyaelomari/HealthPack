@@ -1,6 +1,7 @@
 package com.yahyaelomari.healthpack.scheduling.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yahyaelomari.healthpack.scheduling.config.ReminderProperties;
 import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
@@ -27,6 +28,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -105,6 +107,17 @@ class AppointmentListsTest extends AbstractIntegrationTest {
                 .isEmpty();
         assertThat(appointmentService.findByPractitionerAndDay(practitionerId, LocalDate.MAX, IN_ORDER))
                 .isEmpty();
+    }
+
+    /** The error handling in healthpack-common makes a 400 of this exception. Of others it makes a 500. */
+    @Test
+    void anUnknownSortFieldIsTheCallersMistakeInBothLists() {
+        Pageable nonsense = PageRequest.of(0, 20, Sort.by("nonsense"));
+
+        assertThatThrownBy(() -> appointmentService.findByPatientId(patientId, nonsense))
+                .isInstanceOf(PropertyReferenceException.class);
+        assertThatThrownBy(() -> appointmentService.findByPractitionerAndDay(practitionerId, MONDAY, nonsense))
+                .isInstanceOf(PropertyReferenceException.class);
     }
 
     @Test

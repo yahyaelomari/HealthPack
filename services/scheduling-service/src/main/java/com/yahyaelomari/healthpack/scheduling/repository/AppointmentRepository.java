@@ -44,8 +44,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     @Query("update Appointment a set a.remindAt = null where a in :reminded")
     void clearReminders(List<Appointment> reminded);
 
-    @Query("""
-            select a from Appointment a
-            where a.practitionerId = :practitionerId and a.slotStart >= :from and a.slotStart < :to""")
-    Page<Appointment> findStartingIn(UUID practitionerId, Instant from, Instant to, Pageable pageable);
+    /** Not as a query of our own: there, a caller's unknown sort field would end as a 500 instead of a 400. */
+    Page<Appointment> findByPractitionerIdAndSlotStartGreaterThanEqualAndSlotStartLessThan(
+            UUID practitionerId, Instant from, Instant to, Pageable pageable);
 }
