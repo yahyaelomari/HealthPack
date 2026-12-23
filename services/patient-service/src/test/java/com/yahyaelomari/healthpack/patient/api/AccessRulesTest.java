@@ -46,22 +46,24 @@ class AccessRulesTest {
     @MockitoBean
     private PatientAccess patientAccess;
 
-    @ParameterizedTest(name = "{0} {1}: patient {2}, practitioner {3}, admin {4}")
+    @ParameterizedTest(name = "{0} {1}: patient {2}, practitioner {3}, admin {4}, pharmacist {5}")
     @CsvSource(textBlock = """
-            GET,  /api/v1/patients/{id},              true, true,  true
-            GET,  /api/v1/patients/{id}/fhir,         true, true,  true
-            GET,  /api/v1/patients,                   false, true,  true
-            POST, /api/v1/patients,                   false, true,  true
-            PUT,  /api/v1/patients/{id},              false, true,  true
-            POST, /api/v1/patients/{id}/deactivate,   false, false, true
-            POST, /api/v1/patients/{id}/reactivate,   false, false, true
-            POST, /api/v1/patients/{id}/record-death, false, true,  false
+            GET,  /api/v1/patients/{id},              true, true, true, false
+            GET,  /api/v1/patients/{id}/fhir,         true, true, true, false
+            GET,  /api/v1/patients,                   false, true, true, true
+            POST, /api/v1/patients,                   false, true, true, false
+            PUT,  /api/v1/patients/{id},              false, true, true, false
+            POST, /api/v1/patients/{id}/deactivate,   false, false, true, false
+            POST, /api/v1/patients/{id}/reactivate,   false, false, true, false
+            POST, /api/v1/patients/{id}/record-death, false, true, false, false
             """)
     void eachRoleReachesOnlyItsOwnEndpoints(
-            String method, String path, boolean patient, boolean practitioner, boolean admin) throws Exception {
+            String method, String path, boolean patient, boolean practitioner, boolean admin, boolean pharmacist)
+            throws Exception {
         assertThat(letsIn(method, path, "PATIENT")).as("PATIENT").isEqualTo(patient);
         assertThat(letsIn(method, path, "PRACTITIONER")).as("PRACTITIONER").isEqualTo(practitioner);
         assertThat(letsIn(method, path, "ADMIN")).as("ADMIN").isEqualTo(admin);
+        assertThat(letsIn(method, path, "PHARMACIST")).as("PHARMACIST").isEqualTo(pharmacist);
     }
 
     @Test
