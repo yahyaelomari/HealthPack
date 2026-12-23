@@ -2,6 +2,7 @@ package com.yahyaelomari.healthpack.scheduling.service;
 
 import com.yahyaelomari.healthpack.scheduling.api.dto.BookAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentRequest;
+import com.yahyaelomari.healthpack.scheduling.config.ReminderProperties;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
 import com.yahyaelomari.healthpack.scheduling.domain.Slot;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
@@ -18,10 +19,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.support.TransactionOperations;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -58,6 +63,18 @@ class AppointmentServiceTest {
 
     @Mock
     private SlotHolds slotHolds;
+
+    @Mock
+    private PatientNotices notices;
+
+    @Spy
+    private TransactionOperations transaction = TransactionOperations.withoutTransaction();
+
+    @Spy
+    private ReminderProperties reminders = new ReminderProperties(Duration.ofHours(24), Duration.ofMinutes(5));
+
+    @Spy
+    private Clock clinicClock = Clock.systemUTC();
 
     @InjectMocks
     private AppointmentService appointmentService;

@@ -6,6 +6,8 @@ import com.yahyaelomari.healthpack.patient.domain.Patient;
 import com.yahyaelomari.healthpack.patient.repository.PatientRepository;
 import com.yahyaelomari.healthpack.proto.patient.BatchGetPatientsRequest;
 import com.yahyaelomari.healthpack.proto.patient.BatchGetPatientsResponse;
+import com.yahyaelomari.healthpack.proto.patient.GetPatientContactRequest;
+import com.yahyaelomari.healthpack.proto.patient.GetPatientContactResponse;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientRequest;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientResponse;
 import io.grpc.Status;
@@ -91,6 +93,77 @@ class PatientGrpcServiceTest {
         verify(responseObserver).onCompleted();
 
         assertThat(captor.getValue().getFound()).isFalse();
+    }
+
+    // --- getPatientContact tests ---
+
+    @Test
+    void theContactOfAPatientHasTheEmail() {
+        assertThat(contactOf(patient("john@example.com")))
+                .isEqualTo(GetPatientContactResponse.newBuilder()
+                        .setFound(true)
+                        .setEmail("john@example.com")
+                        .build());
+    }
+
+    @Test
+    void aPatientWithoutAnEmailOrAnyContactIsStillFound() {
+        GetPatientContactResponse nothing =
+                GetPatientContactResponse.newBuilder().setFound(true).build();
+
+        assertThat(contactOf(patient(null))).isEqualTo(nothing);
+        // Hibernate leaves the whole object out when all its columns are empty
+        Patient withoutContact = patient(null);
+        ReflectionTestUtils.setField(withoutContact, "contact", null);
+        assertThat(contactOf(withoutContact)).isEqualTo(nothing);
+    }
+
+    @Test
+    void nobodyWritesToAPatientWhoHasDied() {
+        Patient patient = patient("john@example.com");
+        patient.recordDeath(LocalDate.of(2026, 1, 1));
+
+        assertThat(contactOf(patient).getDoNotContact()).isTrue();
+    }
+
+    @Test
+    void anUnknownPatientHasNoContact() {
+        assertThat(contactOf(null).getFound()).isFalse();
+    }
+
+    private GetPatientContactResponse contactOf(Patient patient) {
+        UUID id = UUID.randomUUID();
+        when(patientRepository.findById(id)).thenReturn(Optional.ofNullable(patient));
+        List<GetPatientContactResponse> answers = new ArrayList<>();
+        patientGrpcService.getPatientContact(
+                GetPatientContactRequest.newBuilder().setId(id.toString()).build(), new StreamObserver<>() {
+                    @Override
+                    public void onNext(GetPatientContactResponse response) {
+                        answers.add(response);
+                    }
+
+                    @Override
+                    public void onError(Throwable error) {
+                        throw new AssertionError(error);
+                    }
+
+                    @Override
+                    public void onCompleted() {
+                        // one answer is all there is
+                    }
+                });
+        return answers.getFirst();
+    }
+
+    private static Patient patient(String email) {
+        return Patient.builder()
+                .mrn("P-2026-000002")
+                .firstName("John")
+                .lastName("Doe")
+                .birthDate(LocalDate.of(1990, 1, 1))
+                .gender(Gender.MALE)
+                .contact(ContactInfo.builder().email(email).build())
+                .build();
     }
 
     // --- batchGetPatients tests ---

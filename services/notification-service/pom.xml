@@ -27,6 +27,10 @@
             <groupId>com.yahyaelomari.healthpack</groupId>
             <artifactId>healthpack-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.yahyaelomari.healthpack</groupId>
+            <artifactId>healthpack-proto</artifactId>
+        </dependency>
 
         <!-- Web API: preferences and push subscription registration -->
         <dependency>
@@ -75,6 +79,22 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Sending runs in one copy of this service at a time -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+        </dependency>
+
+        <!-- gRPC client: whose login this is, and where a patient can be reached -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-grpc-client</artifactId>
+        </dependency>
+
         <!-- Messaging: send commands from RabbitMQ, critical values from Kafka -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -89,6 +109,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
+
+        <!-- The token this service shows when it calls another service over gRPC -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
         </dependency>
 
         <!-- Observability -->
@@ -135,6 +161,16 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-amqp-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-inprocess</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-grpc-client-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

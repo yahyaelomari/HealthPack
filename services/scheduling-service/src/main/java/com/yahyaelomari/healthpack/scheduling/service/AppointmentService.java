@@ -3,6 +3,7 @@ package com.yahyaelomari.healthpack.scheduling.service;
 import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.BookAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentRequest;
+import com.yahyaelomari.healthpack.scheduling.config.ReminderProperties;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
 import com.yahyaelomari.healthpack.scheduling.domain.Slot;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
@@ -23,6 +24,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -44,8 +46,11 @@ public class AppointmentService {
     private final AvailabilityService availabilityService;
     private final SlotHolds slotHolds;
     private final Clock clinicClock;
+    private final PatientNotices notices;
+    private final ReminderProperties reminders;
+    private final TransactionOperations transaction;
 
-    // No transaction here: the gRPC patient check must not hold a database connection. save() runs in its own.
+    // No transaction here: the gRPC patient check must not hold a database connection. Only the save has one.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AppointmentResponse book(BookAppointmentRequest request, String login) {
         if (!patientClient.exists(request.patientId())) {
@@ -67,7 +72,12 @@ public class AppointmentService {
                 .reason(request.reason())
                 .build();
 
-        AppointmentResponse booked = appointmentMapper.toResponse(saveOrThrowIfSlotTaken(appointment));
+        Appointment saved = transaction.execute(status -> {
+            Appointment stored = saveOrThrowIfSlotTaken(appointment);
+            notices.booked(stored);
+            return stored;
+        });
+        AppointmentResponse booked = appointmentMapper.toResponse(saved);
         slotHolds.release(request.practitionerId(), slot, login);
         return booked;
     }
@@ -108,7 +118,9 @@ public class AppointmentService {
     public AppointmentResponse cancel(UUID id, String reason) {
         Appointment appointment = getOrThrow(id);
         appointment.cancel(reason);
-        return appointmentMapper.toResponse(appointmentRepository.save(appointment));
+        Appointment cancelled = appointmentRepository.saveAndFlush(appointment);
+        notices.cancelled(cancelled);
+        return appointmentMapper.toResponse(cancelled);
     }
 
     public AppointmentResponse complete(UUID id) {
@@ -126,7 +138,9 @@ public class AppointmentService {
 
         requireOffered(appointment.getPractitionerId(), request.slotStart(), request.slotEnd());
         appointment.reschedule(request.slotStart(), request.slotEnd());
-        return appointmentMapper.toResponse(saveOrThrowIfSlotTaken(appointment));
+        Appointment moved = saveOrThrowIfSlotTaken(appointment);
+        notices.moved(moved);
+        return appointmentMapper.toResponse(moved);
     }
 
     private Appointment getOrThrow(UUID id) {
@@ -144,6 +158,7 @@ public class AppointmentService {
     // no_double_booking (V1__scheduling.sql) checks, and both can lose that
     // race the same two ways — see SlotUnavailableException's javadoc.
     private Appointment saveOrThrowIfSlotTaken(Appointment appointment) {
+        appointment.planReminder(reminders.leadTime(), clinicClock.instant());
         try {
             return appointmentRepository.saveAndFlush(appointment);
         } catch (DataIntegrityViolationException | CannotAcquireLockException e) {

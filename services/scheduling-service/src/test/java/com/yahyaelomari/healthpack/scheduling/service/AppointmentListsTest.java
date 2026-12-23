@@ -2,6 +2,7 @@ package com.yahyaelomari.healthpack.scheduling.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.yahyaelomari.healthpack.scheduling.config.ReminderProperties;
 import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
 import com.yahyaelomari.healthpack.scheduling.domain.Practitioner;
@@ -20,6 +21,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -33,6 +35,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 /** The lists against the real database, for a clinic in Paris: one hour ahead of UTC in January. */
 @DataJpaTest
 @Import({AppointmentService.class, AppointmentMapperImpl.class})
+@EnableConfigurationProperties(ReminderProperties.class)
 class AppointmentListsTest extends AbstractIntegrationTest {
 
     private static final LocalDate MONDAY = LocalDate.of(2099, 1, 5);
@@ -63,6 +66,9 @@ class AppointmentListsTest extends AbstractIntegrationTest {
 
     @MockitoBean
     private SlotHolds slotHolds;
+
+    @MockitoBean
+    private PatientNotices notices;
 
     private UUID practitionerId;
     private UUID patientId;

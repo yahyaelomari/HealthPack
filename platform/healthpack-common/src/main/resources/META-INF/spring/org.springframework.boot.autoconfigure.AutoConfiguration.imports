@@ -8,3 +8,5 @@ com.yahyaelomari.healthpack.common.grpc.ServiceTokenServerAutoConfiguration
 com.yahyaelomari.healthpack.common.correlation.CorrelationIdAutoConfiguration
 com.yahyaelomari.healthpack.common.cache.RedisCacheAutoConfiguration
 com.yahyaelomari.healthpack.common.tracing.TracePrivacyAutoConfiguration
+com.yahyaelomari.healthpack.common.scheduling.ScheduledJobsAutoConfiguration
+com.yahyaelomari.healthpack.common.outbox.OutboxAutoConfiguration

@@ -1,0 +1,21 @@
+package com.yahyaelomari.healthpack.notification.api.dto;
+
+import com.yahyaelomari.healthpack.notification.domain.NotificationPreference;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalTime;
+
+/** Quiet hours are null for someone who has none. */
+public record PreferenceResponse(
+        boolean emailEnabled,
+        @Schema(type = "string", example = "22:00") LocalTime quietStart,
+        @Schema(type = "string", example = "07:00") LocalTime quietEnd,
+        String timeZone) {
+
+    public static PreferenceResponse of(NotificationPreference preference) {
+        return new PreferenceResponse(
+                preference.isEmailEnabled(),
+                preference.getQuietStart(),
+                preference.getQuietEnd(),
+                preference.getTimeZone().getId());
+    }
+}
