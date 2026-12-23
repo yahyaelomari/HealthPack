@@ -1,0 +1,13 @@
+# Decision records
+
+One page per decision that would be expensive to change: what the problem was, what we chose, and what it costs.
+
+| # | Decision |
+|---|---|
+| 1 | [gRPC between services, REST for everyone else](0001-grpc-between-services.md) |
+| 2 | [An endpoint without a rule is closed](0002-deny-by-default.md) |
+| 3 | [identity-service knows whose record a login is](0003-own-records-through-identity-service.md) |
+| 4 | [Services show a token of their own](0004-service-tokens.md) |
+| 5 | [The database prevents double booking, Redis only makes it polite](0005-double-booking.md) |
+| 6 | [Without Redis the system gets slower, not wrong](0006-redis-failures.md) |
+| 7 | [No patient data in logs, traces or error messages](0007-no-patient-data-in-telemetry.md) |

@@ -7,7 +7,7 @@ where it's needed, when it's needed.
 HealthPack is an integrated care platform built as **15 Spring Boot microservices** that keep those
 pieces in sync by broadcasting to each other, so nobody has to remember to notify anybody.
 
-> **Status:** M1 — `patient-service`.
+> **Status:** M3 — a patient can log in, find a free slot and book it, through the gateway. Next: messaging and notifications (M4).
 > **Roadmap:** v0.1 Nov 2026 · v0.2 Dec 2026 · v0.3 Mar 2027 · v1.0 mid-2027
 > Built one service at a time. The table below marks what exists and what doesn't.
 
@@ -104,11 +104,11 @@ a dead-letter queue matter.
 
 | Service | HTTP | gRPC | Responsibility | Status |
 |---|---|---|---|---|
-| `edge-gateway` | 8500 | — | Routing, JWT validation, rate limiting | ⬜ M2 |
-| `identity-service` | 8501 | 9501 | Subject↔patient links, consent | ⬜ M9 |
+| `edge-gateway` | 8500 | — | Routing, JWT validation, rate limiting | ✅ M2 |
+| `identity-service` | 8501 | 9501 | Subject↔patient links, consent | 🚧 links done, consent M9 |
 | `patient-service` | 8502 | 9502 | Patient identity and demographics | ✅ M1 |
-| `scheduling-service` | 8503 | — | Availability, slots, appointments | ⬜ M3 |
-| `clinical-service` | 8504 | 9504 | Encounters, observations, conditions | ⬜ M6 |
+| `scheduling-service` | 8503 | — | Availability, slots, appointments | ✅ M3 |
+| `clinical-service` | 8504 | 9504 | Encounters, observations, conditions | 🚧 REST done, events M6 |
 | `lab-service` | 8505 | — | Lab orders, HL7 v2 ingestion, critical values | ⬜ M7 |
 | `pharmacy-service` | 8506 | — | Prescriptions, interaction checks | ⬜ M7 |
 | `billing-service` | 8507 | — | Invoices, Stripe payments | ⬜ M10 |
@@ -198,7 +198,7 @@ healthpack/
   entity are coupled through it.
 - **Integration tests use Testcontainers**, never H2 — the bugs worth catching only reproduce
   against the real database.
-- **Every real decision gets an ADR** in `docs/adr/`.
+- **Every real decision gets an ADR** in [`docs/adr/`](docs/adr/README.md).
 
 ---
 
