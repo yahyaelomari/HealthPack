@@ -96,6 +96,15 @@
             <artifactId>grpc-stub</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- Leaves a service alone for a moment when it doesn't answer. Its state shows up in the metrics -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-circuitbreaker</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-micrometer</artifactId>
+        </dependency>
 
         <!-- Only for the reactive half of the JWT role converter (edge-gateway) -->
         <!-- For the services that describe a REST API -->

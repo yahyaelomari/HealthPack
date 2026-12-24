@@ -6,6 +6,9 @@ import static org.assertj.core.api.Assertions.within;
 
 import com.yahyaelomari.healthpack.common.correlation.CorrelationId;
 import com.yahyaelomari.healthpack.common.scheduling.ScheduledJobsAutoConfiguration;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
@@ -128,6 +131,9 @@ class EventOutboxTest {
     @Autowired
     private LockProvider locks;
 
+    @Autowired
+    private OutboxAge age;
+
     private final UUID appointment = UUID.randomUUID();
 
     @DynamicPropertySource
@@ -189,6 +195,21 @@ class EventOutboxTest {
                 .readTree(published(APPOINTMENTS, appointment, 1).getFirst().value());
         assertThat(event.has("actor")).isFalse();
         assertThat(event.has("correlationid")).isFalse();
+    }
+
+    @Test
+    void howLongTheOldestFactHasBeenWaitingIsReported() {
+        MeterRegistry meters = new SimpleMeterRegistry();
+        age.bindTo(meters);
+        Gauge seconds =
+                meters.get("healthpack.outbox.age").tag("outbox", "events").gauge();
+        assertThat(seconds.value()).isZero();
+
+        store(APPOINTMENTS, "appointment.booked", appointment, Map.of());
+        jdbc.sql("UPDATE outbox_event SET created_at = now() - interval '90 seconds'")
+                .update();
+
+        assertThat(seconds.value()).isBetween(90.0, 120.0);
     }
 
     @Test

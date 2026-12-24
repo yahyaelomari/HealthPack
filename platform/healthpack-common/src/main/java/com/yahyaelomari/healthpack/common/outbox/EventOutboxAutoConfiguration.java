@@ -48,4 +48,9 @@ public class EventOutboxAutoConfiguration {
             JdbcClient jdbc, KafkaSender sender, @Value("${healthpack.events.topics}") Set<String> topics) {
         return new EventRelay(jdbc, sender, topics);
     }
+
+    @Bean
+    OutboxAge eventOutboxAge(JdbcClient jdbc) {
+        return OutboxAge.ofEvents(jdbc);
+    }
 }

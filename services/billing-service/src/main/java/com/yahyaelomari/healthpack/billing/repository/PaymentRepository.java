@@ -27,6 +27,8 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     Page<Payment> findByStatusIn(Collection<PaymentStatus> statuses, Pageable pageable);
 
+    long countByStatus(PaymentStatus status);
+
     /** The ones that somebody has to look at by now, the longest waiting first. */
     @Query("SELECT p.id FROM Payment p WHERE p.nextCheckAt <= :now ORDER BY p.nextCheckAt")
     List<UUID> findDue(Instant now, Limit limit);

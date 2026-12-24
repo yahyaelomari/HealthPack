@@ -168,7 +168,7 @@ cd web && npm ci && npm run dev
 |---|---|
 | Web app ([docs](docs/frontend.md)) | `http://localhost:3030` |
 | Swagger UI | `http://localhost:8502/swagger-ui.html` |
-| Grafana | `http://localhost:3000` |
+| Grafana ([docs](docs/observability.md)) | `http://localhost:3000` |
 | Mailpit inbox | `http://localhost:8025` |
 | RabbitMQ management | `http://localhost:15672` |
 | MinIO console | `http://localhost:9001` |

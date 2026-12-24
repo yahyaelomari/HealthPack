@@ -19,6 +19,8 @@ import com.yahyaelomari.healthpack.billing.stripe.StripeEventReader;
 import com.yahyaelomari.healthpack.billing.stripe.StripeGateway;
 import com.yahyaelomari.healthpack.billing.support.AbstractPaymentTest;
 import com.yahyaelomari.healthpack.common.error.StatusConflictException;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -60,6 +62,9 @@ class PaymentSagaTest extends AbstractPaymentTest {
 
     @Autowired
     private ClaimService claims;
+
+    @Autowired
+    private MeterRegistry meters;
 
     // ── Everything goes well ─────────────────────────────────────────────────
 
@@ -179,10 +184,14 @@ class PaymentSagaTest extends AbstractPaymentTest {
         UUID payment = steps.begin(issued()).id();
         STRIPE.answersOnly(400);
 
+        Gauge failed = meters.get("healthpack.payments.failed").gauge();
+        assertThat(failed.value()).isZero();
+
         passes(Duration.ofMinutes(1));
         job.goOnWithAll();
 
         assertThat(statusOf(payment)).isEqualTo(PaymentStatus.FAILED);
+        assertThat(failed.value()).isEqualTo(1); // what the alert looks at
     }
 
     @Test
