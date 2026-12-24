@@ -9,12 +9,13 @@ import ca.uhn.hl7v2.HL7Exception;
 import ca.uhn.hl7v2.HapiContext;
 import ca.uhn.hl7v2.model.DataTypeException;
 import ca.uhn.hl7v2.model.Message;
-import ca.uhn.hl7v2.model.Primitive;
+import ca.uhn.hl7v2.model.Segment;
 import ca.uhn.hl7v2.model.v251.datatype.DTM;
 import ca.uhn.hl7v2.model.v251.group.ORU_R01_OBSERVATION;
 import ca.uhn.hl7v2.model.v251.group.ORU_R01_ORDER_OBSERVATION;
 import ca.uhn.hl7v2.model.v251.group.ORU_R01_PATIENT_RESULT;
 import ca.uhn.hl7v2.model.v251.message.ORU_R01;
+import ca.uhn.hl7v2.model.v251.segment.MSH;
 import ca.uhn.hl7v2.model.v251.segment.OBR;
 import ca.uhn.hl7v2.model.v251.segment.OBX;
 import ca.uhn.hl7v2.parser.CanonicalModelClassFactory;
@@ -27,7 +28,9 @@ import jakarta.annotation.Nullable;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.DateTimeException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -56,16 +59,22 @@ public class LabMessages {
     private static final Pattern ABOVE = Pattern.compile(">=?\\s*(" + NUMBER + ")");
     /** MSH-10 has room for 20 characters, so a whole UUID would not fit. */
     private static final int CONTROL_ID_LENGTH = 20;
+    /** What the columns of received_message have room for. */
+    private static final int LONGEST_KEY = 199;
+    /** Two clocks are never quite the same. */
+    private static final Duration CLOCKS_DIFFER = Duration.ofMinutes(5);
 
     private static final int NO_OFFSET = -99;
     private static final String EXPLICITLY_EMPTY = "\"\"";
 
     private final HapiContext hl7;
     private final ZoneId zone;
+    private final Clock clock;
 
     /** @param zone where the laboratory is, for times without an offset */
-    public LabMessages(@Value("${healthpack.lab.zone}") ZoneId zone) {
+    public LabMessages(@Value("${healthpack.lab.zone}") ZoneId zone, Clock clock) {
         this.zone = zone;
+        this.clock = clock;
         // Laboratories send any version from 2.1 to 2.8. All are read as 2.5.1, which has the fields that matter here.
         // HAPI's own validation is off: what HealthPack needs is checked below, with better messages
         this.hl7 = new DefaultHapiContext(ValidationContextFactory.noValidation());
@@ -100,26 +109,59 @@ public class LabMessages {
             throw unsupported("Only ORU^R01 messages are accepted");
         }
         try {
-            String controlId = required(results.getMSH().getMessageControlID().getValue(), 199, "MSH-10 (control ID)");
-            List<ReportedOrder> orders = new ArrayList<>();
-            for (ORU_R01_PATIENT_RESULT patient : results.getPATIENT_RESULTAll()) {
-                UUID patientId = id(
-                        patient.getPATIENT()
-                                .getPID()
-                                .getPatientIdentifierList(0)
-                                .getIDNumber()
-                                .getValue(),
-                        "PID-3 (patient)");
-                for (ORU_R01_ORDER_OBSERVATION order : patient.getORDER_OBSERVATIONAll()) {
-                    orders.add(read(order, patientId));
-                }
+            MSH header = results.getMSH();
+            once(header, "", 3, 4, 10);
+            // T is for training and D for looking for a mistake: invented values, which nobody may be treated for
+            String purpose = header.getProcessingID().getProcessingID().getValue();
+            if (!isEmpty(purpose) && !"P".equals(purpose)) {
+                throw unsupported("Only messages about real patients are accepted (MSH-11 = P)");
             }
+            String application = fitting(header.getSendingApplication().encode(), LONGEST_KEY, "MSH-3 (application)");
+            String facility = fitting(header.getSendingFacility().encode(), LONGEST_KEY, "MSH-4 (facility)");
+            String controlId = required(header.getMessageControlID().getValue(), LONGEST_KEY, "MSH-10 (control ID)");
+            List<ReportedOrder> orders = ordersIn(results);
             if (orders.isEmpty()) {
                 throw wrong("The message has no results");
             }
-            return new LabReport(controlId, orders);
+            requireNothingElse(message, orders);
+            return new LabReport(application, facility, controlId, orders);
         } catch (HL7Exception e) {
             throw wrong("The message has a field that can't be read");
+        }
+    }
+
+    private List<ReportedOrder> ordersIn(ORU_R01 results) throws HL7Exception {
+        List<ReportedOrder> orders = new ArrayList<>();
+        Set<UUID> ids = new HashSet<>();
+        for (ORU_R01_PATIENT_RESULT patient : results.getPATIENT_RESULTAll()) {
+            UUID patientId = id(
+                    patient.getPATIENT()
+                            .getPID()
+                            .getPatientIdentifierList(0)
+                            .getIDNumber()
+                            .getValue(),
+                    "PID-3 (patient)");
+            for (ORU_R01_ORDER_OBSERVATION order : patient.getORDER_OBSERVATIONAll()) {
+                ReportedOrder reported = read(order, patientId);
+                if (!ids.add(reported.orderId())) {
+                    throw wrong("Order " + reported.orderId() + " is reported twice");
+                }
+                orders.add(reported);
+            }
+        }
+        return orders;
+    }
+
+    /** After a line such as SPM, HAPI files a value where this reader never looks. Without a word it would be lost. */
+    private static void requireNothingElse(Message message, List<ReportedOrder> read) throws HL7Exception {
+        long expected = read.size()
+                + read.stream().mapToLong(order -> order.values().size()).sum();
+        long there = message.encode()
+                .lines()
+                .filter(line -> line.startsWith("OBR") || line.startsWith("OBX"))
+                .count();
+        if (there != expected) {
+            throw wrong("The message has an OBR or OBX that is not in its place");
         }
     }
 
@@ -136,15 +178,17 @@ public class LabMessages {
     private ReportedOrder read(ORU_R01_ORDER_OBSERVATION order, UUID patientId) throws HL7Exception {
         OBR header = order.getOBR();
         UUID orderId = id(header.getPlacerOrderNumber().getEntityIdentifier().getValue(), "OBR-2 (order)");
+        String where = "Order " + orderId + ": ";
+        once(header, where, 2, 7, 25);
         if (!"F".equals(header.getResultStatus().getValue())) {
-            throw unsupported("Order " + orderId + ": only final results are accepted (OBR-25 = F)");
+            throw unsupported(where + "only final results are accepted (OBR-25 = F)");
         }
         List<ReportedValue> values = new ArrayList<>();
         Set<String> codes = new HashSet<>();
         for (ORU_R01_OBSERVATION observation : order.getOBSERVATIONAll()) {
             ReportedValue value = read(observation.getOBX(), header, orderId);
             if (!codes.add(value.code())) {
-                throw wrong("Order " + orderId + ": " + value.code() + " is reported twice");
+                throw wrong(where + value.code() + " is reported twice");
             }
             values.add(value);
         }
@@ -163,11 +207,18 @@ public class LabMessages {
                         .getValue())) {
             throw wrong(where + "OBX-3 needs a LOINC code (LN)");
         }
+        once(result, where, 2, 3, 5, 6, 7, 8, 11, 14);
+        String status = result.getObservationResultStatus().getValue();
+        // Without one, OBR-25 speaks for the whole order
+        if (!isEmpty(status) && !"F".equals(status)) {
+            throw unsupported(where + "only final values are accepted (OBX-11 = F)");
+        }
         if (!"NM".equals(result.getValueType().getValue())) {
             throw unsupported(where + "only numbers are accepted (OBX-2 = NM)");
         }
-        String number = ((Primitive) result.getObservationValue(0).getData()).getValue();
-        if (number == null || !PLAIN.matcher(number).matches()) {
+        // The whole field: getValue() would make 4.1 of 4.1^6.9
+        String number = result.getObservationValue(0).encode();
+        if (!PLAIN.matcher(number).matches()) {
             throw wrong(where + "OBX-5 is not a number");
         }
         String unit = required(result.getUnits().getIdentifier().getValue(), 32, "OBX-6 (unit)");
@@ -205,7 +256,7 @@ public class LabMessages {
     @Nullable
     private static Flag flag(OBX result, String where) {
         String flag = result.getAbnormalFlags(0).getValue();
-        if (flag == null || flag.isBlank() || flag.equals(EXPLICITLY_EMPTY)) {
+        if (isEmpty(flag)) {
             return null;
         }
         return switch (flag) {
@@ -228,9 +279,23 @@ public class LabMessages {
                     time.getYear(), time.getMonth(), time.getDay(), time.getHour(), time.getMinute(), time.getSecond());
             int offset = time.getGMTOffset();
             ZoneId there = offset == NO_OFFSET ? zone : ZoneOffset.ofHoursMinutes(offset / 100, offset % 100);
-            return local.atZone(there).toInstant();
+            Instant measuredAt = local.atZone(there).toInstant();
+            // It would be the patient's latest value until that day, and hide every newer one
+            if (measuredAt.isAfter(clock.instant().plus(CLOCKS_DIFFER))) {
+                throw wrong(where + "the time is in the future");
+            }
+            return measuredAt;
         } catch (DateTimeException | DataTypeException e) {
             throw wrong(where + "the time can't be read");
+        }
+    }
+
+    /** HAPI keeps a second value of any field, and whoever asks for the first one never hears of it. */
+    private static void once(Segment segment, String where, int... fields) throws HL7Exception {
+        for (int field : fields) {
+            if (segment.getField(field).length > 1) {
+                throw wrong(where + segment.getName() + "-" + field + " has more than one value");
+            }
         }
     }
 
@@ -243,9 +308,17 @@ public class LabMessages {
     }
 
     private static String required(@Nullable String value, int longest, String field) {
-        if (value == null || value.isBlank() || value.equals(EXPLICITLY_EMPTY)) {
+        if (isEmpty(value)) {
             throw wrong(field + " is missing");
         }
+        return fitting(value, longest, field);
+    }
+
+    private static boolean isEmpty(@Nullable String value) {
+        return value == null || value.isBlank() || value.equals(EXPLICITLY_EMPTY);
+    }
+
+    private static String fitting(String value, int longest, String field) {
         if (value.length() > longest) {
             throw wrong(field + " is longer than " + longest + " characters");
         }

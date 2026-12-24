@@ -91,6 +91,20 @@ class CriticalAlertTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void everyPractitionerWhoOrderedTheTestHearsOfIt() {
+        LabOrder first = reportDangerousPotassium();
+        LabOrder second = reportDangerousPotassium();
+        assertThat(second.getPatientId()).isEqualTo(first.getPatientId());
+
+        assertThat(List.of(first, second))
+                .allSatisfy(order -> assertThat(publishedAbout(AlertTopology.ALERTS, order.getId(), 1))
+                        .singleElement()
+                        .satisfies(alert -> assertThat(
+                                        alert.get("data").get("practitionerId").asString())
+                                .isEqualTo(order.getPractitionerId().toString())));
+    }
+
+    @Test
     void theStreamIsStartedAgainWhenItHasStopped() {
         await().atMost(Duration.ofSeconds(30)).until(this::isRunning);
         KafkaStreams stopped = stream.getKafkaStreams();

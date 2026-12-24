@@ -73,7 +73,11 @@ public class LabReportService {
     }
 
     private void save(String sender, LabReport report, Map<String, CodedConcept> tests) {
-        if (!received.add(sender, report.controlId())) {
+        if (!received.add(sender, report)) {
+            // Only now, because add() has waited for a copy of the service that was saving the same message
+            if (!isInTheRecord(report)) {
+                throw wrong("MSH-10: this control ID was used before for another message");
+            }
             log.info("A message of the laboratory {} arrived again, it is already in the record", sender);
             return;
         }
@@ -81,6 +85,22 @@ public class LabReportService {
         report.orders().stream()
                 .sorted(Comparator.comparing(ReportedOrder::orderId))
                 .forEach(reported -> save(reported, tests));
+    }
+
+    /** Whoever hears that everything is in the record never sends it again. So the number alone isn't enough. */
+    private boolean isInTheRecord(LabReport report) {
+        return report.orders().stream().allMatch(order -> {
+            List<LabResult> saved = results.findByLabOrderIdOrderByCode(order.orderId());
+            return saved.size() == order.values().size()
+                    && order.values().stream()
+                            .allMatch(value -> saved.stream().anyMatch(result -> isTheSame(value, result)));
+        });
+    }
+
+    private static boolean isTheSame(ReportedValue value, LabResult saved) {
+        return value.code().equals(saved.getCode())
+                && value.unit().equals(saved.getUnit())
+                && value.value().compareTo(saved.getValue()) == 0;
     }
 
     private void save(ReportedOrder reported, Map<String, CodedConcept> tests) {

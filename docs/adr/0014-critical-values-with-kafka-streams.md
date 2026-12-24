@@ -4,7 +4,7 @@
 
 **Decision.** lab-service decides whether a value is critical when it saves it. A small Kafka Streams program inside lab-service decides whether it is news.
 - A critical value goes through the outbox into a topic of the service's own, `lab-service.critical-values`. It is saved in the same transaction as the result, so no crash comes between the two.
-- **The key is the series:** the same test of the same patient, again too high or again too low. Kafka brings everything with the same key to the same copy of the service, so the copies need no lock.
+- **The key is the series:** the same test of the same patient, ordered by the same practitioner, again too high or again too low. When a second practitioner ordered it too, both hear of it. Kafka brings everything with the same key to the same copy of the service, so the copies need no lock.
 - The program remembers when each series last had an alert. Another value within 15 minutes is dropped. The time is the one when the value was saved. After an outage, hours of values arrive in one second, and by their arrival most would look like repeats.
 - What is left goes to `healthpack.lab-alerts` as the fact `lab-result.critical`. notification-service, the chat and the dashboard can each read it there.
 - Like every fact ([ADR 12](0012-facts-in-kafka.md)) it has IDs only. Which test it was and how high the value is stay in lab-service, behind a login.

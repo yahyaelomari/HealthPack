@@ -30,15 +30,19 @@ Each line is a segment, and its fields are numbered from 1 behind the name. In `
 
 | Field | What HealthPack does with it |
 |---|---|
-| `MSH-10` | The laboratory's number for the message. The same number from the same login is saved once |
-| `PID-3` | The patient. If the order is for someone else, the message is refused: two tubes may be mixed up |
-| `OBR-2` | The order, as given in the list of waiting orders |
+| `MSH-3`, `MSH-4`, `MSH-10` | The program and the laboratory that sent the message, and the number they gave it. Together with the login they say which message it is, and the same message is saved once |
+| `MSH-11` | Has to be `P`, or empty. A message for training (`T`) or for finding a mistake (`D`) is refused, because its values are invented |
+| `PID-3` | The patient. If the order is for someone else, the message is refused: two tubes may be mixed up. IDs of other systems can follow, they are not read |
+| `OBR-2` | The order, as given in the list of waiting orders. Each order can be in a message once |
 | `OBR-25` | Has to be `F`, final. Preliminary results and corrections aren't supported yet |
-| `OBX-2`, `OBX-5` | The value. Only numbers (`NM`) |
+| `OBX-11` | The same for one value: `F`, or empty, because `OBR-25` already speaks for the whole order |
+| `OBX-2`, `OBX-5` | The value. Only a number (`NM`), so neither `<0.5` nor two values as in `4.1~6.9` |
 | `OBX-3` | What was measured, a LOINC code that terminology-service knows |
-| `OBX-6`, `OBX-7` | The unit, and what is normal: `3.5-5.1`, `<100` or `>=60` |
-| `OBX-8` | What the laboratory thinks of the value, if it says so |
-| `OBX-14`, `OBR-7` | When it was measured, or else when the sample was taken. Without an offset, `CLINIC_TIME_ZONE` counts |
+| `OBX-6`, `OBX-7` | The unit, and what is normal: `3.5-5.1`, `<100` or `>=60`. Any other text counts as no range |
+| `OBX-8` | What the laboratory thinks of the value, if it says so. One mark, not two as in `H~HH` |
+| `OBX-14`, `OBR-7` | When it was measured, or else when the sample was taken. Without an offset, `CLINIC_TIME_ZONE` counts. More than 5 minutes ahead of our clock it is refused, because such a value would hide every newer one |
+
+Results never change, and an order takes them only once. So whatever could give one of these fields another meaning refuses the whole message instead of being skipped: a second value in a field, or an `OBX` that isn't below its order, for example after an `SPM`. Comments (`NTE`) are not read.
 
 The patient's name and birth date in `PID` are never read, stored or logged.
 
@@ -59,7 +63,7 @@ A critical value causes the fact `lab-result.critical` on the Kafka topic `healt
 
 notification-service reads it and writes to the practitioner who ordered the test, by email and, if that is set up, by text message. Quiet hours and switched off channels don't count here. The message names the order and not the patient, the test or the value. Several dangerous values of one order make one message. An alert older than a day is no longer sent. An administrator sets the address with `PUT /api/v1/practitioners/{id}/contact` in scheduling-service. Without one the message fails, and the service writes that to its log as an error.
 
-Measured again within 15 minutes, the same test of the same patient causes no second alert. It does if the value was too high and is now too low, and it does again after 15 minutes. `CRITICAL_VALUE_DEDUPE_WINDOW` changes the time. [ADR 14](adr/0014-critical-values-with-kafka-streams.md) explains how this works, and why an alert can arrive twice but never get lost.
+Measured again within 15 minutes, the same test of the same patient causes no second alert. It does if another practitioner ordered it, if the value was too high and is now too low, and again after 15 minutes. `CRITICAL_VALUE_DEDUPE_WINDOW` changes the time. [ADR 14](adr/0014-critical-values-with-kafka-streams.md) explains how this works, and why an alert can arrive twice but never get lost.
 
 ## In the patient's timeline
 
@@ -76,6 +80,8 @@ It is an HL7 message as well, and `MSA-1` says how it went.
 | `AR` | HealthPack doesn't take this kind of message | Report it another way |
 
 An HTTP error means that the message wasn't judged at all: 400 for something that isn't HL7, 401 or 403 for a wrong login, 503 when terminology-service is down. After a 503 or a lost connection the laboratory sends the same message again. If it was saved the first time, it gets `AA` and nothing is saved twice.
+
+A number that was used before gets `AA` only if every value in the message is in the record. Otherwise it is another message, for example because the laboratory's computer counts from 1 again after an update. It gets `AE`, nothing of it is saved, and the laboratory sends it again with a new number.
 
 A message is saved as a whole or not at all, so a laboratory never has to find out which half arrived.
 

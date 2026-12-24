@@ -24,16 +24,18 @@ public class CriticalValues {
         outbox.add(
                 TOPIC,
                 "lab-value.critical",
-                series(result),
+                series(order, result),
                 new Data(order.getId(), order.getPatientId(), order.getPractitionerId(), order.getEncounterId()));
     }
 
     /**
      * The same for every value that would be a repeat of this one: the same test of the same patient, again too high or
-     * again too low. As the key in Kafka it also brings them all to the same copy of the service.
+     * again too low, and ordered by the same practitioner. Another one hasn't heard of it yet. As the key in Kafka it
+     * also brings them all to the same copy of the service.
      */
-    private static UUID series(LabResult result) {
-        String repeated = result.getPatientId() + " " + result.getCode() + " " + result.getFlag();
+    private static UUID series(LabOrder order, LabResult result) {
+        String repeated = order.getPractitionerId() + " " + result.getPatientId() + " " + result.getCode() + " "
+                + result.getFlag();
         return UUID.nameUUIDFromBytes(repeated.getBytes(StandardCharsets.UTF_8));
     }
 

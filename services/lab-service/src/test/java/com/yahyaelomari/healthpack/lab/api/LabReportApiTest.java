@@ -1,6 +1,7 @@
 package com.yahyaelomari.healthpack.lab.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
@@ -34,6 +35,9 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -42,6 +46,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionOperations;
 
 /** From a laboratory's message to the record that the patient reads. */
 @SpringBootTest
@@ -64,6 +69,9 @@ class LabReportApiTest extends AbstractIntegrationTest {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @Autowired
+    private TransactionOperations transaction;
 
     @MockitoBean
     private CodeLookup codes;
@@ -132,6 +140,21 @@ class LabReportApiTest extends AbstractIntegrationTest {
         assertThat(criticalValuesOf(order)).isZero();
     }
 
+    /** AlertTopologyTest shows what follows: one alert for each series within 15 minutes. */
+    @Test
+    void theSameValueIsARepeatOnlyForThePractitionerWhoHeardOfIt() {
+        UUID practitioner = UUID.randomUUID();
+        LabOrder first = order(Priority.STAT, NINE, practitioner);
+        LabOrder again = order(Priority.STAT, NINE, practitioner);
+        LabOrder ofAnother = order(Priority.STAT, NINE);
+
+        List.of(first, again, ofAnother)
+                .forEach(order -> send(Messages.results(order.getId().toString(), patient, order.getId())
+                        .replace("|4.1|", "|6.9|")));
+
+        assertThat(seriesOf(again)).isEqualTo(seriesOf(first)).isNotEqualTo(seriesOf(ofAnother));
+    }
+
     @Test
     void theCourseOfOneValueIsNewestFirst() throws Exception {
         String first = Messages.results(
@@ -178,6 +201,64 @@ class LabReportApiTest extends AbstractIntegrationTest {
         assertThat(answers).allSatisfy(answer -> assertThat(answer.join()).contains("MSA|AA|"));
         assertThat(send(message)).contains("MSA|AA|");
         assertThat(results.findByLabOrderIdOrderByCode(order.getId())).hasSize(2);
+    }
+
+    /** One copy of the service has saved the message, but not committed yet, when the same one reaches another copy. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aCopyOfTheServiceWaitsForTheOneThatSavesTheSameMessage(boolean firstCopyCrashes) {
+        LabOrder order = order(Priority.ROUTINE, NINE);
+        String message = Messages.results(controlId, patient, order.getId());
+
+        CompletableFuture<String> second = transaction.execute(status -> {
+            assertThat(send(message)).contains("MSA|AA|");
+            CompletableFuture<String> waiting = CompletableFuture.supplyAsync(() -> send(message));
+            await().until(this::somebodyWaitsForALock);
+            if (firstCopyCrashes) {
+                status.setRollbackOnly();
+            }
+            return waiting;
+        });
+
+        assertThat(second.join()).contains("MSA|AA|");
+        assertThat(results.findByLabOrderIdOrderByCode(order.getId())).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"|LIS|, |LIS2|", "|LIS|, |LIS^1.2.3^ISO|", "|CITYLAB|, |VILLAGELAB|", "|LIS|CITYLAB|, |||"})
+    void twoComputersBehindOneLoginCanUseTheSameNumber(String one, String other) {
+        LabOrder first = order(Priority.ROUTINE, NINE);
+        LabOrder second = order(Priority.ROUTINE, NINE);
+
+        assertThat(send(Messages.results(controlId, patient, first.getId()))).contains("MSA|AA|");
+        assertThat(send(Messages.results(controlId, patient, second.getId()).replace(one, other)))
+                .contains("MSA|AA|");
+
+        assertThat(results.findByLabOrderIdOrderByCode(second.getId())).hasSize(2);
+    }
+
+    @Test
+    void aNumberThatWasUsedForAnotherMessageIsRefused() {
+        LabOrder answered = order(Priority.ROUTINE, NINE);
+        LabOrder waiting = order(Priority.ROUTINE, NINE);
+        String first = Messages.results(controlId, patient, answered.getId());
+        send(first);
+        String second = Messages.results(controlId, patient, waiting.getId());
+        String ofBoth = second + first.substring(first.indexOf("OBR|"));
+
+        String otherValue = first.replace("|4.1|", "|6.9|");
+        String otherUnit = first.replace("|mmol/L|", "|mg/dL|");
+        String oneValueLess = first.substring(0, first.indexOf("OBX|2"));
+
+        assertThat(List.of(second, ofBoth, otherValue, otherUnit, oneValueLess))
+                .allSatisfy(message -> assertThat(send(message))
+                        .contains("MSA|AE|", "control ID was used before for another message"));
+        assertThat(statusOf(waiting)).isEqualTo(OrderStatus.ORDERED);
+        assertThat(results.findByLabOrderIdOrderByCode(waiting.getId())).isEmpty();
+        assertThat(send(first)).contains("MSA|AA|");
+
+        assertThat(send(second.replace(controlId, controlId + "-2"))).contains("MSA|AA|");
+        assertThat(results.findByLabOrderIdOrderByCode(waiting.getId())).hasSize(2);
     }
 
     @Test
@@ -271,10 +352,14 @@ class LabReportApiTest extends AbstractIntegrationTest {
     }
 
     private LabOrder order(Priority priority, Instant orderedAt) {
+        return order(priority, orderedAt, UUID.randomUUID());
+    }
+
+    private LabOrder order(Priority priority, Instant orderedAt, UUID practitioner) {
         return orders.saveAndFlush(LabOrder.builder()
                 .encounterId(UUID.randomUUID())
                 .patientId(patient)
-                .practitionerId(UUID.randomUUID())
+                .practitionerId(practitioner)
                 .code("24321-2")
                 .display("Basic metabolic 2000 panel - Serum or Plasma")
                 .priority(priority)
@@ -289,6 +374,21 @@ class LabReportApiTest extends AbstractIntegrationTest {
                         WHERE topic = 'lab-service.critical-values' AND event -> 'data' ->> 'labOrderId' = :order""")
                 .param("order", order.getId().toString())
                 .query(Integer.class)
+                .single();
+    }
+
+    private String seriesOf(LabOrder order) {
+        return jdbc.sql("""
+                        SELECT subject FROM outbox_event
+                        WHERE topic = 'lab-service.critical-values' AND event -> 'data' ->> 'labOrderId' = :order""")
+                .param("order", order.getId().toString())
+                .query(String.class)
+                .single();
+    }
+
+    private boolean somebodyWaitsForALock() {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted)")
+                .query(Boolean.class)
                 .single();
     }
 
