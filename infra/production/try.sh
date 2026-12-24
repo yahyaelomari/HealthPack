@@ -94,22 +94,23 @@ from_vault_only() { # container: it asks Vault, and docker inspect shows none of
 
 # A person: an administrator logs in on the real login page and gets their first page, which passes through the web app,
 # Keycloak, the gateway, identity-service and its database
-password=$(openssl rand -hex 12)
-docker exec -i -e PASSWORD="$password" "$project-keycloak-1" bash -s > /dev/null 2>&1 <<'END'
-cd /opt/keycloak/bin
-./kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" --config /tmp/kcadm
-./kcadm.sh create users -r healthpack -s username=try.admin -s enabled=true -s email=try.admin@healthpack.test -s emailVerified=true -s firstName=Try -s lastName=Admin --config /tmp/kcadm
-./kcadm.sh set-password -r healthpack --username try.admin --new-password "$PASSWORD" --config /tmp/kcadm
-./kcadm.sh add-roles -r healthpack --uusername try.admin --rolename ADMIN --config /tmp/kcadm
-END
-page=$(visit "$domain" "$password" <<'END'
+password=$(COMPOSE_ARGUMENTS="-p $project ${files[*]} --env-file $here/settings" ./admin.sh try.admin try.admin@healthpack.test Try Admin 2> "$here/last.log") ||
+  { cat "$here/last.log"; bad "the first administrator is made"; }
+page=$(visit "$domain" "$password" "$(openssl rand -hex 12)" <<'END'
 get() { curl -s -m 20 --cacert /ca.pem -b /tmp/jar -c /tmp/jar -L "$@"; }
-form=$(get "https://$1/" | grep -o 'action="[^"]*"' | head -1 | cut -d'"' -f2 | sed 's/&amp;/\&/g')
-get --data-urlencode username=try.admin --data-urlencode "password=$2" "$form" -w '\nat %{url_effective} %{http_code}\n'
+form() { grep -o 'action="[^"]*"' | head -1 | cut -d'"' -f2 | sed 's/&amp;/\&/g'; }
+login=$(get "https://$1/" | form)
+choose=$(get --data-urlencode username=try.admin --data-urlencode "password=$2" "$login" | form)
+get -d "password-new=$3" -d "password-confirm=$3" "$choose" -w '\nat %{url_effective} %{http_code}\n'
 END
 ) || true
-check "an administrator logs in" grep -q "at https://$domain/ 200" <<< "$page"
+check "the first administrator logs in and has to choose a password" grep -q "at https://$domain/patients 200" <<< "$page"
 check "and gets a page that needs the gateway and a service" grep -q "Find a patient" <<< "$page"
+
+# The administration of Keycloak, like through an SSH tunnel: everything has to stay at that end of it
+tunnel=http://localhost:18581
+check "Keycloak's administration opens through a tunnel" grep -q "\"authServerUrl\": \"$tunnel\"" <<< "$(curl -s -m 15 -L "$tunnel/admin/")"
+check "and so does its login page" grep -q "action=\"$tunnel/realms/master/" <<< "$(curl -s -m 15 "$tunnel/realms/master/protocol/openid-connect/auth?client_id=security-admin-console&response_type=code&scope=openid&redirect_uri=$tunnel/admin/master/console/&code_challenge_method=S256&code_challenge=$(openssl rand -hex 32)")"
 
 # Without Grafana nothing may try to report to it: that would fill every log with errors
 check "no service looks for the Grafana that isn't there" refused grep -qE 'observability:4318|UnknownHostException: observability' <(compose logs --no-log-prefix 2>&1)

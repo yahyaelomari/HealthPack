@@ -86,7 +86,7 @@ check() { # file, private key
 }
 
 restore() { # file, private key
-  local volume running
+  local volume running safe
   running=$(compose ps --services --status running)
   volume=$(compose config --format json | jq -r '.volumes["postgres-data"].name')
   echo "This stops HealthPack and replaces all its databases with $(basename "$1"). Everything written since then is gone."
@@ -96,13 +96,23 @@ restore() { # file, private key
   unpack "$1" "$2" "$volume-restored" || { docker volume rm "$volume-restored" > /dev/null; fail "this backup can't be used. Nothing was changed"; }
   compose stop
   copy() { docker run --rm --network none -v "$1:/from:ro" -v "$2:/to" --entrypoint sh "$POSTGRES_IMAGE" -c 'find /to -mindepth 1 -delete && cp -a /from/. /to/'; }
-  docker volume create "$volume-before-restore" > /dev/null
-  copy "$volume" "$volume-before-restore"
+  # With the time in its name: after a second restore, the first one still has what was there in the beginning
+  safe="$volume-before-$(date -u +%Y-%m-%dT%H%M%SZ)"
+  docker volume create "$safe" > /dev/null
+  copy "$volume" "$safe"
   copy "$volume-restored" "$volume"
   docker volume rm "$volume-restored" > /dev/null
+  # The audit log went back in time as well, but not its place in Kafka, which still has the facts of the lost hours.
+  # So audit-service reads all of them again. It skips what it has
+  if grep -q '^audit-service$' <<< "$running"; then
+    compose up -d --wait kafka
+    compose exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 \
+      --group audit-service --reset-offsets --to-earliest --all-topics --execute > /dev/null ||
+      echo "backup: the audit log will not know what happened after this backup, because its place in Kafka could not be changed" >&2
+  fi
   # shellcheck disable=SC2086
   [[ -z "$running" ]] || compose up -d --wait --wait-timeout 600 $running
-  echo "Restored. What was there before is in the volume $volume-before-restore: remove it when you no longer need it"
+  echo "Restored. What was there before is in the volume $safe: remove it when you no longer need it"
 }
 
 case "${1:-}" in
