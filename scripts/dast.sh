@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DAST: OWASP ZAP attacks one service through its OpenAPI spec, logged in with a Keycloak token.
+# DAST: OWASP ZAP attacks one service through its OpenAPI spec or its GraphQL schema, logged in with a Keycloak token.
 # Everything it attacks is a throwaway copy on a private Docker network (Postgres, Keycloak, the
 # service), removed at the end. No host port is opened and the development databases are not touched.
 #
@@ -7,7 +7,7 @@
 #                                               with a login of its own, such as healthpack-laboratory
 #
 # Works for REST services that need only Postgres and Keycloak to start. A service that calls others over gRPC gets real
-# ones beside it (identity, patient, terminology, clinical, scheduling), and billing-service a stand-in for Stripe, so its
+# ones beside it (see the list below), and billing-service a stand-in for Stripe, so its
 # calls answer instead of 503. pat.jones and dr.doe are linked to the patient and the practitioner in quality/dast/.
 # Exit: 0 clean, 1 findings, 2 the scan did not run properly. Reports: .factory/dast/<service>/
 set -euo pipefail
@@ -21,13 +21,15 @@ port=$(sed -nE 's/^server\.port=\$\{SERVER_PORT:([0-9]+)\}.*/\1/p' "$mod/src/mai
 db="${svc%-service}"; net="hp-dast-$$"; out="$PWD/.factory/dast/$svc"
 props="$mod/src/main/resources/application.properties"
 beside=(); projects="$mod"   # the services it calls
-for name in identity patient terminology clinical scheduling; do
+for name in identity patient terminology clinical scheduling lab pharmacy; do
   if [[ $svc != "$name-service" ]] && grep -q "${name^^}_GRPC_TARGET" "$props"; then beside+=("$name"); projects+=",services/$name-service"; fi
 done
+schema=$(find "$mod/src/main/resources/graphql" -name '*.graphqls' 2>/dev/null | head -1 || true)   # empty for a REST service
 rm -rf "$out"; mkdir -p "$out"; chmod 777 "$out"   # ZAP writes as its own user
 
 use_jdk25
-( maven_lock; ./mvnw -B -ntp -q -pl "$projects" -am package -DskipTests )
+# shellcheck disable=SC2086   # several folders
+( maven_lock; forget_jars ${projects//,/ }; ./mvnw -B -ntp -q -pl "$projects" -am package -DskipTests )
 jar_of() { ls "$1"/target/*.jar | grep -v original | head -1; }
 cp "$(jar_of "$mod")" "$out/app.jar"
 for name in "${beside[@]}"; do cp "$(jar_of "services/$name-service")" "$out/$name.jar"; done
@@ -84,7 +86,7 @@ done
 docker run -d --name "$net-app" --network "$net" --network-alias app -v "$out/app.jar:/app.jar:ro,z" \
   -e DB_URL="jdbc:postgresql://db:5432/$db" "${kc_env[@]}" "${grpc_env[@]}" "${redis_env[@]}" "${stripe_env[@]}" \
   "$JRE_IMAGE" java -jar /app.jar >/dev/null
-wait_for "http://app:$port/v3/api-docs" "$net-app"
+wait_for "http://app:$port$([[ -n "$schema" ]] && echo /actuator/health/liveness || echo /v3/api-docs)" "$net-app"
 
 # The realm file holds invented demo users for local use
 pass=$(jq -r --arg u "$user" '.users[]|select(.username==$u)|.credentials[0].value' infra/keycloak/healthpack-realm.json)
@@ -100,18 +102,24 @@ code=$(web -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "htt
 # ZAP fills a UUID parameter with its name ("id"), which the service rejects before any real code runs.
 # Give it valid values, and rows to go with them if quality/dast/<service>.sql exists.
 uuid=11111111-1111-4111-8111-111111111111
-web "http://app:$port/v3/api-docs" | jq --arg id "$uuid" --arg url "http://app:$port" '
+if [[ -n "$schema" ]]; then   # for GraphQL, the hook sends queries with these values. ZAP makes the others from the schema
+  cp "$schema" "$out/schema.graphqls"; cp quality/dast/graphql.py "$out/"
+  what=(-t "http://app:$port/graphql" -f graphql --schema schema.graphqls --hook /zap/wrk/graphql.py)
+else
+  what=(-t openapi.json -f openapi)
+  web "http://app:$port/v3/api-docs" | jq --arg id "$uuid" --arg url "http://app:$port" '
   walk(if type=="object" and .format=="uuid" then .example=$id
        elif type=="object" and .format=="date-time" then .example="2026-01-05T10:00:00Z"
        elif type=="object" and has("in") and (.schema.example?!=null) then .example=.schema.example else . end) | .servers=[{url:$url}]' > "$out/openapi.json"
+fi
 seed="quality/dast/$svc.sql"
 if [[ -f "$seed" ]]; then docker exec -i "$net-db" psql -q -v ON_ERROR_STOP=1 -U healthpack -d "$db" < "$seed"
-else echo "dast: no $seed; requests for existing rows will only see 404"; fi
+elif [[ -z "$schema" ]]; then echo "dast: no $seed; requests for existing rows will only see 404"; fi
 
 echo "dast: attacking $svc as $user"
 rc=0
 docker run --rm --network "$net" -v "$out:/zap/wrk:rw,z" -e ZAP_AUTH_HEADER_VALUE="Bearer $token" -e ZAP_AUTH_HEADER_SITE=app \
-  "$ZAP_IMAGE" zap-api-scan.py -t openapi.json -f openapi -T 4 -z "-silent" -J report.json -r report.html > "$out/zap.log" 2>&1 || rc=$?
+  "$ZAP_IMAGE" zap-api-scan.py "${what[@]}" -T 4 -z "-silent" -J report.json -r report.html > "$out/zap.log" 2>&1 || rc=$?
 [[ -s "$out/report.json" ]] || { tail -15 "$out/zap.log" >&2; echo "dast: ZAP wrote no report (exit $rc)" >&2; exit 2; }
 docker logs "$net-app" > "$out/service.log" 2>&1
 grep -oE 'Total of [0-9]+ URLs' "$out/zap.log" || true
