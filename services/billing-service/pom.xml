@@ -62,6 +62,12 @@
             <artifactId>stripe-java</artifactId>
         </dependency>
 
+        <!-- FHIR R4 representation of a claim -->
+        <dependency>
+            <groupId>ca.uhn.hapi.fhir</groupId>
+            <artifactId>hapi-fhir-structures-r4</artifactId>
+        </dependency>
+
         <!-- Data -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -81,10 +87,14 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Messaging -->
+        <!-- Messaging: facts about invoices go to Kafka, the receipt and the message to the patient through RabbitMQ -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
 
         <!-- Scheduled jobs: one copy of the service runs each of them -->

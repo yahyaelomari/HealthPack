@@ -31,9 +31,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class InvoiceController {
 
-    /** Beyond this, the number of rows to skip doesn't fit into what the database driver takes. */
-    private static final int LAST_PAGE = 1_000_000;
-
     private final InvoiceService invoices;
     private final InvoiceAccess access;
 
@@ -42,8 +39,8 @@ public class InvoiceController {
     public Page<InvoiceSummaryResponse> find(
             @RequestParam(required = false) UUID patientId,
             @RequestParam(name = "status", defaultValue = "") Set<InvoiceStatus> statuses,
-            @RequestParam(defaultValue = "0") @Min(0) @Max(LAST_PAGE) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(Paging.LAST_PAGE) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(Paging.MAX_SIZE) int size,
             Authentication caller) {
         if (access.isAdmin(caller)) {
             return invoices.all(patientId, statuses, page, size);
@@ -62,8 +59,8 @@ public class InvoiceController {
     /** What can be put on an invoice. */
     @GetMapping("/prices")
     public Page<PriceResponse> prices(
-            @RequestParam(defaultValue = "0") @Min(0) @Max(LAST_PAGE) int page,
-            @RequestParam(defaultValue = "100") @Min(1) @Max(100) int size) {
+            @RequestParam(defaultValue = "0") @Min(0) @Max(Paging.LAST_PAGE) int page,
+            @RequestParam(defaultValue = "100") @Min(1) @Max(Paging.MAX_SIZE) int size) {
         return invoices.prices(page, size);
     }
 

@@ -112,7 +112,7 @@ a dead-letter queue matter.
 | `clinical-service` | 8504 | 9504 | Encounters, observations, conditions, timeline | ✅ M6 |
 | `lab-service` | 8505 | 9505 | Lab orders, HL7 v2 ingestion, critical values ([docs](docs/lab-results.md)) | ✅ M7 |
 | `pharmacy-service` | 8506 | — | Prescriptions, interaction checks ([docs](docs/prescriptions.md)) | ✅ M7 |
-| `billing-service` | 8507 | — | Invoices, Stripe payments ([docs](docs/billing.md)) | 🚧 invoices done, payments M10 |
+| `billing-service` | 8507 | — | Invoices, Stripe payments, insurance claims ([docs](docs/billing.md)) | ✅ M10 |
 | `terminology-service` | 8508 | 9508 | ICD-10, RxNorm, LOINC lookups, drug interactions ([docs](docs/terminology.md)) | ✅ M7 |
 | `bff-graphql` | 8509 | — | GraphQL for the frontend | ⬜ M8 |
 | `document-service` | 8510 | — | PDF rendering, signing, storage | ✅ M5 |

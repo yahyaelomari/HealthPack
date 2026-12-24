@@ -46,6 +46,8 @@ public class SecurityConfig {
                         .pathMatchers("/actuator/health/**").permitAll()
                         // A browser can't send a token with a WebSocket. chat-service lets nobody in without a ticket
                         .pathMatchers(HttpMethod.GET, "/ws/chat").permitAll()
+                        // Stripe has no login here. It signs what it sends, and billing-service checks that
+                        .pathMatchers(HttpMethod.POST, "/api/v1/webhooks/stripe").permitAll()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(
                         jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))

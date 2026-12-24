@@ -6,9 +6,9 @@
 #   scripts/dast.sh clinical-service [user]     user: dr.doe (default), pat.jones or admin.user, or a client
 #                                               with a login of its own, such as healthpack-laboratory
 #
-# Works for REST services that need only Postgres and Keycloak to start. A service that calls
-# identity, patient, terminology, clinical or scheduling-service over gRPC gets a real one beside it, so its calls answer
-# instead of 503. The logins pat.jones and dr.doe are linked to the patient and the practitioner in quality/dast/.
+# Works for REST services that need only Postgres and Keycloak to start. A service that calls others over gRPC gets real
+# ones beside it (identity, patient, terminology, clinical, scheduling), and billing-service a stand-in for Stripe, so its
+# calls answer instead of 503. pat.jones and dr.doe are linked to the patient and the practitioner in quality/dast/.
 # Exit: 0 clean, 1 findings, 2 the scan did not run properly. Reports: .factory/dast/<service>/
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -34,7 +34,7 @@ for name in "${beside[@]}"; do cp "$(jar_of "services/$name-service")" "$out/$na
 
 cleanup() {
   docker logs "$net-app" > "$out/service.log" 2>&1 || true
-  docker rm -fv "$net-app" "${beside[@]/#/$net-}" "$net-redis" "$net-kc" "$net-db" >/dev/null 2>&1 || true
+  docker rm -fv "$net-app" "${beside[@]/#/$net-}" "$net-redis" "$net-stripe" "$net-kc" "$net-db" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
   rm -f "$out"/*.jar
 }
@@ -57,6 +57,12 @@ if grep -q REDIS_HOST "$props"; then   # without it, some requests would only ev
   docker run -d --name "$net-redis" --network "$net" --network-alias redis redis:8-alpine >/dev/null
   redis_env=(-e REDIS_HOST=redis)
 fi
+stripe_env=()
+if grep -q STRIPE_API_BASE "$props"; then   # never the real one. The ZAP image has Python, so this needs no other image
+  docker run -d --name "$net-stripe" --network "$net" --network-alias stripe -v "$PWD/quality/dast/stripe.py:/stripe.py:ro,z" \
+    --entrypoint python3 "$ZAP_IMAGE" /stripe.py >/dev/null
+  stripe_env=(-e STRIPE_API_BASE=http://stripe:8000 -e STRIPE_API_KEY=invented -e STRIPE_WEBHOOK_SECRET=invented)
+fi
 issuer=http://keycloak:8080/realms/healthpack
 wait_for "$issuer" "$net-kc"
 kc_env=(-e KEYCLOAK_ISSUER_URI="$issuer" -e KEYCLOAK_JWKS_URI="$issuer/protocol/openid-connect/certs" -e KEYCLOAK_TOKEN_URI="$issuer/protocol/openid-connect/token")
@@ -76,7 +82,7 @@ for name in "${beside[@]}"; do
   if [[ -f "quality/dast/$name-service.sql" ]]; then docker exec -i "$net-db" psql -q -v ON_ERROR_STOP=1 -U healthpack -d "$name" < "quality/dast/$name-service.sql"; fi
 done
 docker run -d --name "$net-app" --network "$net" --network-alias app -v "$out/app.jar:/app.jar:ro,z" \
-  -e DB_URL="jdbc:postgresql://db:5432/$db" "${kc_env[@]}" "${grpc_env[@]}" "${redis_env[@]}" \
+  -e DB_URL="jdbc:postgresql://db:5432/$db" "${kc_env[@]}" "${grpc_env[@]}" "${redis_env[@]}" "${stripe_env[@]}" \
   "$JRE_IMAGE" java -jar /app.jar >/dev/null
 wait_for "http://app:$port/v3/api-docs" "$net-app"
 

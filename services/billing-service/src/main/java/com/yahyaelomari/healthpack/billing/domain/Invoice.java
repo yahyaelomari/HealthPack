@@ -74,6 +74,11 @@ public class Invoice {
     @Column(name = "void_reason")
     private String voidReason;
 
+    /** What insurers pay of it, in cents. Never more than the total. */
+    @Getter(AccessLevel.NONE)
+    @Column(name = "covered_amount", nullable = false)
+    private long coveredCents;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -97,6 +102,17 @@ public class Invoice {
     /** Computed here and nowhere else. It isn't stored, so it can't differ from the lines. */
     public Money getTotal() {
         return lines.stream().map(InvoiceLine::getTotal).reduce(new Money(0, currency), Money::plus);
+    }
+
+    /** What insurers pay of it. */
+    public Money getCovered() {
+        return new Money(coveredCents, currency);
+    }
+
+    /** What the patient still has to pay. Nothing, once it is paid or void. */
+    public Money getAmountDue() {
+        boolean closed = status == InvoiceStatus.PAID || status == InvoiceStatus.VOID;
+        return new Money(closed ? 0 : getTotal().cents() - coveredCents, currency);
     }
 
     public List<InvoiceLine> getLines() {
@@ -131,6 +147,33 @@ public class Invoice {
         this.number = number;
         this.issuedOn = issuedOn;
         this.dueOn = dueOn;
+    }
+
+    /** Only then can money or an insurer's answer change something. */
+    public void requireIssued() {
+        if (status != InvoiceStatus.ISSUED) {
+            throw new StatusConflictException("Invoice " + id + " is " + status + ", so there is nothing to pay");
+        }
+    }
+
+    /**
+     * An insurer pays a part of it, or all. The patient never owes less than nothing.
+     *
+     * @return whether nothing is left to pay, so that the invoice is paid
+     */
+    public boolean cover(long cents) {
+        requireIssued();
+        coveredCents += Math.min(cents, getAmountDue().cents());
+        if (getAmountDue().cents() > 0) {
+            return false;
+        }
+        markPaid();
+        return true;
+    }
+
+    public void markPaid() {
+        requireIssued();
+        status = InvoiceStatus.PAID;
     }
 
     /** Nobody has to pay it. It keeps its number, because a missing one looks like a hidden invoice. */

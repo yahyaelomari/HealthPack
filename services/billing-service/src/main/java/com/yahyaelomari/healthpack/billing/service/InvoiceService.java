@@ -4,16 +4,21 @@ import com.yahyaelomari.healthpack.billing.api.dto.InvoiceResponse;
 import com.yahyaelomari.healthpack.billing.api.dto.InvoiceSummaryResponse;
 import com.yahyaelomari.healthpack.billing.api.dto.PriceResponse;
 import com.yahyaelomari.healthpack.billing.config.BillingProperties;
+import com.yahyaelomari.healthpack.billing.domain.ClaimStatus;
 import com.yahyaelomari.healthpack.billing.domain.Invoice;
 import com.yahyaelomari.healthpack.billing.domain.InvoiceStatus;
+import com.yahyaelomari.healthpack.billing.domain.PaymentStatus;
 import com.yahyaelomari.healthpack.billing.domain.Price;
 import com.yahyaelomari.healthpack.billing.event.InvoiceFacts;
 import com.yahyaelomari.healthpack.billing.exception.InvoiceNotFoundException;
 import com.yahyaelomari.healthpack.billing.exception.UnknownPriceException;
 import com.yahyaelomari.healthpack.billing.mapper.InvoiceMapper;
+import com.yahyaelomari.healthpack.billing.repository.ClaimRepository;
 import com.yahyaelomari.healthpack.billing.repository.InvoiceNumbers;
 import com.yahyaelomari.healthpack.billing.repository.InvoiceRepository;
+import com.yahyaelomari.healthpack.billing.repository.PaymentRepository;
 import com.yahyaelomari.healthpack.billing.repository.PriceRepository;
+import com.yahyaelomari.healthpack.common.error.StatusConflictException;
 import jakarta.annotation.Nullable;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -26,7 +31,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Every change holds the invoice's row until it is saved. So a line can't slip into an invoice that is being issued, and
@@ -41,7 +48,11 @@ public class InvoiceService {
 
     private final InvoiceRepository invoices;
     private final PriceRepository prices;
+    private final PaymentRepository payments;
+    private final ClaimRepository claims;
     private final InvoiceNumbers numbers;
+    private final PaymentSaga saga;
+    private final TransactionOperations transaction;
     private final InvoiceFacts facts;
     private final InvoiceMapper mapper;
     private final BillingProperties settings;
@@ -102,8 +113,25 @@ public class InvoiceService {
         return save(invoice);
     }
 
+    /**
+     * First closes the page where the patient may be paying right now. No transaction is open meanwhile, because Stripe
+     * can take seconds to answer.
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public InvoiceResponse markVoid(UUID id, String reason) {
+        saga.closeOpenPaymentOf(id);
+        return transaction.execute(_ -> voidUnpaid(id, reason));
+    }
+
+    private InvoiceResponse voidUnpaid(UUID id, String reason) {
         Invoice invoice = hold(id);
+        if (payments.existsByInvoiceIdAndStatusIn(id, PaymentStatus.OPEN)) {
+            throw new StatusConflictException("The patient is paying invoice " + id + " right now. Please try again");
+        }
+        if (claims.existsByInvoiceIdAndStatus(id, ClaimStatus.OPEN)) {
+            throw new StatusConflictException(
+                    "An insurer is looking at invoice " + id + ". It can be made void once the claim has its answer");
+        }
         invoice.markVoid(reason);
         facts.voided(invoice);
         return save(invoice);

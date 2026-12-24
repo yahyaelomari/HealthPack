@@ -2,7 +2,7 @@
   "openapi" : "3.1.0",
   "info" : {
     "title" : "Billing Service API",
-    "description" : "Invoices for finished visits",
+    "description" : "Invoices for finished visits, payments with Stripe, and claims to insurers",
     "version" : "v1"
   },
   "servers" : [ {
@@ -13,6 +13,26 @@
     "bearerAuth" : [ ]
   } ],
   "paths" : {
+    "/api/v1/webhooks/stripe" : {
+      "post" : {
+        "tags" : [ "stripe-webhook-controller" ],
+        "operationId" : "receive",
+        "parameters" : [ {
+          "name" : "Stripe-Signature",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [ ]
+      }
+    },
     "/api/v1/invoices/{id}/void" : {
       "post" : {
         "tags" : [ "invoice-controller" ],
@@ -43,6 +63,80 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/{id}/payments" : {
+      "get" : {
+        "tags" : [ "payment-controller" ],
+        "operationId" : "ofInvoice",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 1000000,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelPaymentResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "payment-controller" ],
+        "operationId" : "start",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentPageResponse"
                 }
               }
             }
@@ -107,6 +201,181 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/{id}/claims" : {
+      "get" : {
+        "tags" : [ "claim-controller" ],
+        "operationId" : "ofInvoice_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 1000000,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelClaimResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "claim-controller" ],
+        "operationId" : "submit",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubmitClaimRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClaimResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/claims/{id}/answer" : {
+      "post" : {
+        "tags" : [ "claim-controller" ],
+        "operationId" : "answer",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnswerClaimRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClaimResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments" : {
+      "get" : {
+        "tags" : [ "payment-controller" ],
+        "operationId" : "all",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ ],
+            "items" : {
+              "type" : "string",
+              "enum" : [ "STARTED", "WAITING", "PAID", "EXPIRED", "REFUNDING", "REFUNDED", "FAILED" ]
+            },
+            "uniqueItems" : true
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 1000000,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelPaymentResponse"
                 }
               }
             }
@@ -244,6 +513,29 @@
         }
       }
     },
+    "/api/v1/claims/{id}/fhir" : {
+      "get" : {
+        "tags" : [ "claim-controller" ],
+        "operationId" : "asFhir",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/fhir+json" : { }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invoices/{id}/lines/{lineId}" : {
       "delete" : {
         "tags" : [ "invoice-controller" ],
@@ -350,6 +642,12 @@
           "total" : {
             "$ref" : "#/components/schemas/Money"
           },
+          "covered" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "amountDue" : {
+            "$ref" : "#/components/schemas/Money"
+          },
           "issuedOn" : {
             "type" : [ "string", "null" ],
             "format" : "date"
@@ -366,7 +664,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "createdAt", "dueOn", "encounterId", "id", "issuedOn", "lines", "number", "patientId", "status", "total", "voidReason" ]
+        "required" : [ "amountDue", "covered", "createdAt", "dueOn", "encounterId", "id", "issuedOn", "lines", "number", "patientId", "status", "total", "voidReason" ]
       },
       "Money" : {
         "type" : "object",
@@ -380,6 +678,19 @@
           }
         },
         "required" : [ "cents", "currency" ]
+      },
+      "PaymentPageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "paymentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "paymentId", "url" ]
       },
       "AddLineRequest" : {
         "type" : "object",
@@ -397,6 +708,150 @@
           }
         },
         "required" : [ "code", "quantity" ]
+      },
+      "SubmitClaimRequest" : {
+        "type" : "object",
+        "properties" : {
+          "insurer" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "memberNumber" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "insurer", "memberNumber" ]
+      },
+      "ClaimResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invoiceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "ACCEPTED", "DENIED" ]
+          },
+          "insurer" : {
+            "type" : "string"
+          },
+          "memberNumber" : {
+            "type" : "string"
+          },
+          "coveredCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "submittedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "answeredAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "answeredAt", "coveredCents", "id", "insurer", "invoiceId", "memberNumber", "reason", "status", "submittedAt" ]
+      },
+      "AnswerClaimRequest" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string",
+            "enum" : [ "ACCEPTED", "DENIED" ]
+          },
+          "coveredCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "minimum" : 1
+          },
+          "reason" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "decision" ]
+      },
+      "PageMetadata" : {
+        "type" : "object",
+        "properties" : {
+          "size" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "number", "size", "totalElements", "totalPages" ]
+      },
+      "PagedModelPaymentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
+      "PaymentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invoiceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "STARTED", "WAITING", "PAID", "EXPIRED", "REFUNDING", "REFUNDED", "FAILED" ]
+          },
+          "amount" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "sessionId" : {
+            "type" : [ "string", "null" ]
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "paidAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "amount", "id", "invoiceId", "paidAt", "sessionId", "startedAt", "status" ]
       },
       "InvoiceSummaryResponse" : {
         "type" : "object",
@@ -423,6 +878,9 @@
           "total" : {
             "$ref" : "#/components/schemas/Money"
           },
+          "amountDue" : {
+            "$ref" : "#/components/schemas/Money"
+          },
           "issuedOn" : {
             "type" : [ "string", "null" ],
             "format" : "date"
@@ -436,29 +894,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "createdAt", "dueOn", "encounterId", "id", "issuedOn", "number", "patientId", "status", "total" ]
-      },
-      "PageMetadata" : {
-        "type" : "object",
-        "properties" : {
-          "size" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "number" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "totalElements" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "totalPages" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        },
-        "required" : [ "number", "size", "totalElements", "totalPages" ]
+        "required" : [ "amountDue", "createdAt", "dueOn", "encounterId", "id", "issuedOn", "number", "patientId", "status", "total" ]
       },
       "PagedModelInvoiceSummaryResponse" : {
         "type" : "object",
@@ -467,6 +903,21 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/InvoiceSummaryResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
+      "PagedModelClaimResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClaimResponse"
             }
           },
           "page" : {

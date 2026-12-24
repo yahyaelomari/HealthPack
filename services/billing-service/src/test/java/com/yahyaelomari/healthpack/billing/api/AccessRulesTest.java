@@ -8,7 +8,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.yahyaelomari.healthpack.billing.config.SecurityConfig;
+import com.yahyaelomari.healthpack.billing.service.ClaimService;
 import com.yahyaelomari.healthpack.billing.service.InvoiceService;
+import com.yahyaelomari.healthpack.billing.service.PaymentSaga;
+import com.yahyaelomari.healthpack.billing.service.PaymentService;
+import com.yahyaelomari.healthpack.billing.stripe.StripeEventReader;
 import com.yahyaelomari.healthpack.common.security.KeycloakRealmRoleConverter;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * Who gets past the filter chain. The services are mocks, so any answer but a 401 or 403 means the caller was let in.
  * Whose invoices a patient may open is InvoiceApiTest.
  */
-@WebMvcTest(InvoiceController.class)
+@WebMvcTest({InvoiceController.class, PaymentController.class, ClaimController.class, StripeWebhookController.class})
 @Import(SecurityConfig.class)
 class AccessRulesTest {
 
@@ -41,6 +45,18 @@ class AccessRulesTest {
 
     @MockitoBean
     private InvoiceAccess access;
+
+    @MockitoBean
+    private PaymentSaga saga;
+
+    @MockitoBean
+    private PaymentService payments;
+
+    @MockitoBean
+    private ClaimService claims;
+
+    @MockitoBean
+    private StripeEventReader events;
 
     @BeforeEach
     void itIsTheirOwn() {
@@ -56,6 +72,15 @@ class AccessRulesTest {
             DELETE, /api/v1/invoices/{id}/lines/{id}, false, false, true
             POST,   /api/v1/invoices/{id}/issue,      false, false, true
             POST,   /api/v1/invoices/{id}/void,       false, false, true
+            POST,   /api/v1/invoices/{id}/payments,   true,  false, false
+            GET,    /api/v1/invoices/{id}/payments,   true,  false, true
+            GET,    /api/v1/payments,                 false, false, true
+            POST,   /api/v1/invoices/{id}/claims,     false, false, true
+            GET,    /api/v1/invoices/{id}/claims,     true,  false, true
+            POST,   /api/v1/claims/{id}/answer,       false, false, true
+            GET,    /api/v1/claims/{id}/fhir,         false, false, true
+            GET,    /api/v1/webhooks/stripe,          false, false, false
+            POST,   /api/v1/webhooks/other,           false, false, false
             GET,    /api/v1/not-a-thing,              false, false, false
             """)
     void eachRoleReachesOnlyItsOwnEndpoints(
@@ -70,6 +95,19 @@ class AccessRulesTest {
     @Test
     void noTokenIsA401() throws Exception {
         mockMvc.perform(request(HttpMethod.GET, "/api/v1/invoices/" + ID)).andExpect(status().isUnauthorized());
+    }
+
+    /** It has no token and no CSRF token either. What it sends has to be signed, which is PaymentApiTest. */
+    @Test
+    void stripeNeedsNoLogin() throws Exception {
+        mockMvc.perform(request(HttpMethod.POST, "/api/v1/webhooks/stripe")).andExpect(status().isOk());
+    }
+
+    /** The protection against misused logins is off for Stripe alone. */
+    @Test
+    void anyOtherChangeWithoutATokenIsRefused() throws Exception {
+        mockMvc.perform(request(HttpMethod.POST, "/api/v1/invoices/" + ID + "/payments"))
+                .andExpect(status().isForbidden());
     }
 
     // The role travels as Keycloak sends it, so the converter from healthpack-common is part of what is tested.

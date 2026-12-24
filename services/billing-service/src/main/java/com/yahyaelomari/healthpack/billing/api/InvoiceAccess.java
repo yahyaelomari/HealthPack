@@ -34,6 +34,14 @@ class InvoiceAccess {
         throw new InvoiceNotFoundException(id);
     }
 
+    /** For what only the patient does, such as paying. An administrator who is a patient here too pays their own ones. */
+    void requireOwn(UUID id, Authentication caller) {
+        InvoiceResponse invoice = invoices.findById(id);
+        if (invoice.number() == null || !isPatient(caller, invoice.patientId())) {
+            throw new InvoiceNotFoundException(id);
+        }
+    }
+
     boolean isAdmin(Authentication caller) {
         return caller.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)

@@ -76,6 +76,18 @@ class GatewayJwtSecurityTest {
         webTestClient.post().uri("/api/v1/chat/tickets").exchange().expectStatus().isUnauthorized();
     }
 
+    /** Nothing listens on the port of billing-service here, so anything but a refusal means that it was let through. */
+    @Test
+    void onlyTheMessagesOfStripeNeedNoToken() {
+        webTestClient.post().uri("/api/v1/webhooks/stripe")
+                .exchange()
+                .expectStatus().value(status -> assertThat(status).isNotIn(401, 403));
+
+        webTestClient.get().uri("/api/v1/webhooks/stripe").exchange().expectStatus().isUnauthorized();
+        webTestClient.post().uri("/api/v1/webhooks/other").exchange().expectStatus().isUnauthorized();
+        webTestClient.get().uri("/api/v1/invoices").exchange().expectStatus().isUnauthorized();
+    }
+
     @Test
     void aRequestWithARealTokenPassesAuthentication() {
         String token = KEYCLOAK.getAccessToken("healthpack", "healthpack-web", "dr.doe", "changeit");
