@@ -19,6 +19,11 @@
     "plugins": [
       {
         "name": "next"
+      },
+      {
+        "name": "gql.tada/ts-plugin",
+        "schema": "./openapi/bff.graphql",
+        "tadaOutputLocation": "./src/api/bff.d.ts"
       }
     ],
     "paths": {

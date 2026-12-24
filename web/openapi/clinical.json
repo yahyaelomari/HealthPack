@@ -500,6 +500,9 @@
           "reason" : {
             "type" : [ "string", "null" ]
           },
+          "cancelReason" : {
+            "type" : [ "string", "null" ]
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -513,7 +516,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "appointmentId", "createdAt", "endedAt", "id", "patientId", "practitionerId", "reason", "startedAt", "status", "type", "updatedAt", "version" ]
+        "required" : [ "appointmentId", "cancelReason", "createdAt", "endedAt", "id", "patientId", "practitionerId", "reason", "startedAt", "status", "type", "updatedAt", "version" ]
       },
       "FinishEncounterRequest" : {
         "type" : "object",

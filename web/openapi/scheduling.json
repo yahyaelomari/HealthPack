@@ -778,6 +778,9 @@
           "reason" : {
             "type" : [ "string", "null" ]
           },
+          "cancelReason" : {
+            "type" : [ "string", "null" ]
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -791,7 +794,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "createdAt", "id", "patientId", "practitionerId", "reason", "slotEnd", "slotStart", "status", "updatedAt", "version" ]
+        "required" : [ "cancelReason", "createdAt", "id", "patientId", "practitionerId", "reason", "slotEnd", "slotStart", "status", "updatedAt", "version" ]
       },
       "HoldSlotRequest" : {
         "type" : "object",

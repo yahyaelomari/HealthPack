@@ -16,3 +16,9 @@
 .visits [data-status='cancelled'] time {
   text-decoration: line-through;
 }
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

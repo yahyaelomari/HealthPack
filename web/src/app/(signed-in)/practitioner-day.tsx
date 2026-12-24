@@ -59,7 +59,10 @@ export async function PractitionerDay({ practitionerId, day }: Readonly<{ practi
                   </td>
                   <td>{visit.patientName ?? 'The name can’t be shown right now'}</td>
                   <td>{visit.reason}</td>
-                  <td>{STATUS[visit.status]}</td>
+                  <td>
+                    {STATUS[visit.status]}
+                    {visit.cancelReason && `: ${visit.cancelReason}`}
+                  </td>
                   <td>{actionFor(visit, times)}</td>
                 </tr>
               ))}
@@ -74,7 +77,16 @@ export async function PractitionerDay({ practitionerId, day }: Readonly<{ practi
 function actionFor(visit: Visit, times: ClinicTimes) {
   const step = nextStep(visit);
   const about = `${times.time(visit.slotStart)}, ${visit.patientName ?? 'name unknown'}`;
-  return step && <VisitAction id={visit.id} step={step} about={about} />;
+  return (
+    <div className={styles.steps}>
+      {step === 'complete' && (
+        <Link className={button.main} href={`/visits/new?appointment=${visit.id}`} aria-label={`Visit: ${about}`}>
+          Visit
+        </Link>
+      )}
+      {step && <VisitAction id={visit.id} step={step} about={about} />}
+    </div>
+  );
 }
 
 /** A requested appointment waits for a yes, and a confirmed one can be done once it has begun. */

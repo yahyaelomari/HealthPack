@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import type { paths as AuditPaths } from '@/api/audit';
 import type { paths as BillingPaths } from '@/api/billing';
 import type { paths as ChatPaths } from '@/api/chat';
+import type { paths as ClinicalPaths } from '@/api/clinical';
 import type { paths as DocumentPaths } from '@/api/document';
 import type { paths as IdentityPaths } from '@/api/identity';
 import type { paths as LabPaths } from '@/api/lab';
@@ -25,7 +26,7 @@ interface Reply<T> {
 }
 
 /** Calls the gateway as the person who is logged in. Nothing is cached: these are patient records. */
-async function asCaller(request: Request): Promise<Response> {
+export async function asCaller(request: Request): Promise<Response> {
   const session = await readSession(await cookies());
   const headers = new Headers(request.headers);
   if (session) {
@@ -44,6 +45,7 @@ function options(): ClientOptions {
 export const audit = () => createClient<AuditPaths>(options());
 export const billing = () => createClient<BillingPaths>(options());
 export const chat = () => createClient<ChatPaths>(options());
+export const clinical = () => createClient<ClinicalPaths>(options());
 export const documents = () => createClient<DocumentPaths>(options());
 export const identity = () => createClient<IdentityPaths>(options());
 export const lab = () => createClient<LabPaths>(options());

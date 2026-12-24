@@ -1,0 +1,54 @@
+.picker {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.picker label {
+  font-weight: 600;
+}
+
+.picker input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+}
+
+.picker ul {
+  position: absolute;
+  top: 4.75rem;
+  z-index: 1;
+  width: 100%;
+  max-height: 18rem;
+  margin: 0;
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+  box-shadow: 0 0.5rem 1.5rem rgb(23 48 43 / 18%);
+}
+
+.picker ul[hidden] {
+  display: none;
+}
+
+.picker li {
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+}
+
+.picker li:hover,
+.picker li[aria-selected='true'] {
+  background: var(--teal-pale);
+}
+
+.count {
+  color: var(--muted);
+  font-size: 0.95rem;
+}

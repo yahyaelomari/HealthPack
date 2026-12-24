@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { gatewayWith, pageOf } from '../../test/gateway';
+import { gatewayWith, pageOf, patientsNamed } from '../../test/gateway';
 import { entriesFor, hrefOf, lastCheck, wantedIn } from './audit';
 import { factInWords } from './audit-words';
 import { clinicTimes } from './times';
@@ -37,7 +37,7 @@ describe('the entries', () => {
   it('are asked for from the first day until the end of the last one, by the clock of the clinic', async () => {
     gateway = await gatewayWith({
       'GET /api/v1/audit/entries': pageOf([], 1, 2),
-      [`GET /api/v1/patients/${PAT}`]: { body: { id: PAT, fullName: 'Pat Jones' } },
+      'POST /graphql': patientsNamed({ [PAT]: 'Pat Jones' }),
     });
 
     const answer = await entriesFor(
@@ -60,21 +60,21 @@ describe('the entries', () => {
     expect(answer).toEqual({ ok: true, data: { entries: [], about: 'Pat Jones', page: 1, totalPages: 2 } });
   });
 
-  it('have the name of each patient, looked up once, and none when it is about nobody', async () => {
+  it('have the name of each patient, looked up in one call, and none when it is about nobody', async () => {
     gateway = await gatewayWith({
       'GET /api/v1/audit/entries': pageOf([
         entry({ position: 9 }),
         entry({ position: 8, type: 'practitioner.registered', patientId: null, actor: null }),
         entry({ position: 7 }),
       ]),
-      [`GET /api/v1/patients/${PAT}`]: { body: { id: PAT, fullName: 'Pat Jones' } },
+      'POST /graphql': patientsNamed({ [PAT]: 'Pat Jones' }),
     });
 
     const answer = await entriesFor({}, 0, paris);
 
     expect(answer.ok && answer.data.entries.map((one) => one.patientName)).toEqual(['Pat Jones', null, 'Pat Jones']);
     expect(answer.ok && answer.data.about).toBeNull();
-    expect(gateway.asked()).toEqual(['GET /api/v1/audit/entries?page=0&size=20', `GET /api/v1/patients/${PAT}`]);
+    expect(gateway.asked()).toEqual(['GET /api/v1/audit/entries?page=0&size=20', 'POST /graphql']);
   });
 
   it('say why when the service refuses', async () => {

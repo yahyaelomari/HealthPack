@@ -39,6 +39,16 @@ export const pageOf = (content: unknown[], number = 0, totalPages = 1) => ({
   body: { content, page: { size: 20, number, totalElements: content.length, totalPages } },
 });
 
+/** What bff-graphql answers when it is asked for the names of patients: a null for one that it doesn't know. */
+export const patientsNamed = (names: Record<string, string>) => (asked: string) => {
+  const { ids } = (JSON.parse(asked) as { variables: { ids: string[] } }).variables;
+  const patients = ids.map((id) => {
+    const [firstName, lastName] = names[id]?.split(' ') ?? [];
+    return firstName ? { id, firstName, lastName } : null;
+  });
+  return { body: { data: { patients } } };
+};
+
 /** redirect() ends a function by throwing. This gives the address it wanted. */
 export async function redirectOf(work: Promise<unknown>): Promise<string> {
   try {

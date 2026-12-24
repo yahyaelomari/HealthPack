@@ -2,7 +2,8 @@ import 'server-only';
 import type { components } from '@/api/patient';
 import type { Answer } from './answer';
 import type { Appointment } from './appointments';
-import { answerTo, patients, scheduling } from './gateway';
+import { ask, graphql } from './bff';
+import { answerTo, scheduling } from './gateway';
 
 export type PatientSummary = components['schemas']['PatientSummaryResponse'];
 
@@ -27,12 +28,25 @@ export async function dayOf(practitionerId: string, date: string): Promise<Answe
   };
 }
 
-/** One call per patient, until bff-graphql asks for all of them at once. Null when a name can't be looked up. */
-export async function patientNames(ids: string[]): Promise<Map<string, string | null>> {
-  return new Map(await Promise.all([...new Set(ids)].map(async (id) => [id, await nameOf(id)] as const)));
-}
+const NAMES = graphql(`
+  query Names($ids: [ID!]!) {
+    patients(ids: $ids) {
+      id
+      firstName
+      lastName
+    }
+  }
+`);
 
-async function nameOf(id: string): Promise<string | null> {
-  const answer = await answerTo(patients().GET('/api/v1/patients/{id}', { params: { path: { id } } }));
-  return answer.ok ? answer.data.fullName : null;
+/** The most that bff-graphql takes in one question. */
+const MOST_AT_ONCE = 50;
+
+/** One call for up to fifty patients. A name that can't be looked up is missing. */
+export async function patientNames(ids: string[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(ids)];
+  const calls = Array.from({ length: Math.ceil(wanted.length / MOST_AT_ONCE) }, (_, call) =>
+    ask(NAMES, { ids: wanted.slice(call * MOST_AT_ONCE, (call + 1) * MOST_AT_ONCE) }),
+  );
+  const found = (await Promise.all(calls)).flatMap((answer) => (answer.ok ? (answer.data.data.patients ?? []) : []));
+  return new Map(found.flatMap((one) => (one ? [[one.id, `${one.firstName} ${one.lastName}`] as const] : [])));
 }

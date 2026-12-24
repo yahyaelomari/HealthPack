@@ -7,20 +7,22 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "types": "node scripts/api-types.mjs",
+    "types": "node scripts/api-types.mjs && gql.tada generate-output",
     "predev": "npm run types",
     "dev": "next dev --port 3030",
     "prebuild": "npm run types",
     "build": "next build",
     "start": "next start --port 3030",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit && gql.tada check",
     "test": "vitest run --coverage",
     "check": "npm run types && npm run lint && npm run typecheck && npm test && npm run build && npm audit --audit-level=moderate"
   },
   "dependencies": {
+    "@0no-co/graphql.web": "1.3.4",
     "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",
     "@stomp/stompjs": "7.5.0",
+    "gql.tada": "1.11.7",
     "jose": "6.3.1",
     "next": "16.5.3",
     "openapi-fetch": "0.17.0",

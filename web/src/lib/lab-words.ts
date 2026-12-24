@@ -17,6 +17,12 @@ const FLAG: Record<NonNullable<Value['flag']>, string> = {
   CRITICAL_HIGH: 'Far above normal',
 };
 
+/** GraphQL sends decimal numbers as text. */
+interface Range {
+  referenceLow: number | string | null;
+  referenceHigh: number | string | null;
+}
+
 export const statusInWords = (status: Order['status']): string => STATUS[status];
 
 /** Nothing when nobody can say. That isn't the same as normal. */
@@ -25,7 +31,7 @@ export const flagInWords = (flag: Value['flag']): string => (flag ? FLAG[flag] :
 export const isCritical = (flag: Value['flag']): boolean => flag === 'CRITICAL_LOW' || flag === 'CRITICAL_HIGH';
 
 /** "3.5 to 5.1", "up to 5.2", "from 60", or nothing */
-export function normalRange({ referenceLow: low, referenceHigh: high }: Pick<Value, 'referenceLow' | 'referenceHigh'>) {
+export function normalRange({ referenceLow: low, referenceHigh: high }: Range) {
   if (low !== null && high !== null) {
     return `${low} to ${high}`;
   }

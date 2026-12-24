@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { gatewayWith } from '../../../test/gateway';
+import { gatewayWith, patientsNamed } from '../../../test/gateway';
 import { dangerousIn } from './lab-alert-action';
 
 let gateway: Awaited<ReturnType<typeof gatewayWith>>;
@@ -15,7 +15,7 @@ it('names the patient and only the dangerous values', async () => {
     'GET /api/v1/lab-orders/o1/results': {
       body: [value('v1', 'Potassium', 6.8, 'CRITICAL_HIGH'), value('v2', 'Sodium', 141, 'NORMAL'), value('v3', 'Calcium', 2.7, 'HIGH')],
     },
-    'GET /api/v1/patients/x1': { body: { id: 'x1', fullName: 'Pat Jones' } },
+    'POST /graphql': patientsNamed({ x1: 'Pat Jones' }),
   });
 
   expect(await dangerousIn('o1')).toEqual({

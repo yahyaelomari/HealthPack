@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { gatewayWith, pageOf } from '../../test/gateway';
+import { gatewayWith, pageOf, patientsNamed } from '../../test/gateway';
 import { invoicesIn, invoicesOf, isLate, prices, stateInWords } from './invoices';
 import { inWords } from './money';
 
@@ -19,21 +19,20 @@ describe('invoices', () => {
     expect(gateway.asked()).toEqual(['GET /api/v1/invoices?patientId=x1&page=2&size=20']);
   });
 
-  it('in one state come with the names of the patients, each looked up once', async () => {
+  it('in one state come with the names of the patients, looked up in one call', async () => {
     gateway = await gatewayWith({
       'GET /api/v1/invoices': pageOf([
         { id: 'i1', patientId: 'x1' },
         { id: 'i2', patientId: 'x1' },
         { id: 'i3', patientId: 'gone' },
       ]),
-      'GET /api/v1/patients/x1': { body: { fullName: 'Pat Jones' } },
+      'POST /graphql': patientsNamed({ x1: 'Pat Jones' }),
     });
 
     const answer = await invoicesIn('DRAFT', 0);
 
     expect(answer.ok && answer.data.invoices.map((one) => one.patientName)).toEqual(['Pat Jones', 'Pat Jones', null]);
-    expect(gateway.asked()).toHaveLength(3);
-    expect(gateway.asked()[0]).toBe('GET /api/v1/invoices?status=DRAFT&page=0&size=20');
+    expect(gateway.asked()).toEqual(['GET /api/v1/invoices?status=DRAFT&page=0&size=20', 'POST /graphql']);
   });
 
   it('that cannot be reached are a problem to show', async () => {

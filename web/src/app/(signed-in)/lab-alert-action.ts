@@ -3,6 +3,7 @@
 import { labReport } from '@/lib/lab';
 import { flagInWords, isCritical } from '@/lib/lab-words';
 import { patientNames } from '@/lib/practice';
+import { unitInWords } from '@/lib/units';
 
 export interface Dangerous {
   patientName: string | null;
@@ -23,7 +24,7 @@ export async function dangerousIn(labOrderId: string): Promise<Dangerous | null>
       .filter(({ flag }) => isCritical(flag))
       .map(({ id, display, value, unit, flag }) => ({
         id,
-        inWords: `${display} ${value} ${unit}, ${flagInWords(flag).toLowerCase()}`,
+        inWords: `${display} ${value} ${unitInWords(unit)}, ${flagInWords(flag).toLowerCase()}`,
       })),
   };
 }

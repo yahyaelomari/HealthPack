@@ -44,6 +44,7 @@ describe('the menu', () => {
       'Home',
       'Book',
       'Appointments',
+      'Record',
       'Lab results',
       'Prescriptions',
       'Documents',
@@ -60,7 +61,7 @@ describe('the menu', () => {
     path.current = '/';
     render(<Navigation roles={['PRACTITIONER']} />);
 
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Chat']);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Patients', 'Chat']);
   });
 });
 
@@ -132,6 +133,7 @@ describe('an appointment', () => {
     slotEnd: '2026-12-24T08:30:00Z',
     status: 'REQUESTED',
     reason: null,
+    cancelReason: null,
     createdAt: '2026-12-01T08:00:00Z',
     updatedAt: '2026-12-01T08:00:00Z',
     version: 0,
@@ -147,6 +149,20 @@ describe('an appointment', () => {
     expect(slip).toHaveTextContent('Thursday 24 December');
     expect(slip).toHaveTextContent('The name can’t be shown right now');
     expect(slip).toHaveTextContent('Waiting for the clinic to confirm');
+  });
+
+  it('says why the patient wanted to come and why it was cancelled', () => {
+    const cancelled: Listed = {
+      ...appointment,
+      status: 'CANCELLED',
+      reason: 'Travel vaccination',
+      cancelReason: 'The trip is off',
+    };
+    render(<AppointmentSlip appointment={cancelled} times={times} />);
+
+    const slip = screen.getByRole('article');
+    expect(slip).toHaveTextContent('Travel vaccination');
+    expect(slip).toHaveTextContent('Cancelled: The trip is off');
   });
 });
 

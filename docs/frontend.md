@@ -27,6 +27,7 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 - `src/proxy.ts` runs before every page: no login means off to Keycloak, and a token about to end is renewed. Why the browser never sees a token is in [ADR 11](adr/0011-the-browser-never-sees-a-token.md).
 - `src/lib/gateway.ts` makes every call to the gateway. Each answer is either the data or a problem that a page can show, with the service's own words and the `X-Correlation-Id` that finds the request in the logs.
 - `openapi/` holds a copy of each service's API description, and `npm run types` turns them into TypeScript types. `ApiDescriptionTest` in each service fails when its copy is out of date. So a changed field breaks a build and not a page. `scripts/api-descriptions.sh` writes new copies.
+- A page that needs several services at once asks `bff-graphql` ([docs](graphql.md)) through `src/lib/bff.ts`. The types of a query come from its text and `openapi/bff.graphql`, so a field that doesn't exist fails the check.
 - Pages load their data on the server. Client components are only for what reacts: the slot picker, the forms, the menu.
 - `me()` says who is logged in and whose data to load. It only picks what to show. Who may see what is decided by the gateway and the services.
 
@@ -45,11 +46,12 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 | Patient | ✅ Invoices, paid by card on a page of Stripe | 75 |
 | Patient | ✅ Settings, Messages: by email, text or on this device, and quiet hours | 30 |
 | Patient | ✅ Settings, Privacy: whether the AI assistant may read the record | 76 |
-| Patient | The whole record on one page | 55 |
+| Patient | ✅ The whole record on one page | 55 |
 | Patient | ✅ Chat with a practitioner, and with the AI assistant | 74 |
 | Practitioner | ✅ Today's appointments | 29 |
 | Practitioner | ✅ Chat with a patient | 74 |
-| Practitioner | Visit: observations, conditions, orders, prescriptions | 55, 73 |
+| Practitioner | ✅ Visit: observations, conditions, orders, prescriptions | 55, 73 |
+| Practitioner | ✅ Find a patient, read the whole record, and start a visit without an appointment | 55 |
 | Practitioner | ✅ A dangerous lab result, live on any page, and the report behind it | 55 |
 | Pharmacist | ✅ Hand out: find the patient, see what is ready, hand it out | 73 |
 | Administrator | ✅ Find a patient | 29 |
@@ -77,7 +79,3 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 - The service worker keeps no copy of any page, because clinics share computers. Without a connection it shows one page that says so.
 - Works with a keyboard and a screen reader, on a phone first.
 - Styles are CSS modules with the colours in `src/app/globals.css`, the same as in the emails and PDFs. No `style` attributes: the content security policy blocks them.
-
-## Known limits
-
-- A practitioner's day asks patient-service for one name at a time. With `bff-graphql` (M8) it becomes one call.

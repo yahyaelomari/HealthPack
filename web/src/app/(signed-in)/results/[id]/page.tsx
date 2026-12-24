@@ -8,6 +8,7 @@ import { me } from '@/lib/me';
 import { patientNames } from '@/lib/practice';
 import { settings } from '@/lib/settings';
 import { clinicTimes } from '@/lib/times';
+import { unitInWords } from '@/lib/units';
 import styles from '../results.module.css';
 
 export const metadata: Metadata = { title: 'Lab result' };
@@ -61,7 +62,7 @@ export default async function LabReport({ params }: PageProps<'/results/[id]'>) 
                     )}
                   </th>
                   <td>
-                    <strong>{value.value}</strong> {value.unit}
+                    <strong>{value.value}</strong> {unitInWords(value.unit)}
                     <span className={styles.meaning}>{flagInWords(value.flag)}</span>
                   </td>
                   <td>{normalRange(value) ?? '–'}</td>
