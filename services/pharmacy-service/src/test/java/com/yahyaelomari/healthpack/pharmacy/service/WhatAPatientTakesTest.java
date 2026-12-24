@@ -223,7 +223,8 @@ class WhatAPatientTakesTest extends AbstractIntegrationTest {
             return List.of(NEVER_TOGETHER);
         });
 
-        IssuedPrescriptionResponse sildenafil = service.issue(request(SILDENAFIL, 0, "stops the other one today"));
+        IssuedPrescriptionResponse sildenafil =
+                service.issue(request(SILDENAFIL, 0, "stops the other one today", NITROGLYCERIN.code()));
 
         assertThat(sildenafil.warnings()).hasSize(1);
         assertThat(sildenafil.overrideReason()).isEqualTo("stops the other one today");
@@ -248,8 +249,16 @@ class WhatAPatientTakesTest extends AbstractIntegrationTest {
         return service.issue(request(drug, refills, null));
     }
 
-    private static IssuePrescriptionRequest request(CodedConcept drug, int refills, String overrideReason) {
+    private static IssuePrescriptionRequest request(
+            CodedConcept drug, int refills, String overrideReason, String... about) {
         return new IssuePrescriptionRequest(
-                UUID.randomUUID(), drug.code(), "1 a day", 30, (int) SUPPLY.toDays(), refills, overrideReason);
+                UUID.randomUUID(),
+                drug.code(),
+                "1 a day",
+                30,
+                (int) SUPPLY.toDays(),
+                refills,
+                overrideReason,
+                Set.of(about));
     }
 }

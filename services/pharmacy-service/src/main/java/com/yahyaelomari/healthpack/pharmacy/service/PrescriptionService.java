@@ -90,7 +90,7 @@ public class PrescriptionService {
                     .refills(request.refills())
                     // PostgreSQL keeps microseconds, so the answer now and the answer later are the same
                     .issuedAt(clock.instant().truncatedTo(ChronoUnit.MICROS))
-                    .overrideReason(reasonToKeep(found, request.overrideReason()))
+                    .overrideReason(reasonToKeep(found, request))
                     .build();
             Optional<IssuedPrescriptionResponse> issued =
                     transaction.execute(status -> saveIfStill(taken, prescription, found));
@@ -168,13 +168,22 @@ public class PrescriptionService {
                 .toList();
     }
 
-    /** Without a contraindication a reason would only make the pharmacist look for one, so it isn't kept. */
+    /**
+     * Without a contraindication a reason would only make the pharmacist look for one, so it isn't kept. One that is
+     * about another drug doesn't count: whoever wrote it didn't know of this one.
+     */
     @Nullable
-    private static String reasonToKeep(List<InteractionResponse> found, @Nullable String reason) {
-        if (found.stream().noneMatch(interaction -> interaction.severity() == Severity.CONTRAINDICATED)) {
+    private static String reasonToKeep(List<InteractionResponse> found, IssuePrescriptionRequest request) {
+        Set<String> dangerous = found.stream()
+                .filter(interaction -> interaction.severity() == Severity.CONTRAINDICATED)
+                .map(interaction -> interaction.otherDrug().code())
+                .collect(Collectors.toSet());
+        if (dangerous.isEmpty()) {
             return null;
         }
-        if (reason == null || reason.isBlank()) {
+        String reason = request.overrideReason();
+        Set<String> known = request.overrideDrugs();
+        if (reason == null || reason.isBlank() || known == null || !known.containsAll(dangerous)) {
             throw new ContraindicatedException(found);
         }
         return reason;

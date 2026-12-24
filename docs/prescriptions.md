@@ -34,12 +34,14 @@ A `CANCELLED` prescription doesn't count, even if there is some of it left at ho
 
 | terminology-service says | What happens |
 |---|---|
-| `CONTRAINDICATED`, never together | 422, and nothing is saved. `interactions` in the answer names both drugs, their ingredients and what can happen. Sent again with an `overrideReason`, it is saved together with the reason |
+| `CONTRAINDICATED`, never together | 422, and nothing is saved. `interactions` in the answer names both drugs, their ingredients and what can happen. Sent again with an `overrideReason`, and with the codes of the drugs that it is about in `overrideDrugs`, it is saved together with the reason |
 | `MAJOR` or `MODERATE` | 201. They are listed in `warnings` |
 | Nothing | 201 |
 | It is down, or doesn't know one of the drugs | 503, and nothing is saved. An unchecked prescription is worse than a late one |
 
 Only pairs with the new drug count. If two older drugs don't go together, someone decided that when the second one was prescribed. The same drug twice is a 409 while the first prescription is active. Once that one is completed, a new one is a normal renewal, also while some of the old supply is left.
+
+A reason counts only for the drugs in `overrideDrugs`. If the check finds another one that must not be taken together with the new drug, the answer is a 422 again, with all of them: whoever wrote "stopped A last week" didn't know that a colleague has prescribed B meanwhile. The web app sends the codes of the drugs that the practitioner had on the page, and asks for a new reason when there are more.
 
 The reason is a note between professionals. Practitioners and pharmacists see it, patients don't. If there is no contraindication, a reason that was sent anyway isn't kept.
 
@@ -53,7 +55,7 @@ A database constraint can't prevent this: PostgreSQL doesn't know which drugs ac
 
 1. Read what the patient takes, and check the new drug against it.
 2. Start a transaction and take the patient's lock, `pg_advisory_xact_lock`. The second practitioner waits here until the first one is saved.
-3. Read it again. If it is the same as in step 1, save. If not, go back to step 1.
+3. Read it again. If it is the same as in step 1, save. If not, go back to step 1. A reason that came with the request doesn't cover what is found only now.
 
 After three rounds the caller gets a 409. The lock belongs to PostgreSQL, so it also works between several copies of the service, and it ends with the transaction, even after a crash.
 

@@ -121,6 +121,7 @@ export async function cancelTest(id: string, form: FormData): Promise<Problem | 
 
 export async function prescribe(encounterId: string, form: FormData): Promise<PrescribeAnswer> {
   let interactions: Interaction[] = [];
+  const overrideDrugs = form.getAll('overrideDrugs').map(String);
   const answer = await answerTo(
     pharmacy()
       .POST('/api/v1/prescriptions', {
@@ -132,6 +133,7 @@ export async function prescribe(encounterId: string, form: FormData): Promise<Pr
           daysSupply: Number(form.get('daysSupply')),
           refills: Number(form.get('refills')),
           overrideReason: text(form, 'overrideReason') || null,
+          ...(overrideDrugs.length > 0 && { overrideDrugs }),
         },
       })
       .then((reply) => {

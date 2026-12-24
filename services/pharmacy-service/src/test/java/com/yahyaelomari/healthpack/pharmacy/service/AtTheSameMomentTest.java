@@ -18,8 +18,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.yahyaelomari.healthpack.common.encounter.VisitLookup;
 import com.yahyaelomari.healthpack.common.terminology.CodeLookup;
 import com.yahyaelomari.healthpack.common.terminology.CodedConcept;
+import com.yahyaelomari.healthpack.pharmacy.domain.Interaction;
 import com.yahyaelomari.healthpack.pharmacy.domain.Prescription;
 import com.yahyaelomari.healthpack.pharmacy.domain.PrescriptionStatus;
+import com.yahyaelomari.healthpack.pharmacy.domain.Severity;
 import com.yahyaelomari.healthpack.pharmacy.event.PrescriptionFacts;
 import com.yahyaelomari.healthpack.pharmacy.grpc.InteractionClient;
 import com.yahyaelomari.healthpack.pharmacy.repository.DispenseRepository;
@@ -121,6 +123,27 @@ class AtTheSameMomentTest extends AbstractIntegrationTest {
         assertThat(prescriptions.findAll()).extracting(Prescription::getCode).containsExactly(NITROGLYCERIN.code());
         // It was found harmless at first, and only the second look knew better
         verify(interactions).find(SILDENAFIL.code(), Set.of());
+    }
+
+    /** The reason was written when nobody knew of the nitroglycerin yet. */
+    @Test
+    void aReasonDoesNotCoverADrugThatIsPrescribedMeanwhile() {
+        prescriptions.saveAndFlush(prescription(patient, WARFARIN, 0));
+        Interaction known =
+                new Interaction(Severity.CONTRAINDICATED, "Invented.", "sildenafil", WARFARIN.code(), "warfarin");
+        when(interactions.find(SILDENAFIL.code(), Set.of(WARFARIN.code()))).thenReturn(List.of(known));
+        when(interactions.find(SILDENAFIL.code(), Set.of(WARFARIN.code(), NITROGLYCERIN.code())))
+                .thenReturn(List.of(NEVER_TOGETHER, known));
+        whenTheFirstOneIsSavedSend(issue(SILDENAFIL, """
+                        , "overrideReason": "warfarin was stopped", "overrideDrugs": ["%s"]""".formatted(WARFARIN.code())))
+                .issued(any());
+
+        assertThat(send(issue(NITROGLYCERIN)).getStatus()).isEqualTo(201);
+
+        assertThat(second.get().join().getStatus()).isEqualTo(422);
+        assertThat(prescriptions.findAll())
+                .extracting(Prescription::getCode)
+                .containsExactlyInAnyOrder(WARFARIN.code(), NITROGLYCERIN.code());
     }
 
     @Test
@@ -233,11 +256,16 @@ class AtTheSameMomentTest extends AbstractIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder issue(CodedConcept drug) {
+        return issue(drug, "");
+    }
+
+    /** @param more further fields */
+    private MockHttpServletRequestBuilder issue(CodedConcept drug, String more) {
         return as("PRACTITIONER", post("/api/v1/prescriptions"))
                 .contentType("application/json")
                 .content("""
                         {"encounterId": "%s", "code": "%s", "dosage": "1 a day", "quantity": 30,
-                         "daysSupply": 30, "refills": 0}""".formatted(visit, drug.code()));
+                         "daysSupply": 30, "refills": 0%s}""".formatted(visit, drug.code(), more));
     }
 
     private static MockHttpServletRequestBuilder dispense(UUID id, UUID key) {

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -19,6 +20,8 @@ import java.util.UUID;
  * @param refills how often it can be handed out again after the first time
  * @param overrideReason why the drug is needed although it must not be taken together with another one of the patient.
  *     It is only kept if there is such a drug
+ * @param overrideDrugs RxNorm, those other drugs. The reason counts for them and for no other one: what somebody else
+ *     prescribed meanwhile stops the prescription again
  */
 public record IssuePrescriptionRequest(
         @NotNull UUID encounterId,
@@ -27,4 +30,5 @@ public record IssuePrescriptionRequest(
         @NotNull @Min(1) @Max(1000) Integer quantity,
         @NotNull @Min(1) @Max(365) Integer daysSupply,
         @NotNull @Min(0) @Max(12) Integer refills,
-        @Nullable @Size(max = 500) String overrideReason) {}
+        @Nullable @Size(max = 500) String overrideReason,
+        @Nullable @Size(max = 50) Set<@NotBlank @Size(max = 32) String> overrideDrugs) {}

@@ -187,6 +187,17 @@ describe('prescribing', () => {
     ]);
   });
 
+  it('says which drugs the reason is about', async () => {
+    gateway = await gatewayWith({ 'POST /api/v1/prescriptions': { body: { display: 'sildenafil 50 MG', warnings: [] } } });
+    const inSpiteOfTwo = form({ ...drug, overrideReason: 'Both were stopped' });
+    inSpiteOfTwo.append('overrideDrugs', '198039');
+    inSpiteOfTwo.append('overrideDrugs', '855332');
+
+    await prescribe('e1', inSpiteOfTwo);
+
+    expect(sent()).toMatchObject([{ overrideReason: 'Both were stopped', overrideDrugs: ['198039', '855332'] }]);
+  });
+
   it('gives back what the drug must not be taken with', async () => {
     gateway = await gatewayWith({
       'POST /api/v1/prescriptions': { status: 422, body: { detail: 'no', interactions: [{ severity: 'CONTRAINDICATED' }] } },

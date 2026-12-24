@@ -122,16 +122,16 @@ class PrescriptionPdfTest extends AbstractIntegrationTest {
     void theReasonForADangerousCombinationIsNotInTheDocument() {
         issue(NITROGLYCERIN, null);
 
-        issue(SILDENAFIL, "a private reason");
+        issue(SILDENAFIL, "a private reason", NITROGLYCERIN.code());
 
         assertThat(commands()).hasSize(2);
         assertThat(commands().toString()).doesNotContain("private reason", "eason");
     }
 
-    private IssuedPrescriptionResponse issue(CodedConcept drug, String overrideReason) {
+    private IssuedPrescriptionResponse issue(CodedConcept drug, String overrideReason, String... about) {
         when(codes.require(ConceptCategory.DRUG, drug.code())).thenReturn(drug);
-        return service.issue(
-                new IssuePrescriptionRequest(UUID.randomUUID(), drug.code(), "1 a day", 30, 15, 2, overrideReason));
+        return service.issue(new IssuePrescriptionRequest(
+                UUID.randomUUID(), drug.code(), "1 a day", 30, 15, 2, overrideReason, Set.of(about)));
     }
 
     private List<JsonNode> commands() {
