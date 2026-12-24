@@ -50,7 +50,7 @@ public abstract class AbstractIntegrationTest {
     /** Everything there is about a patient. */
     protected static final String EVERYTHING = """
             fragment Everything on Patient {
-              id mrn firstName lastName
+              id mrn firstName lastName birthDate deceasedOn closed
               upcomingAppointments { id startsAt endsAt reason practitioner { ...Person } }
               timeline {
                 id kind encounterId happenedAt visitType status code text value unit practitioner { ...Person }

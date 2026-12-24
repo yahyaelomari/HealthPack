@@ -12,6 +12,7 @@ import com.yahyaelomari.healthpack.bff.grpc.LabValueClient;
 import com.yahyaelomari.healthpack.bff.grpc.PrescriptionClient;
 import com.yahyaelomari.healthpack.bff.grpc.TimelineClient;
 import jakarta.annotation.Nullable;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +44,20 @@ public class PatientFields {
     public String mrn(Patient patient) {
         patient.require(Part.RECORD_NUMBER);
         return patient.mrn();
+    }
+
+    @SchemaMapping
+    @Nullable
+    public LocalDate birthDate(Patient patient) {
+        patient.require(Part.LIFE_DATES);
+        return patient.birthDate();
+    }
+
+    @SchemaMapping
+    @Nullable
+    public LocalDate deceasedOn(Patient patient) {
+        patient.require(Part.LIFE_DATES);
+        return patient.deceasedOn();
     }
 
     @BatchMapping(maxBatchSize = MOST_IDS)

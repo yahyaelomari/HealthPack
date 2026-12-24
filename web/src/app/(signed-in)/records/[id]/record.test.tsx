@@ -21,6 +21,9 @@ const patient = {
   mrn: 'P-2026-000117',
   firstName: 'Pat',
   lastName: 'Jones',
+  birthDate: '1990-05-17',
+  deceasedOn: null,
+  closed: false,
   upcomingAppointments: [
     { id: 'a1', startsAt: '2026-12-28T09:00:00Z', reason: 'Check-up', practitioner: { fullName: 'Dr Lena Moreau' } },
   ],
@@ -74,6 +77,8 @@ it('shows a practitioner everything on one page, and where to go on', async () =
   render(await Record(params()));
 
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pat Jones');
+  expect(screen.getByText(/^Born 17 May 1990, \d+ years old\. Record P-2026-000117$/)).toBeInTheDocument();
+  expect(screen.getByText('Record a death')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Start a visit' })).toHaveAttribute('href', '/visits/new?patient=x1');
   const values = part('Lab values');
   expect(values.getByRole('link', { name: 'Potassium' })).toHaveAttribute('href', '/records/x1/values/2823-3');
@@ -84,6 +89,20 @@ it('shows a practitioner everything on one page, and where to go on', async () =
   expect(part('Coming up').getByText('Dr Lena Moreau')).toBeInTheDocument();
   expect(part('What happened lately').getByRole('link')).toHaveAttribute('href', '/visits/e1');
   expect(screen.getByText('Listens to x1')).toBeInTheDocument();
+});
+
+it.each([
+  { what: 'died', over: { deceasedOn: '2026-12-03' }, says: 'Died on 3 Dec 2026, 36 years old. Nothing new can be recorded.' },
+  { what: 'left', over: {}, says: 'This record is closed. Nothing new can be recorded.' },
+])('starts no visit for a patient who $what, and still shows the record', async ({ over, says }) => {
+  gateway = await answering({ closed: true, ...over });
+
+  render(await Record(params()));
+
+  expect(screen.getByText(says)).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Start a visit' })).not.toBeInTheDocument();
+  expect(screen.queryAllByText('Record a death')).toHaveLength('deceasedOn' in over ? 0 : 1);
+  expect(part('Lab values').getByRole('link', { name: 'Potassium' })).toBeInTheDocument();
 });
 
 it('shows the patient the same, without what only a practitioner can open', async () => {

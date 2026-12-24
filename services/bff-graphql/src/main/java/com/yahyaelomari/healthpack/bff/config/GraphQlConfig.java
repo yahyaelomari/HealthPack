@@ -24,7 +24,9 @@ class GraphQlConfig {
 
     @Bean
     RuntimeWiringConfigurer scalars() {
-        return wiring -> wiring.scalar(writtenAsText("DateTime")).scalar(writtenAsText("Decimal"));
+        return wiring -> wiring.scalar(writtenAsText("DateTime"))
+                .scalar(writtenAsText("Date"))
+                .scalar(writtenAsText("Decimal"));
     }
 
     /** Only for answers. No argument has one of these types. */

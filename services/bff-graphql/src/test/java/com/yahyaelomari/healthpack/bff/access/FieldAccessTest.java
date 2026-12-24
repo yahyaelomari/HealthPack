@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.yahyaelomari.healthpack.bff.support.AbstractIntegrationTest;
 import com.yahyaelomari.healthpack.bff.support.OtherServices;
 import com.yahyaelomari.healthpack.proto.patient.BatchGetPatientsRequest;
+import com.yahyaelomari.healthpack.proto.patient.BatchGetPatientsResponse;
+import com.yahyaelomari.healthpack.proto.patient.GetPatientResponse;
 import io.grpc.Status;
 import java.net.http.HttpRequest;
 import java.util.List;
@@ -26,18 +28,24 @@ class FieldAccessTest extends AbstractIntegrationTest {
     @CsvSource({
         "PRACTITIONER, firstName,                         true",
         "PRACTITIONER, mrn,                               true",
+        "PRACTITIONER, birthDate,                         true",
+        "PRACTITIONER, closed,                            true",
         "PRACTITIONER, upcomingAppointments { id },       true",
         "PRACTITIONER, timeline { id },                   true",
         "PRACTITIONER, labValues { code },                true",
         "PRACTITIONER, prescriptions { id },              true",
         "ADMIN,        firstName,                         true",
         "ADMIN,        mrn,                               true",
+        "ADMIN,        birthDate,                         true",
+        "ADMIN,        closed,                            true",
         "ADMIN,        upcomingAppointments { id },       true",
         "ADMIN,        timeline { id },                   false",
         "ADMIN,        labValues { code },                false",
         "ADMIN,        prescriptions { id },              false",
         "PHARMACIST,   firstName,                         true",
         "PHARMACIST,   mrn,                               false",
+        "PHARMACIST,   birthDate,                         false",
+        "PHARMACIST,   closed,                            true",
         "PHARMACIST,   upcomingAppointments { id },       false",
         "PHARMACIST,   timeline { id },                   false",
         "PHARMACIST,   labValues { code },                false",
@@ -52,6 +60,8 @@ class FieldAccessTest extends AbstractIntegrationTest {
             strings = {
                 "firstName",
                 "mrn",
+                "birthDate",
+                "closed",
                 "upcomingAppointments { id }",
                 "timeline { id }",
                 "labValues { code }",
@@ -59,6 +69,24 @@ class FieldAccessTest extends AbstractIntegrationTest {
             })
     void patientsSeeAllOfTheirOwnRecord(String field) {
         assertSees(patient(id), id, field, true);
+    }
+
+    @Test
+    void theDayOfDeathIsForThoseWhoSeeTheBirthDate() {
+        OtherServices.answer(
+                "BatchGetPatients",
+                BatchGetPatientsResponse.newBuilder()
+                        .addPatients(GetPatientResponse.newBuilder()
+                                .setFound(true)
+                                .setId(id.toString())
+                                .setLastName("Jones")
+                                .setDeceasedDate("2026-03-01"))
+                        .build());
+
+        for (String login : List.of(practitioner(), login("office", "ADMIN"), patient(id))) {
+            assertSees(login, id, "deceasedOn", true);
+        }
+        assertSees(login("counter", "PHARMACIST"), id, "deceasedOn", false);
     }
 
     @Test

@@ -9,7 +9,7 @@ import { settings } from './settings';
 /** Queries are checked against openapi/bff.graphql: a field that doesn't exist fails the build. */
 export const graphql = initGraphQLTada<{
   introspection: introspection;
-  scalars: { DateTime: string; Decimal: string };
+  scalars: { Date: string; DateTime: string; Decimal: string };
 }>();
 
 export interface Part<T> {

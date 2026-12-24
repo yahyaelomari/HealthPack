@@ -42,7 +42,8 @@ The names of practitioners come last, because only the appointments, the timelin
 | | Practitioner | Administrator | Pharmacist | Patient, own record |
 |---|---|---|---|---|
 | Name | yes | yes | yes | yes |
-| `mrn` | yes | yes | no | yes |
+| `closed`: nothing new may be recorded | yes | yes | yes | yes |
+| `mrn`, `birthDate`, `deceasedOn` | yes | yes | no | yes |
 | `upcomingAppointments` | yes | without `reason` | no | yes |
 | `timeline`, `labValues` | yes | no | no | yes |
 | `prescriptions` | yes | no | yes | yes |
@@ -146,7 +147,7 @@ The caller decides how much work a request is, so there are limits:
 | Points for the whole query | `GRAPHQL_MAX_COMPLEXITY` | 50000 |
 | Size of the request | `GRAPHQL_MAX_REQUEST_SIZE` | 20 KB, otherwise a 413 |
 
-A field costs one point, and what is inside a list counts for each element: as many as there are IDs for `patients`, and 20 for the other lists. Each field at the top costs 1000 more, because it makes calls of its own. Fifty patients with everything cost about 43000 points.
+A field costs one point, and what is inside a list counts for each element: as many as there are IDs for `patients`, and 20 for the other lists. Each field at the top costs 1000 more, because it makes calls of its own. Fifty patients with everything cost about 44000 points.
 
 ## Try it
 
@@ -155,7 +156,7 @@ Start identity, patient, scheduling, clinical, lab, pharmacy and terminology-ser
 ```graphql
 query($id: ID!) {
   patient(id: $id) {
-    firstName lastName mrn
+    firstName lastName mrn birthDate deceasedOn closed
     upcomingAppointments { startsAt reason practitioner { fullName } }
     labValues { display value unit flag }
     prescriptions { display dosage refillsLeft }

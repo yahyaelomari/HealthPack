@@ -48,6 +48,9 @@ enum RecordPart {
 "A moment in UTC, such as 2026-01-12T09:00:00Z."
 scalar DateTime
 
+"A day, such as 1990-05-17."
+scalar Date
+
 "A decimal number as text, such as \"4.10\". As a number it could lose digits on the way."
 scalar Decimal
 
@@ -63,6 +66,12 @@ type Patient {
     mrn: String
     firstName: String!
     lastName: String!
+    "For practitioners, administrators and the patient."
+    birthDate: Date
+    "The day the patient died, and null while they live. For practitioners, administrators and the patient."
+    deceasedOn: Date
+    "Nothing new may be recorded: the patient left or died, or this record was a duplicate. The old data is still there."
+    closed: Boolean!
     "The next five, the soonest first. For practitioners, administrators and the patient."
     upcomingAppointments: [Appointment!]
     "The latest ten things that happened, the newest first. For practitioners and the patient."

@@ -10,6 +10,9 @@ const RECORD = graphql(`
       mrn
       firstName
       lastName
+      birthDate
+      deceasedOn
+      closed
       upcomingAppointments {
         id
         startsAt

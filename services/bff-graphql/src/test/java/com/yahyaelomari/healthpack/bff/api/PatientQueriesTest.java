@@ -13,6 +13,8 @@ import com.yahyaelomari.healthpack.proto.lab.BatchGetLatestValuesResponse;
 import com.yahyaelomari.healthpack.proto.lab.LabValue;
 import com.yahyaelomari.healthpack.proto.lab.PatientValues;
 import com.yahyaelomari.healthpack.proto.patient.BatchGetPatientsRequest;
+import com.yahyaelomari.healthpack.proto.patient.BatchGetPatientsResponse;
+import com.yahyaelomari.healthpack.proto.patient.GetPatientResponse;
 import com.yahyaelomari.healthpack.proto.prescription.BatchGetCurrentPrescriptionsResponse;
 import com.yahyaelomari.healthpack.proto.prescription.PatientPrescriptions;
 import com.yahyaelomari.healthpack.proto.prescription.PrescriptionSummary;
@@ -35,6 +37,7 @@ class PatientQueriesTest extends AbstractIntegrationTest {
 
     private static final String ONE = "query($id: ID!) { patient(id: $id) { ...Everything } } " + EVERYTHING;
     private static final String MANY = "query($ids: [ID!]!) { patients(ids: $ids) { ...Everything } } " + EVERYTHING;
+    private static final String WHO = "query($id: ID!) { patient(id: $id) { birthDate deceasedOn closed } }";
 
     private final UUID id = UUID.randomUUID();
 
@@ -47,6 +50,7 @@ class PatientQueriesTest extends AbstractIntegrationTest {
         assertThat(answer.json()).isEqualTo(JSON.readTree("""
                 {"data": {"patient": {
                   "id": "%s", "mrn": "P-%s", "firstName": "Pat", "lastName": "Jones",
+                  "birthDate": "1990-05-17", "deceasedOn": null, "closed": false,
                   "upcomingAppointments": [{
                     "id": "%s", "startsAt": "2099-01-12T09:00:00Z", "endsAt": "2099-01-12T09:30:00Z",
                     "reason": "a cough",
@@ -161,6 +165,39 @@ class PatientQueriesTest extends AbstractIntegrationTest {
         assertThat(answer.errors()).containsExactly("patient BAD_REQUEST");
         assertThat(answer.messages()).containsExactly("The ID of a patient is a UUID");
         assertThat(OtherServices.calls()).isEmpty();
+    }
+
+    @Test
+    void aPatientWhoDiedHasTheDayAndAClosedRecord() {
+        thePatientIs(GetPatientResponse.newBuilder()
+                .setBirthDate("1990-05-17")
+                .setDeceasedDate("2026-03-01")
+                .setClosed(true));
+
+        Answer answer = ask(practitioner(), WHO, Map.of("id", id));
+
+        assertThat(answer.json())
+                .isEqualTo(JSON.readTree("{\"data\": {\"patient\": "
+                        + "{\"birthDate\": \"1990-05-17\", \"deceasedOn\": \"2026-03-01\", \"closed\": true}}}"));
+        assertThat(OtherServices.methods()).containsExactly("BatchGetPatients");
+    }
+
+    /** Without any date, as from a patient-service that is older than these fields. The record still opens. */
+    @Test
+    void aPatientWhoLeftIsClosedAndHasNoDateOfDeath() {
+        thePatientIs(GetPatientResponse.newBuilder().setClosed(true));
+
+        assertThat(ask(practitioner(), WHO, Map.of("id", id)).json())
+                .isEqualTo(JSON.readTree(
+                        "{\"data\": {\"patient\": {\"birthDate\": null, \"deceasedOn\": null, \"closed\": true}}}"));
+    }
+
+    private void thePatientIs(GetPatientResponse.Builder patient) {
+        OtherServices.answer(
+                "BatchGetPatients",
+                BatchGetPatientsResponse.newBuilder()
+                        .addPatients(patient.setFound(true).setId(id.toString()))
+                        .build());
     }
 
     @Test

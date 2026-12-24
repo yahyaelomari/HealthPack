@@ -13,6 +13,7 @@ import lombok.Getter;
 @Getter
 public enum Part {
     RECORD_NUMBER("record number", Roles.PRACTITIONER, Roles.ADMIN),
+    LIFE_DATES("dates of birth and death", Roles.PRACTITIONER, Roles.ADMIN),
     APPOINTMENTS("appointments", Roles.PRACTITIONER, Roles.ADMIN),
     /** Why the patient comes. That is clinical, so an administrator sees when somebody comes and not why. */
     REASON("reason of an appointment", Roles.PRACTITIONER),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clinicTimes, dateOnly, parseDay, plusDays, shortDay } from './times';
+import { ageOn, clinicTimes, dateOnly, parseDay, plusDays, shortDay } from './times';
 
 describe('times at the clinic', () => {
   const paris = clinicTimes('Europe/Paris', new Date('2026-12-23T12:00:00Z'));
@@ -49,6 +49,15 @@ describe('calendar days', () => {
       expect(parseDay(text)).toBeNull();
     },
   );
+
+  it.each([
+    ['2026-05-16', '35 years old'],
+    ['2026-05-17', '36 years old'],
+    ['1991-05-17', '1 year old'],
+    ['1991-05-16', 'less than a year old'],
+  ])('tell on %s how old somebody is who was born on 17 May 1990: %s', (day, age) => {
+    expect(ageOn(day, '1990-05-17')).toBe(age);
+  });
 
   it('are read when they exist', () => {
     expect(parseDay('2028-02-29')).toBe('2028-02-29');

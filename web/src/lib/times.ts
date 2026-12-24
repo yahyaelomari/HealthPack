@@ -72,3 +72,13 @@ export function dateOnly(day: string): string {
     new Date(`${day}T00:00:00Z`),
   );
 }
+
+/** How old somebody is on a day: "36 years old". */
+export function ageOn(day: string, birthDate: string): string {
+  const calendarYears = Number(day.slice(0, 4)) - Number(birthDate.slice(0, 4));
+  const years = day.slice(5) < birthDate.slice(5) ? calendarYears - 1 : calendarYears;
+  if (years < 1) {
+    return 'less than a year old';
+  }
+  return years === 1 ? '1 year old' : `${years} years old`;
+}

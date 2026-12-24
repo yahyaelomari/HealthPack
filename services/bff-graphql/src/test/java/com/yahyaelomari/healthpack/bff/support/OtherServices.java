@@ -221,7 +221,8 @@ public final class OtherServices {
                             .setId(id)
                             .setMrn("P-" + id.substring(0, 8))
                             .setFirstName("Pat")
-                            .setLastName("Jones"));
+                            .setLastName("Jones")
+                            .setBirthDate("1990-05-17"));
                 }
             }
             reply("BatchGetPatients", request, observer, found.build());
