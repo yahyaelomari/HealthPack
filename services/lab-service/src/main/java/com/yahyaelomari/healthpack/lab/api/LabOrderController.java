@@ -1,6 +1,7 @@
 package com.yahyaelomari.healthpack.lab.api;
 
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
+import com.yahyaelomari.healthpack.common.security.Roles;
 import com.yahyaelomari.healthpack.lab.api.dto.CancelLabOrderRequest;
 import com.yahyaelomari.healthpack.lab.api.dto.LabOrderResponse;
 import com.yahyaelomari.healthpack.lab.api.dto.LabResultResponse;
@@ -65,7 +66,7 @@ public class LabOrderController {
                             sort = {"orderedAt", "id"},
                             direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        patientAccess.check(patientId);
+        patientAccess.check(patientId, Roles.PRACTITIONER);
         return labOrders.ofPatient(patientId, statuses, pageable);
     }
 
@@ -77,7 +78,7 @@ public class LabOrderController {
     /** Someone else's order looks exactly like one that doesn't exist. */
     private LabOrderResponse findIfAllowed(UUID id) {
         LabOrderResponse order = labOrders.findById(id);
-        if (!patientAccess.allows(order.patientId())) {
+        if (!patientAccess.allows(order.patientId(), Roles.PRACTITIONER)) {
             throw new LabOrderNotFoundException(id);
         }
         return order;

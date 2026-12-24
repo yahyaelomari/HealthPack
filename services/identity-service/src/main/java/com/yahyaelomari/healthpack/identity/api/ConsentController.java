@@ -2,6 +2,7 @@ package com.yahyaelomari.healthpack.identity.api;
 
 import com.yahyaelomari.healthpack.common.security.LinkedPatientLookup;
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
+import com.yahyaelomari.healthpack.common.security.Roles;
 import com.yahyaelomari.healthpack.identity.api.dto.ConsentResponse;
 import com.yahyaelomari.healthpack.identity.api.dto.ConsentStateResponse;
 import com.yahyaelomari.healthpack.identity.domain.ConsentScope;
@@ -39,7 +40,7 @@ public class ConsentController {
     @GetMapping
     @Operation(summary = "What the patient allows now, and since when")
     public List<ConsentStateResponse> findByPatient(@RequestParam UUID patientId) {
-        patientAccess.check(patientId);
+        patientAccess.check(patientId, Roles.PRACTITIONER, Roles.ADMIN);
         return consents.statesOf(patientId);
     }
 
@@ -53,7 +54,7 @@ public class ConsentController {
                             sort = {"grantedAt", "id"},
                             direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        patientAccess.check(patientId);
+        patientAccess.check(patientId, Roles.PRACTITIONER, Roles.ADMIN);
         return consents.historyOf(patientId, pageable);
     }
 

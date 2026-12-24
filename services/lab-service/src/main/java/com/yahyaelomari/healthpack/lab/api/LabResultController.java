@@ -1,6 +1,7 @@
 package com.yahyaelomari.healthpack.lab.api;
 
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
+import com.yahyaelomari.healthpack.common.security.Roles;
 import com.yahyaelomari.healthpack.lab.api.dto.LabResultResponse;
 import com.yahyaelomari.healthpack.lab.service.LabOrderService;
 import java.util.UUID;
@@ -32,7 +33,7 @@ public class LabResultController {
                             sort = {"measuredAt", "id"},
                             direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        patientAccess.check(patientId);
+        patientAccess.check(patientId, Roles.PRACTITIONER);
         return labOrders.resultsOfPatient(patientId, code, pageable);
     }
 }

@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.yahyaelomari.healthpack.common.security.NotYourRecordException;
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
+import com.yahyaelomari.healthpack.common.security.Roles;
 import com.yahyaelomari.healthpack.patient.service.PatientFhirService;
 import com.yahyaelomari.healthpack.patient.service.PatientService;
 import java.util.UUID;
@@ -40,7 +41,7 @@ class OwnRecordsTest {
     @ValueSource(strings = {"/api/v1/patients/{id}", "/api/v1/patients/{id}/fhir"})
     void someoneElsesRecordIsA403(String path) throws Exception {
         UUID someoneElse = UUID.randomUUID();
-        doThrow(new NotYourRecordException()).when(patientAccess).check(someoneElse);
+        doThrow(new NotYourRecordException()).when(patientAccess).check(someoneElse, Roles.PRACTITIONER, Roles.ADMIN);
 
         mockMvc.perform(get(path, someoneElse))
                 .andExpect(status().isForbidden())

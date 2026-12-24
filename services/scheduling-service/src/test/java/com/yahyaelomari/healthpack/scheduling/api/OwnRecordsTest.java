@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.yahyaelomari.healthpack.common.security.NotYourRecordException;
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
+import com.yahyaelomari.healthpack.common.security.Roles;
 import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
 import com.yahyaelomari.healthpack.scheduling.domain.AppointmentStatus;
 import com.yahyaelomari.healthpack.scheduling.service.AppointmentService;
@@ -48,8 +49,8 @@ class OwnRecordsTest {
     @BeforeEach
     void theAppointmentIsSomeoneElses() {
         when(appointmentService.findById(THEIR_APPOINTMENT)).thenReturn(appointmentOf(SOMEONE_ELSE));
-        when(patientAccess.allows(SOMEONE_ELSE)).thenReturn(false);
-        doThrow(new NotYourRecordException()).when(patientAccess).check(SOMEONE_ELSE);
+        when(patientAccess.allows(SOMEONE_ELSE, Roles.PRACTITIONER, Roles.ADMIN)).thenReturn(false);
+        doThrow(new NotYourRecordException()).when(patientAccess).check(SOMEONE_ELSE, Roles.PRACTITIONER, Roles.ADMIN);
     }
 
     @Test
@@ -57,7 +58,7 @@ class OwnRecordsTest {
         UUID me = UUID.randomUUID();
         UUID mine = UUID.randomUUID();
         when(appointmentService.findById(mine)).thenReturn(appointmentOf(me));
-        when(patientAccess.allows(me)).thenReturn(true);
+        when(patientAccess.allows(me, Roles.PRACTITIONER, Roles.ADMIN)).thenReturn(true);
 
         mockMvc.perform(get("/api/v1/appointments/{id}", mine))
                 .andExpect(status().isOk())

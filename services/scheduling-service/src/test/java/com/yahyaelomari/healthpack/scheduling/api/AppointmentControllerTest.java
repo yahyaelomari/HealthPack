@@ -136,7 +136,7 @@ class AppointmentControllerTest {
     void rescheduleReturns409WhenTheCallerHasAStaleVersion() throws Exception {
         UUID id = UUID.randomUUID();
         when(appointmentService.findById(id)).thenReturn(sampleResponse(id));
-        when(patientAccess.allows(any())).thenReturn(true);
+        when(patientAccess.allows(any(), any(String[].class))).thenReturn(true);
         when(appointmentService.reschedule(eq(id), any(), eq(1L)))
                 .thenThrow(new AppointmentVersionConflictException());
 

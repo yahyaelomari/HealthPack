@@ -6,6 +6,7 @@ import com.yahyaelomari.healthpack.clinical.api.dto.FinishEncounterRequest;
 import com.yahyaelomari.healthpack.clinical.api.dto.OpenEncounterRequest;
 import com.yahyaelomari.healthpack.clinical.service.EncounterService;
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
+import com.yahyaelomari.healthpack.common.security.Roles;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -50,7 +51,7 @@ public class EncounterController {
             @RequestParam UUID patientId,
             @ParameterObject @PageableDefault(size = 20, sort = {"startedAt", "id"}, direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        patientAccess.check(patientId);
+        patientAccess.check(patientId, Roles.PRACTITIONER);
         return encounterService.findByPatientId(patientId, pageable);
     }
 

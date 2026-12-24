@@ -66,7 +66,7 @@ public class PrescriptionController {
                             direction = Sort.Direction.DESC)
                     Pageable pageable,
             HttpServletRequest caller) {
-        patientAccess.check(patientId);
+        patientAccess.check(patientId, Roles.PRACTITIONER, Roles.PHARMACIST);
         return prescriptions
                 .ofPatient(patientId, statuses, pageable)
                 .map(prescription -> forCaller(prescription, caller));
@@ -100,7 +100,7 @@ public class PrescriptionController {
     /** Someone else's prescription looks exactly like one that doesn't exist. */
     private PrescriptionResponse findIfAllowed(UUID id) {
         PrescriptionResponse prescription = prescriptions.findById(id);
-        if (!patientAccess.allows(prescription.patientId())) {
+        if (!patientAccess.allows(prescription.patientId(), Roles.PRACTITIONER, Roles.PHARMACIST)) {
             throw new PrescriptionNotFoundException(id);
         }
         return prescription;
