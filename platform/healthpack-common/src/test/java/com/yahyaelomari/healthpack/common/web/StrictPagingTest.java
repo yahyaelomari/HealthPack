@@ -43,6 +43,7 @@ class StrictPagingTest {
             value = {
                 "page=0&size=20&sort=lastName",
                 "page=3&size=100&sort=lastName,desc",
+                "page=21474835&size=100",
                 "sort=createdAt,ASC&sort=id",
                 "sort=address.city",
                 "''"
@@ -57,6 +58,8 @@ class StrictPagingTest {
             value = {
                 "page=0 AND 1=1 --",
                 "page=-1",
+                "page=21474836",
+                "page=99999999999",
                 "size=0",
                 "size=101",
                 "size=abc",

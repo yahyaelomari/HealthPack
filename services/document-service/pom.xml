@@ -12,7 +12,7 @@
 
     <artifactId>document-service</artifactId>
     <name>document-service</name>
-    <description>Renders, signs and stores PDFs from RabbitMQ commands, then publishes their text</description>
+    <description>Renders, signs and stores PDFs from RabbitMQ commands, and tells other services what they say</description>
 
     <dependencies>
         <!-- Lombok: generates constructors, builders and boilerplate accessors at compile time -->
@@ -96,13 +96,17 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- gRPC client: whom a document is about -->
+        <!-- gRPC server: what a document says. gRPC client: the names in it, and whose record a login may open -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-grpc-server</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-grpc-client</artifactId>
         </dependency>
 
-        <!-- Messaging: consumes render commands, publishes extracted text -->
+        <!-- Messaging: takes render commands, publishes that a document is there -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-amqp</artifactId>
@@ -110,6 +114,16 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+
+        <!-- Scheduled jobs: one copy of the service runs each of them -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
         </dependency>
 
         <!-- Security -->
@@ -203,6 +217,11 @@
         <dependency>
             <groupId>io.grpc</groupId>
             <artifactId>grpc-inprocess</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-grpc-server-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

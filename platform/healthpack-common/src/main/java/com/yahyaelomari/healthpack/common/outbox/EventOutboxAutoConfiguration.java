@@ -29,21 +29,28 @@ public class EventOutboxAutoConfiguration {
     }
 
     @Bean
-    KafkaSender kafkaSender(
-            ProducerFactory<?, ?> producers,
+    EventTopics eventTopics(
             KafkaAdmin admin,
             @Value("${healthpack.events.topics}") Set<String> topics,
-            ObjectProvider<ObservationRegistry> traces) {
+            @Value("${spring.application.name}") String service) {
+        return new EventTopics(admin.getConfigurationProperties(), topics, service);
+    }
+
+    @Bean
+    KafkaSender kafkaSender(
+            ProducerFactory<?, ?> producers, EventTopics topics, ObjectProvider<ObservationRegistry> traces) {
         return new KafkaSender(
-                producers.getConfigurationProperties(),
-                admin.getConfigurationProperties(),
-                topics,
-                traces.getIfAvailable(() -> ObservationRegistry.NOOP));
+                producers.getConfigurationProperties(), topics, traces.getIfAvailable(() -> ObservationRegistry.NOOP));
     }
 
     @Bean
     EventRelay eventRelay(
             JdbcClient jdbc, KafkaSender sender, @Value("${healthpack.events.topics}") Set<String> topics) {
         return new EventRelay(jdbc, sender, topics);
+    }
+
+    @Bean
+    OutboxAge eventOutboxAge(JdbcClient jdbc) {
+        return OutboxAge.ofEvents(jdbc);
     }
 }

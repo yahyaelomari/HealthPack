@@ -16,7 +16,7 @@ export function AppointmentSlip({
   times,
   children,
 }: Readonly<{ appointment: Listed; times: ClinicTimes; children?: ReactNode }>) {
-  const { slotStart, slotEnd, status, practitionerName, reason } = appointment;
+  const { slotStart, slotEnd, status, practitionerName, reason, cancelReason } = appointment;
   return (
     <article className={styles.slip} data-status={status.toLowerCase()}>
       <p className={styles.time}>
@@ -27,7 +27,10 @@ export function AppointmentSlip({
         <h3>{times.day(slotStart)}</h3>
         <p>{practitionerName ?? 'The name can’t be shown right now'}</p>
         {reason && <p className={styles.reason}>{reason}</p>}
-        <p className={styles.status}>{STATUS[status]}</p>
+        <p className={styles.status}>
+          {STATUS[status]}
+          {cancelReason && `: ${cancelReason}`}
+        </p>
         {children && <div className={styles.actions}>{children}</div>}
       </div>
     </article>

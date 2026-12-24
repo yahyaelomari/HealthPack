@@ -115,7 +115,7 @@ class ReminderJobTest extends AbstractIntegrationTest {
         appointmentService.reschedule(
                 moved.id(), new RescheduleAppointmentRequest(dayLater, dayLater.plusSeconds(1800)), moved.version());
         AppointmentResponse cancelled = book(START);
-        appointmentService.cancel(cancelled.id(), null);
+        appointmentService.cancel(cancelled.id(), "Feeling better");
 
         itIs(ONE_DAY_BEFORE);
         job.remindAll();

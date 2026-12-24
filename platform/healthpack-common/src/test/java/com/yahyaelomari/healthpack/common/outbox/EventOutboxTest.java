@@ -6,6 +6,9 @@ import static org.assertj.core.api.Assertions.within;
 
 import com.yahyaelomari.healthpack.common.correlation.CorrelationId;
 import com.yahyaelomari.healthpack.common.scheduling.ScheduledJobsAutoConfiguration;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
@@ -64,7 +67,7 @@ import tools.jackson.databind.json.JsonMapper;
         classes = EventOutboxTest.App.class,
         properties = {
             "spring.application.name=test-service",
-            "healthpack.events.topics=test.appointments, test.patients",
+            "healthpack.events.topics=test.appointments, test.patients, test-service.steps",
             "healthpack.scheduled-jobs.enabled=true",
             "healthpack.outbox.interval=1h",
         })
@@ -72,11 +75,12 @@ class EventOutboxTest {
 
     private static final String APPOINTMENTS = "test.appointments";
     private static final String PATIENTS = "test.patients";
+    private static final String STEPS = "test-service.steps";
 
     // Started once and never stopped here: Ryuk removes them when the test run ends.
     private static final PostgreSQLContainer<?> POSTGRES =
             new PostgreSQLContainer<>("postgres:17-alpine").withInitScript("outbox.sql");
-    private static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0");
+    private static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0").withStartupAttempts(3);
 
     private static final Set<String> OBSERVED = ConcurrentHashMap.newKeySet();
 
@@ -126,6 +130,9 @@ class EventOutboxTest {
 
     @Autowired
     private LockProvider locks;
+
+    @Autowired
+    private OutboxAge age;
 
     private final UUID appointment = UUID.randomUUID();
 
@@ -188,6 +195,21 @@ class EventOutboxTest {
                 .readTree(published(APPOINTMENTS, appointment, 1).getFirst().value());
         assertThat(event.has("actor")).isFalse();
         assertThat(event.has("correlationid")).isFalse();
+    }
+
+    @Test
+    void howLongTheOldestFactHasBeenWaitingIsReported() {
+        MeterRegistry meters = new SimpleMeterRegistry();
+        age.bindTo(meters);
+        Gauge seconds =
+                meters.get("healthpack.outbox.age").tag("outbox", "events").gauge();
+        assertThat(seconds.value()).isZero();
+
+        store(APPOINTMENTS, "appointment.booked", appointment, Map.of());
+        jdbc.sql("UPDATE outbox_event SET created_at = now() - interval '90 seconds'")
+                .update();
+
+        assertThat(seconds.value()).isBetween(90.0, 120.0);
     }
 
     @Test
@@ -259,7 +281,8 @@ class EventOutboxTest {
         Map<String, Object> nobodyThere = Map.of("bootstrap.servers", "localhost:1");
         Set<String> topics = Set.of(APPOINTMENTS);
 
-        new EventRelay(jdbc, new KafkaSender(nobodyThere, nobodyThere, topics, ObservationRegistry.NOOP), topics)
+        EventTopics unreachable = new EventTopics(nobodyThere, topics, "test-service");
+        new EventRelay(jdbc, new KafkaSender(nobodyThere, unreachable, ObservationRegistry.NOOP), topics)
                 .publishWaiting();
         assertThat(waiting()).isOne();
 
@@ -315,14 +338,7 @@ class EventOutboxTest {
         relay.publishWaiting();
 
         try (Admin admin = Admin.create(Map.of("bootstrap.servers", KAFKA.getBootstrapServers()))) {
-            ConfigResource topic = new ConfigResource(ConfigResource.Type.TOPIC, APPOINTMENTS);
-            assertThat(admin.describeConfigs(List.of(topic))
-                            .all()
-                            .get()
-                            .get(topic)
-                            .get("retention.ms")
-                            .value())
-                    .isEqualTo("-1");
+            assertThat(retentionOf(APPOINTMENTS, admin)).isEqualTo("-1");
             assertThat(admin.describeTopics(List.of(APPOINTMENTS))
                             .allTopicNames()
                             .get()
@@ -330,6 +346,26 @@ class EventOutboxTest {
                             .partitions())
                     .hasSize(6);
         }
+    }
+
+    @Test
+    void aTopicOfTheServicesOwnIsEmptiedAfterAWeek() throws Exception {
+        store(STEPS, "step.done", appointment, Map.of());
+        relay.publishWaiting();
+
+        try (Admin admin = Admin.create(Map.of("bootstrap.servers", KAFKA.getBootstrapServers()))) {
+            assertThat(retentionOf(STEPS, admin)).isEqualTo("604800000");
+        }
+    }
+
+    private static String retentionOf(String name, Admin admin) throws Exception {
+        ConfigResource topic = new ConfigResource(ConfigResource.Type.TOPIC, name);
+        return admin.describeConfigs(List.of(topic))
+                .all()
+                .get()
+                .get(topic)
+                .get("retention.ms")
+                .value();
     }
 
     private UUID store(String topic, String type, UUID subject, Object data) {

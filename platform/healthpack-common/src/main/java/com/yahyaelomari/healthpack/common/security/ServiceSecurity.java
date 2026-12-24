@@ -14,9 +14,13 @@ import org.springframework.security.web.SecurityFilterChain;
  */
 public final class ServiceSecurity {
 
-    // Reachable without a token: the API documentation and the health probes.
+    // Reachable without a token: the API documentation, and the two health probes that only say "up" or "down".
     private static final String[] PUBLIC_PATHS = {
-        "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health/**"
+        "/swagger-ui/**",
+        "/swagger-ui.html",
+        "/v3/api-docs/**",
+        "/actuator/health/liveness",
+        "/actuator/health/readiness"
     };
 
     private ServiceSecurity() {}

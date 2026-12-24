@@ -7,6 +7,11 @@ VALUES ('cccccccc-0000-4000-8000-000000000001', '9000000001', 'Dr. Jamie Doe', '
        ('cccccccc-0000-4000-8000-000000000005', '9000000005', 'Dr. Tomas Reyes', 'PSYCHIATRY')
 ON CONFLICT DO NOTHING;
 
+-- Mailpit catches everything that is sent to them
+UPDATE practitioner
+SET email = lower(replace(substr(full_name, 5), ' ', '.')) || '@clinic.example'
+WHERE npi LIKE '900000000_' AND email IS NULL;
+
 -- Everyone works Monday to Friday, 9:00 to 12:00 and 14:00 to 17:00
 INSERT INTO availability_rule (id, practitioner_id, day_of_week, start_time, end_time, slot_minutes)
 SELECT gen_random_uuid(), practitioner.id, day, hours.opens, hours.closes, 30
@@ -38,14 +43,15 @@ plan (number, practitioner, patient, ahead, starts, status, reason) AS (
            (11, 3, 6, 1, time '10:00', 'REQUESTED', 'Vaccination'),
            (12, 4, 8, 3, time '16:00', 'CONFIRMED', 'Skin check')
 )
-INSERT INTO appointment (id, practitioner_id, patient_id, slot_start, slot_end, status, reason)
+INSERT INTO appointment (id, practitioner_id, patient_id, slot_start, slot_end, status, reason, cancel_reason)
 SELECT ('dddddddd-0000-4000-8000-' || lpad(plan.number::text, 12, '0'))::uuid,
        ('cccccccc-0000-4000-8000-' || lpad(plan.practitioner::text, 12, '0'))::uuid,
        ('bbbbbbbb-0000-4000-8000-' || lpad(plan.patient::text, 12, '0'))::uuid,
        (calendar.day + plan.starts) AT TIME ZONE 'UTC',
        (calendar.day + plan.starts) AT TIME ZONE 'UTC' + interval '30 minutes',
        plan.status,
-       plan.reason
+       plan.reason,
+       CASE plan.status WHEN 'CANCELLED' THEN 'The trip is off' END
 FROM plan
 JOIN calendar USING (ahead)
 ON CONFLICT DO NOTHING;

@@ -21,6 +21,7 @@ import org.springframework.grpc.server.service.GrpcService;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.SequencedSet;
 import java.util.UUID;
 
@@ -139,6 +140,8 @@ public class PatientGrpcService extends PatientLookupServiceGrpc.PatientLookupSe
                 .setFirstName(patient.getFirstName())
                 .setLastName(patient.getLastName())
                 .setClosed(!patient.getStatus().acceptsNewActivity())
+                .setBirthDate(patient.getBirthDate().toString())
+                .setDeceasedDate(Objects.toString(patient.getDeceasedDate(), ""))
                 .build();
     }
 }

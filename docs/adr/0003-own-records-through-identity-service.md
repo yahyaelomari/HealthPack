@@ -7,6 +7,7 @@
 **Consequences.**
 - A removed link works at once. The answer is not cached, on purpose.
 - When identity-service is down, patients get a 503. Staff are not affected, because their access depends on their role.
+- Someone who works here can be a patient too, with the same login. So each endpoint names the roles that open every record there. A pharmacist who is a patient reads their own visits and nobody else's.
 - One extra call per patient request, a few milliseconds.
 
 **Not chosen.** The patient ID inside the token: no extra call, but a wrong link would stay valid until the token expires, and Keycloak would have to hold medical record links.

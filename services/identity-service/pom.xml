@@ -50,7 +50,7 @@
             <artifactId>mapstruct</artifactId>
         </dependency>
 
-        <!-- gRPC: HasConsent is called by ai-service on every question -->
+        <!-- gRPC: who a login is, and what a patient allows. ai-service asks before every answer -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-grpc-server</artifactId>
@@ -84,6 +84,16 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+
+        <!-- Scheduled jobs: one copy of the service runs each of them -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
         </dependency>
 
         <!-- Security -->

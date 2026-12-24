@@ -11,6 +11,7 @@ import { Navigation } from './navigation';
 import { NotLinked } from './not-linked';
 import { Pager } from './pager';
 import { ProblemNote } from './problem-note';
+import { SettingsTabs } from './tabs';
 
 vi.mock('@/app/(signed-in)/patient-search-action', () => ({ searchPatients: vi.fn() }));
 const path = vi.hoisted(() => ({ current: '/' }));
@@ -39,7 +40,18 @@ describe('the menu', () => {
     render(<Navigation roles={['PATIENT']} />);
 
     const links = within(screen.getByRole('navigation')).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Home', 'Book', 'Appointments', 'Documents', 'Messages']);
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Home',
+      'Book',
+      'Appointments',
+      'Record',
+      'Lab results',
+      'Prescriptions',
+      'Documents',
+      'Chat',
+      'Invoices',
+      'Settings',
+    ]);
     expect(links.filter((link) => link.ariaCurrent === 'page' || link.getAttribute('aria-current') === 'page'))
       .toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Appointments' })).toHaveAttribute('aria-current', 'page');
@@ -49,7 +61,35 @@ describe('the menu', () => {
     path.current = '/';
     render(<Navigation roles={['PRACTITIONER']} />);
 
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Today']);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Patients', 'Chat']);
+  });
+});
+
+describe('the menu on a phone', () => {
+  it('opens with a button, and closes when a page was chosen', async () => {
+    path.current = '/privacy';
+    render(<Navigation roles={['PATIENT']} />);
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    expect(menu).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
+
+    await userEvent.click(menu);
+    expect(menu).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.click(screen.getByRole('link', { name: 'Documents' }));
+    expect(menu).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe('tabs', () => {
+  it('mark the open page', () => {
+    render(<SettingsTabs current="/privacy" />);
+
+    const tabs = within(screen.getByRole('navigation', { name: 'Settings' })).getAllByRole('link');
+    expect(tabs.map((tab) => [tab.textContent, tab.getAttribute('aria-current')])).toEqual([
+      ['Messages', null],
+      ['Privacy', 'page'],
+    ]);
   });
 });
 
@@ -93,6 +133,7 @@ describe('an appointment', () => {
     slotEnd: '2026-12-24T08:30:00Z',
     status: 'REQUESTED',
     reason: null,
+    cancelReason: null,
     createdAt: '2026-12-01T08:00:00Z',
     updatedAt: '2026-12-01T08:00:00Z',
     version: 0,
@@ -108,6 +149,20 @@ describe('an appointment', () => {
     expect(slip).toHaveTextContent('Thursday 24 December');
     expect(slip).toHaveTextContent('The name can’t be shown right now');
     expect(slip).toHaveTextContent('Waiting for the clinic to confirm');
+  });
+
+  it('says why the patient wanted to come and why it was cancelled', () => {
+    const cancelled: Listed = {
+      ...appointment,
+      status: 'CANCELLED',
+      reason: 'Travel vaccination',
+      cancelReason: 'The trip is off',
+    };
+    render(<AppointmentSlip appointment={cancelled} times={times} />);
+
+    const slip = screen.getByRole('article');
+    expect(slip).toHaveTextContent('Travel vaccination');
+    expect(slip).toHaveTextContent('Cancelled: The trip is off');
   });
 });
 

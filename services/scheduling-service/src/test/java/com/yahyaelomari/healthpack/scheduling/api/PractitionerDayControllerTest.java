@@ -69,6 +69,7 @@ class PractitionerDayControllerTest {
                 Instant.parse("2099-01-05T09:30:00Z"),
                 AppointmentStatus.REQUESTED,
                 null,
+                null,
                 Instant.EPOCH,
                 Instant.EPOCH,
                 0);

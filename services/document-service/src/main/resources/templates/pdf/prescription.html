@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Prescription</title>
+    <meta name="subject" content="Which drug to hand out, and how to take it"/>
+    <style th:replace="~{pdf/layout :: style}"></style>
+</head>
+<body>
+<div th:replace="~{pdf/layout :: letterhead}">Clinic</div>
+<h1>Prescription</h1>
+<table>
+    <tr>
+        <th>Patient</th>
+        <td th:text="${patient.fullName}">Pat Jones</td>
+    </tr>
+    <tr>
+        <th>Patient number</th>
+        <td th:text="${patient.mrn}">P-2026-000001</td>
+    </tr>
+    <tr>
+        <th>Prescribed by</th>
+        <td th:text="${practitioner}">Dr. Jamie Doe</td>
+    </tr>
+    <tr>
+        <th>Prescribed on</th>
+        <td th:text="${#temporals.format(content.issued, 'd MMMM yyyy')}">11 January 2099</td>
+    </tr>
+    <tr>
+        <th>Drug</th>
+        <td th:text="${content.drug}">amoxicillin 500 MG Oral Capsule</td>
+    </tr>
+    <tr>
+        <th>How to take it</th>
+        <td th:text="${content.dosage}">One capsule three times a day for 7 days</td>
+    </tr>
+    <tr>
+        <th>Quantity</th>
+        <td th:text="|${content.quantity}, enough for ${content.daysSupply} ${content.daysSupply == 1 ? 'day' : 'days'}|">21, enough for 7 days</td>
+    </tr>
+    <tr>
+        <th>Refills</th>
+        <td th:text="${content.refills == 0} ? 'None' : ${content.refills}">None</td>
+    </tr>
+</table>
+<p>To the pharmacist: please look in HealthPack whether this prescription is still valid. It can have been cancelled, or handed out already.</p>
+<p class="issued" th:text="|This document was made on ${#temporals.format(issuedAt.atZone(content.timeZone), 'd MMMM yyyy, HH:mm')}|">This document was made on 1 January 2099</p>
+</body>
+</html>

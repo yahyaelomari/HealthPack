@@ -1,0 +1,95 @@
+package com.yahyaelomari.healthpack.notification.grpc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.yahyaelomari.healthpack.notification.exception.ContactUnavailableException;
+import com.yahyaelomari.healthpack.proto.practitioner.GetPractitionerContactRequest;
+import com.yahyaelomari.healthpack.proto.practitioner.GetPractitionerContactResponse;
+import com.yahyaelomari.healthpack.proto.practitioner.PractitionerLookupServiceGrpc;
+import io.grpc.ManagedChannel;
+import io.grpc.Server;
+import io.grpc.Status;
+import io.grpc.inprocess.InProcessChannelBuilder;
+import io.grpc.inprocess.InProcessServerBuilder;
+import io.grpc.stub.StreamObserver;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.grpc.client.GrpcChannelFactory;
+
+/** Against a fake scheduling-service that speaks real gRPC. */
+class PractitionerClientTest {
+
+    private static final UUID REACHABLE = UUID.randomUUID();
+    private static final UUID WITHOUT_ADDRESS = UUID.randomUUID();
+    private static final UUID DOWN = UUID.randomUUID();
+    private static final UUID HANGING = UUID.randomUUID();
+
+    private Server server;
+    private ManagedChannel channel;
+    private PractitionerClient client;
+
+    @BeforeEach
+    void startServer() throws IOException {
+        String name = UUID.randomUUID().toString();
+        server = InProcessServerBuilder.forName(name)
+                .addService(new FakeSchedulingService())
+                .build()
+                .start();
+        channel = InProcessChannelBuilder.forName(name).build();
+        GrpcChannelFactory channels = mock(GrpcChannelFactory.class);
+        when(channels.createChannel("scheduling")).thenReturn(channel);
+        client = new PractitionerClient(channels, Duration.ofSeconds(1));
+    }
+
+    @AfterEach
+    void stopServer() {
+        channel.shutdownNow();
+        server.shutdownNow();
+    }
+
+    @Test
+    void aPractitionerIsReachedWhereSchedulingServiceSays() {
+        assertThat(client.contactOf(REACHABLE))
+                .contains(new Contact("jamie.doe@clinic.example", "+33612345678", false));
+        assertThat(client.contactOf(WITHOUT_ADDRESS)).contains(new Contact(null, null, false));
+        assertThat(client.contactOf(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void anOutageIsNotMistakenForAnUnknownPractitioner() {
+        assertThatThrownBy(() -> client.contactOf(DOWN))
+                .isInstanceOf(ContactUnavailableException.class)
+                .hasMessage("scheduling-service is not answering");
+        assertThatThrownBy(() -> client.contactOf(HANGING)).isInstanceOf(ContactUnavailableException.class);
+    }
+
+    private static class FakeSchedulingService extends PractitionerLookupServiceGrpc.PractitionerLookupServiceImplBase {
+
+        @Override
+        public void getPractitionerContact(
+                GetPractitionerContactRequest request, StreamObserver<GetPractitionerContactResponse> observer) {
+            UUID id = UUID.fromString(request.getId());
+            if (id.equals(HANGING)) {
+                return; // only the client's deadline ends this call
+            }
+            if (id.equals(DOWN)) {
+                observer.onError(Status.UNAVAILABLE.asRuntimeException());
+                return;
+            }
+            GetPractitionerContactResponse.Builder response = GetPractitionerContactResponse.newBuilder()
+                    .setFound(id.equals(REACHABLE) || id.equals(WITHOUT_ADDRESS));
+            if (id.equals(REACHABLE)) {
+                response.setEmail("jamie.doe@clinic.example").setPhone("+33612345678");
+            }
+            observer.onNext(response.build());
+            observer.onCompleted();
+        }
+    }
+}

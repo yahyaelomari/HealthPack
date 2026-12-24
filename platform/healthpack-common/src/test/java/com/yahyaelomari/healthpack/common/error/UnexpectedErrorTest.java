@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.sql.SQLException;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
@@ -29,6 +30,16 @@ class UnexpectedErrorTest {
                 .andExpect(content().string(not(containsString("secret detail"))));
     }
 
+    /** The services' own tests send one to a real PostgreSQL. */
+    @Test
+    void aCharacterThatTheDatabaseCannotStoreIsTheCallersMistake() throws Exception {
+        mockMvc.perform(get("/unstorable"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("The text contains a character that can't be saved")))
+                .andExpect(content().string(not(containsString("secret detail"))));
+        mockMvc.perform(get("/other-database-error")).andExpect(status().isInternalServerError());
+    }
+
     @Test
     void aRefusalIsLeftToSpringSecurity() {
         assertThatThrownBy(() -> mockMvc.perform(get("/refused"))).hasRootCauseInstanceOf(AccessDeniedException.class);
@@ -40,6 +51,16 @@ class UnexpectedErrorTest {
         @GetMapping("/broken")
         String broken() {
             throw new IllegalStateException("secret detail");
+        }
+
+        @GetMapping("/unstorable")
+        String unstorable() {
+            throw new IllegalStateException(new SQLException("secret detail", "22021"));
+        }
+
+        @GetMapping("/other-database-error")
+        String otherDatabaseError() {
+            throw new IllegalStateException(new SQLException("secret detail", "23505"));
         }
 
         @GetMapping("/refused")

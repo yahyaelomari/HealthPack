@@ -7,7 +7,7 @@ where it's needed, when it's needed.
 HealthPack is an integrated care platform built as **15 Spring Boot microservices** that keep those
 pieces in sync by broadcasting to each other, so nobody has to remember to notify anybody.
 
-> **Status:** M6 — whatever happens to a patient, an appointment or a visit is published as a fact in Kafka, and an audit log keeps all of it in a chain that shows every later change. Visits, measurements and diagnoses are one timeline, with official codes. Next: lab and pharmacy (M7).
+> **Status:** M11 — all 15 services and the web app are built, and not deployed yet. A patient books, chats, pays, reads their whole record, and can ask an AI assistant about their own documents if they allow it. A practitioner writes visits, orders tests, prescribes, and sees a dangerous result at once. Whatever happens is published as a fact in Kafka, and an audit log keeps all of it in a chain that shows every later change. Real browsers go through the main flows before anything is published, and [load tests](docs/load-tests.md) show how two copies of a service share the work. Next: a server to run on.
 > **Roadmap:** v0.1 Nov 2026 · v0.2 Dec 2026 · v0.3 Mar 2027 · v1.0 mid-2027
 > Built one service at a time. The table below marks what exists and what doesn't.
 
@@ -69,6 +69,7 @@ flowchart TB
 
     DOMAIN -.-> KAFKA
     KAFKA -.-> AUD
+    KAFKA -.-> NOT
     KAFKA -.-> AI
     KAFKA -.-> BFF
     DOMAIN -.-> RABBIT
@@ -105,20 +106,20 @@ a dead-letter queue matter.
 | Service | HTTP | gRPC | Responsibility | Status |
 |---|---|---|---|---|
 | `edge-gateway` | 8500 | — | Routing, JWT validation, rate limiting | ✅ M2 |
-| `identity-service` | 8501 | 9501 | Subject↔patient links, consent | 🚧 links done, consent M9 |
+| `identity-service` | 8501 | 9501 | Subject↔patient links, consent ([docs](docs/consent.md)) | ✅ M9 |
 | `patient-service` | 8502 | 9502 | Patient identity and demographics | ✅ M1 |
-| `scheduling-service` | 8503 | — | Availability, slots, appointments | ✅ M3 |
+| `scheduling-service` | 8503 | 9503 | Availability, slots, appointments | ✅ M3 |
 | `clinical-service` | 8504 | 9504 | Encounters, observations, conditions, timeline | ✅ M6 |
-| `lab-service` | 8505 | — | Lab orders, HL7 v2 ingestion, critical values | ⬜ M7 |
-| `pharmacy-service` | 8506 | — | Prescriptions, interaction checks | ⬜ M7 |
-| `billing-service` | 8507 | — | Invoices, Stripe payments | ⬜ M10 |
+| `lab-service` | 8505 | 9505 | Lab orders, HL7 v2 ingestion, critical values ([docs](docs/lab-results.md)) | ✅ M7 |
+| `pharmacy-service` | 8506 | 9506 | Prescriptions, interaction checks ([docs](docs/prescriptions.md)) | ✅ M7 |
+| `billing-service` | 8507 | — | Invoices, Stripe payments, insurance claims ([docs](docs/billing.md)) | ✅ M10 |
 | `terminology-service` | 8508 | 9508 | ICD-10, RxNorm, LOINC lookups, drug interactions ([docs](docs/terminology.md)) | ✅ M7 |
-| `bff-graphql` | 8509 | — | GraphQL for the frontend | ⬜ M8 |
-| `document-service` | 8510 | — | PDF rendering, signing, storage | ✅ M5 |
+| `bff-graphql` | 8509 | — | GraphQL for the frontend ([docs](docs/graphql.md)) | ✅ M8 |
+| `document-service` | 8510 | 9510 | PDF rendering, signing, storage ([docs](docs/documents.md)) | ✅ M5 |
 | `notification-service` | 8511 | — | Email, web push, SMS | ✅ M4 |
 | `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | ✅ M6 |
-| `chat-service` | 8513 | — | WebSocket chat and AI streaming | ⬜ M9 |
-| `ai-service` | 8514 | 9514 | RAG over patient documents | ⬜ M9 |
+| `chat-service` | 8513 | — | WebSocket chat and AI streaming ([docs](docs/chat.md)) | ✅ M9 |
+| `ai-service` | 8514 | 9514 | Answers from the patient's own documents, with sources ([docs](docs/ai-assistant.md)) | ✅ M9 |
 
 ✅ done · 🚧 in progress · ⬜ planned
 
@@ -152,8 +153,8 @@ docker compose -f infra/docker-compose.yml up -d
 # 3. run one service
 ./mvnw -pl services/patient-service spring-boot:run
 
-# 4. optional: invented patients, practitioners, appointments and visits to look at
-#    (after identity, patient, scheduling and clinical have each started once)
+# 4. optional: invented patients, practitioners, appointments, visits, lab results, prescriptions,
+#    invoices and chats to look at (for each service that has started once)
 scripts/demo-data.sh
 
 #    optional: all 75,000 diagnoses and 12,000 drugs instead of the 271 common codes
@@ -167,14 +168,17 @@ cd web && npm ci --ignore-scripts && npm run dev
 |---|---|
 | Web app ([docs](docs/frontend.md)) | `http://localhost:3030` |
 | Swagger UI | `http://localhost:8502/swagger-ui.html` |
-| Grafana | `http://localhost:3000` |
+| Grafana ([docs](docs/observability.md)) | `http://localhost:3000` |
 | Mailpit inbox | `http://localhost:8025` |
 | RabbitMQ management | `http://localhost:15672` |
 | MinIO console | `http://localhost:9001` |
 | Keycloak admin | `http://localhost:8580` |
 
 `scripts/images.sh` builds a container image of each finished service. CI publishes them from `main`
-to `ghcr.io/yahyaelomari/healthpack/<service>`.
+to `ghcr.io/yahyaelomari/healthpack/<service>`, after `scripts/e2e.sh` went through the main flows with them.
+
+[docs/deployment.md](docs/deployment.md) puts all of it on one server, with HTTPS, backups and optionally Vault.
+`scripts/production.sh try` does the same on your own computer, checks it and removes it again.
 
 Every setting is `${ENV_VAR:default}`, so nothing needs editing to run locally and nothing needs
 editing to run in a container either.
@@ -190,6 +194,7 @@ healthpack/
 │   └── healthpack-proto/    .proto contracts and generated gRPC stubs
 ├── services/                the 15 deployable Spring Boot applications
 ├── web/                     the Next.js web app
+├── e2e/                     the main flows in a real browser ([docs](docs/end-to-end-tests.md))
 ├── infra/                   docker-compose and infrastructure config
 └── docs/                    architecture notes, ADRs, dev log
 ```

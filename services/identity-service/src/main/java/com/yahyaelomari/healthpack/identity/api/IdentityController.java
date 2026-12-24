@@ -31,7 +31,7 @@ public class IdentityController {
     private static final String ROLE_PREFIX = "ROLE_";
 
     // Keycloak's own technical roles, which mean nothing to a HealthPack client
-    private static final List<String> HEALTHPACK_ROLES = List.of("PATIENT", "PRACTITIONER", "ADMIN");
+    private static final List<String> HEALTHPACK_ROLES = List.of("PATIENT", "PRACTITIONER", "PHARMACIST", "ADMIN");
 
     private final UserLinkService userLinkService;
 

@@ -1,0 +1,15 @@
+# On top of compose.yaml for scripts/production.sh try: a storage and a mailbox that a real server has elsewhere, and
+# a certificate that only this copy trusts.
+services:
+  caddy:
+    volumes: ["./generated/try/certificate:/certificate:ro,z"]
+  web:
+    environment: { NODE_EXTRA_CA_CERTS: /certificate/certificate.pem }
+    volumes: ["./generated/try/certificate:/certificate:ro,z"]
+  storage:
+    image: bitnamilegacy/minio:latest
+    environment: { MINIO_ROOT_USER: try-storage, MINIO_ROOT_PASSWORD: try-storage-secret }
+    networks: [inside]
+  mail:
+    image: axllent/mailpit:v1.27
+    networks: [inside]

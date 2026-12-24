@@ -3,6 +3,7 @@ package com.yahyaelomari.healthpack.scheduling.service;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RegisterPractitionerRequest;
 import com.yahyaelomari.healthpack.scheduling.domain.Practitioner;
 import com.yahyaelomari.healthpack.scheduling.domain.Specialty;
+import com.yahyaelomari.healthpack.scheduling.event.PractitionerFacts;
 import com.yahyaelomari.healthpack.scheduling.exception.DuplicateNpiException;
 import com.yahyaelomari.healthpack.scheduling.exception.PractitionerNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -34,6 +35,9 @@ class PractitionerServiceTest {
 
     @Mock
     private PractitionerMapper practitionerMapper;
+
+    @Mock
+    private PractitionerFacts facts;
 
     @InjectMocks
     private PractitionerService practitionerService;

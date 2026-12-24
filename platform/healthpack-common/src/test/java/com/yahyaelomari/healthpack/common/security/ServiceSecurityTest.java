@@ -80,6 +80,7 @@ class ServiceSecurityTest {
     @Test
     void healthAndApiDocsNeedNoToken() throws Exception {
         assertThat(statusOf("/actuator/health/liveness", null)).isEqualTo(200);
+        assertThat(statusOf("/actuator/health/readiness", null)).isEqualTo(200);
         assertThat(statusOf("/v3/api-docs", null)).isEqualTo(200);
         assertThat(statusOf("/swagger-ui/index.html", null)).isEqualTo(200);
     }
@@ -93,6 +94,8 @@ class ServiceSecurityTest {
 
     @Test
     void theOtherActuatorPagesAreForAdmins() throws Exception {
+        assertThat(statusOf("/actuator/health", null)).isEqualTo(401);
+        assertThat(statusOf("/actuator/health", Roles.ADMIN)).isEqualTo(200);
         assertThat(statusOf("/actuator/metrics", null)).isEqualTo(401);
         assertThat(statusOf("/actuator/metrics", Roles.PATIENT)).isEqualTo(403);
         assertThat(statusOf("/actuator/metrics", Roles.ADMIN)).isEqualTo(200);

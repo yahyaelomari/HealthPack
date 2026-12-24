@@ -32,6 +32,10 @@ export async function linkTo(id: string): Promise<Answer<string>> {
 
 const NAMES: Record<StoredDocument['type'], string> = {
   APPOINTMENT_CONFIRMATION: 'Appointment confirmation',
+  LAB_REPORT: 'Lab report',
+  PRESCRIPTION: 'Prescription',
+  INVOICE: 'Invoice',
+  RECEIPT: 'Receipt',
 };
 
 export function documentName(type: StoredDocument['type']): string {

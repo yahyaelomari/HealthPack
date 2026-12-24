@@ -1,0 +1,15 @@
+{
+  "idempotencyKey": "prescription:14141414-0000-4000-8000-000000000001",
+  "type": "PRESCRIPTION",
+  "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+  "content": {
+    "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+    "drug": "amoxicillin 500 MG Oral Capsule",
+    "dosage": "One capsule three times a day for 7 days",
+    "quantity": 21,
+    "daysSupply": 7,
+    "refills": 0,
+    "issuedAt": "2099-01-11T14:20:00Z",
+    "timeZone": "Europe/Paris"
+  }
+}

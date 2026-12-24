@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -167,6 +168,26 @@ class PatientGrpcServiceTest {
         assertThat(lookUp(patient(null, null)).getClosed()).isFalse();
     }
 
+    @Test
+    void aPatientHasABirthDateAndNoDateOfDeathWhileTheyLive() {
+        GetPatientResponse living = lookUp(patient(null, null));
+
+        assertThat(living.getBirthDate()).isEqualTo("1990-01-01");
+        assertThat(living.getDeceasedDate()).isEmpty();
+    }
+
+    @Test
+    void aPatientWhoDiedHasTheDayAndIsClosed() {
+        Patient dead = patient(null, null);
+        dead.recordDeath(LocalDate.of(2026, 3, 1));
+
+        GetPatientResponse response = lookUp(dead);
+
+        assertThat(response.getBirthDate()).isEqualTo("1990-01-01");
+        assertThat(response.getDeceasedDate()).isEqualTo("2026-03-01");
+        assertThat(response.getClosed()).isTrue();
+    }
+
     private GetPatientResponse lookUp(Patient patient) {
         UUID id = UUID.randomUUID();
         ReflectionTestUtils.setField(patient, "id", id);
@@ -269,6 +290,29 @@ class PatientGrpcServiceTest {
 
         // Missing id in request order (canonical UUID.toString())
         assertThat(response.getMissingIds(0)).isEqualTo(id3.toString());
+    }
+
+    @Test
+    void batchGetPatients_oneLivesAndOneDied_eachHasTheirOwnDates() {
+        Patient living = patient(null, null);
+        ReflectionTestUtils.setField(living, "id", UUID.randomUUID());
+        Patient dead = patient(null, null);
+        ReflectionTestUtils.setField(dead, "id", UUID.randomUUID());
+        dead.recordDeath(LocalDate.of(2026, 3, 1));
+        when(patientRepository.findAllById(any())).thenReturn(List.of(living, dead));
+
+        patientGrpcService.batchGetPatients(
+                BatchGetPatientsRequest.newBuilder()
+                        .addIds(living.getId().toString())
+                        .addIds(dead.getId().toString())
+                        .build(), batchResponseObserver);
+
+        ArgumentCaptor<BatchGetPatientsResponse> captor = ArgumentCaptor.forClass(BatchGetPatientsResponse.class);
+        verify(batchResponseObserver).onNext(captor.capture());
+        assertThat(captor.getValue().getPatientsList())
+                .extracting(GetPatientResponse::getBirthDate, GetPatientResponse::getDeceasedDate,
+                        GetPatientResponse::getClosed)
+                .containsExactly(tuple("1990-01-01", "", false), tuple("1990-01-01", "2026-03-01", true));
     }
 
     @Test

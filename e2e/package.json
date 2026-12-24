@@ -1,0 +1,9 @@
+{
+  "name": "healthpack-e2e",
+  "private": true,
+  "description": "The flows of HealthPack in a real browser. scripts/e2e.sh runs them, docs/end-to-end-tests.md explains them.",
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8"
+  }
+}

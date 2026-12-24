@@ -70,8 +70,13 @@ public class Encounter {
     @Column(name = "ended_at")
     private Instant endedAt;
 
+    /** Why the patient came. */
     @Column(name = "reason", length = 500)
     private String reason;
+
+    /** Why it was cancelled. Null unless it was. */
+    @Column(name = "cancel_reason", length = 500)
+    private String cancelReason;
 
     @Version
     @Column(name = "version", nullable = false)
@@ -116,7 +121,7 @@ public class Encounter {
             throw new IllegalStateException("only an in-progress encounter can be cancelled, was " + status);
         }
         this.status = EncounterStatus.CANCELLED;
-        this.reason = reason;
+        this.cancelReason = reason;
     }
 
     // ── derived values ───────────────────────────────────────────────────────

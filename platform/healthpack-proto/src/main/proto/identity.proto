@@ -5,10 +5,14 @@ package healthpack.identity;
 option java_package = "com.yahyaelomari.healthpack.proto.identity";
 option java_multiple_files = true;
 
-// Internal only: tells other services who a Keycloak login is in HealthPack.
+// Internal only: tells other services who a Keycloak login is in HealthPack, and what a patient allows.
 service IdentityService {
   // A login nobody linked yet is not an error: both fields are simply absent.
   rpc ResolveSubject (ResolveSubjectRequest) returns (ResolveSubjectResponse);
+  // Whether a patient allows something right now. Ask every time, right before doing it, and don't keep a yes: the
+  // patient can take it back at any moment. An unknown patient has allowed nothing. A malformed ID, or no scope, is
+  // INVALID_ARGUMENT.
+  rpc CheckConsent (CheckConsentRequest) returns (CheckConsentResponse);
 }
 
 message ResolveSubjectRequest {
@@ -19,4 +23,20 @@ message ResolveSubjectRequest {
 message ResolveSubjectResponse {
   optional string patient_id = 1;
   optional string practitioner_id = 2;
+}
+
+// What a patient can allow.
+enum ConsentScope {
+  CONSENT_SCOPE_UNSPECIFIED = 0;
+  // The AI assistant may read the patient's documents to answer questions about them
+  AI_ASSISTANT = 1;
+}
+
+message CheckConsentRequest {
+  string patient_id = 1;
+  ConsentScope scope = 2;
+}
+
+message CheckConsentResponse {
+  bool granted = 1;
 }

@@ -11,7 +11,9 @@ import com.yahyaelomari.healthpack.document.domain.DocumentJob;
 import com.yahyaelomari.healthpack.document.domain.JobStatus;
 import com.yahyaelomari.healthpack.document.domain.PatientName;
 import com.yahyaelomari.healthpack.document.exception.PatientServiceUnavailableException;
+import com.yahyaelomari.healthpack.document.exception.SchedulingServiceUnavailableException;
 import com.yahyaelomari.healthpack.document.grpc.PatientClient;
+import com.yahyaelomari.healthpack.document.grpc.PractitionerClient;
 import com.yahyaelomari.healthpack.document.repository.DocumentJobRepository;
 import com.yahyaelomari.healthpack.document.repository.StoredDocumentRepository;
 import com.yahyaelomari.healthpack.document.support.AbstractIntegrationTest;
@@ -23,6 +25,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageProperties;
@@ -63,6 +67,9 @@ class RenderPdfListenerTest extends AbstractIntegrationTest {
     @MockitoBean
     private PatientClient patients;
 
+    @MockitoBean
+    private PractitionerClient practitioners;
+
     @AfterEach
     void leaveNothingBehind() {
         documents.deleteAll();
@@ -81,6 +88,40 @@ class RenderPdfListenerTest extends AbstractIntegrationTest {
         assertThat(job.getPatientId()).hasToString("bbbbbbbb-0000-4000-8000-000000000001");
         assertThat(job.getCorrelationId()).isEqualTo("web-app-0001");
         assertThat(documents.findByJobId(job.getId())).isPresent();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "pdf-render-lab-report.json,   lab-report:13131313-0000-4000-8000-000000000001",
+        "pdf-render-prescription.json, prescription:14141414-0000-4000-8000-000000000001",
+        "pdf-render-invoice.json,      invoice:12121212-0000-4000-8000-000000000001",
+        "pdf-render-receipt.json,      receipt:13131313-0000-4000-8000-000000000001",
+    })
+    void soAreTheExamplesOfTheOtherTypes(String file, String key) throws IOException {
+        when(patients.nameOf(any())).thenReturn(NAME);
+        when(practitioners.nameOf(UUID.fromString("cccccccc-0000-4000-8000-000000000001")))
+                .thenReturn(Optional.of("Dr. Jamie Doe"));
+
+        send(new ClassPathResource("messages/" + file).getContentAsString(StandardCharsets.UTF_8));
+
+        DocumentJob job = waitFor(key, JobStatus.COMPLETE);
+        assertThat(job.getAttempts()).isEqualTo(1);
+        assertThat(documents.findByJobId(job.getId()).orElseThrow().getType()).isEqualTo(job.getType());
+    }
+
+    @Test
+    void whileSchedulingServiceIsDownTheCommandWaitsToo() throws IOException {
+        when(patients.nameOf(any())).thenReturn(NAME);
+        when(practitioners.nameOf(any()))
+                .thenThrow(new SchedulingServiceUnavailableException(null))
+                .thenReturn(Optional.of("Dr. Jamie Doe"));
+
+        send(new ClassPathResource("messages/pdf-render-prescription.json")
+                .getContentAsString(StandardCharsets.UTF_8));
+
+        assertThat(waitFor("prescription:14141414-0000-4000-8000-000000000001", JobStatus.COMPLETE)
+                        .getAttempts())
+                .isEqualTo(2);
     }
 
     @Test

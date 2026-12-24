@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package healthpack.practitioner;
+
+option java_package = "com.yahyaelomari.healthpack.proto.practitioner";
+option java_multiple_files = true;
+
+// Internal only: tells other services about the people who work at the clinic. scheduling-service answers.
+service PractitionerLookupService {
+  // Where to reach a practitioner. Asked for at the moment a message is sent, so that no other service
+  // keeps a copy of the address. A malformed ID is INVALID_ARGUMENT, an unknown one is not an error.
+  rpc GetPractitionerContact (GetPractitionerContactRequest) returns (GetPractitionerContactResponse);
+}
+
+message GetPractitionerContactRequest {
+  string id = 1;
+}
+
+message GetPractitionerContactResponse {
+  bool found = 1;
+  // Empty when there is none.
+  string email = 2;
+  // With its country code, or empty when there is none.
+  string phone = 3;
+}

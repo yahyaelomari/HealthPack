@@ -1,0 +1,8 @@
+# On top of infra/production/compose.yaml for scripts/load.sh: how many copies run of the services that carry the load.
+# Each copy has a memory limit of its own, so one more of all five takes about 2.5 GB.
+services:
+  edge-gateway: { deploy: { replicas: "${COPIES:-1}" } }
+  identity-service: { deploy: { replicas: "${COPIES:-1}" } }
+  patient-service: { deploy: { replicas: "${COPIES:-1}" } }
+  scheduling-service: { deploy: { replicas: "${COPIES:-1}" } }
+  bff-graphql: { deploy: { replicas: "${COPIES:-1}" } }

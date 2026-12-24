@@ -10,6 +10,8 @@ import com.yahyaelomari.healthpack.audit.exception.NeverVerifiedException;
 import com.yahyaelomari.healthpack.audit.repository.AuditEntryRepository;
 import com.yahyaelomari.healthpack.audit.support.AbstractIntegrationTest;
 import com.yahyaelomari.healthpack.audit.support.Facts;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -42,6 +44,9 @@ class ChainVerifierTest extends AbstractIntegrationTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private MeterRegistry meters;
 
     private long end;
 
@@ -152,6 +157,20 @@ class ChainVerifierTest extends AbstractIntegrationTest {
         jdbc.update("DELETE FROM chain_verification");
 
         assertThatThrownBy(() -> verifier.last()).isInstanceOf(NeverVerifiedException.class);
+    }
+
+    @Test
+    void whatTheLastCheckFoundIsReported() {
+        Gauge broken = meters.get("healthpack.audit.broken").gauge();
+        jdbc.update("DELETE FROM chain_verification");
+        assertThat(broken.value()).isNaN();
+
+        verifier.verify();
+        assertThat(broken.value()).isZero();
+
+        tamper("DELETE FROM audit_entry WHERE position = ?", end - 2);
+        verifier.verify();
+        assertThat(broken.value()).isEqualTo(1);
     }
 
     private void assertBroken(long position, String problem) {

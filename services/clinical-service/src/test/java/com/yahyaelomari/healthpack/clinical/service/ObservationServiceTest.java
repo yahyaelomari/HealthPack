@@ -26,6 +26,7 @@ import org.springframework.transaction.support.TransactionOperations;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -83,7 +84,7 @@ class ObservationServiceTest {
     @Test
     void recordRefusesACodeThatDoesNotExist() {
         when(codes.require(ConceptCategory.MEASUREMENT, "8867-4"))
-                .thenThrow(new UnknownCodeException(ConceptCategory.MEASUREMENT, "8867-4"));
+                .thenThrow(new UnknownCodeException(Set.of(ConceptCategory.MEASUREMENT), "8867-4"));
 
         assertThatThrownBy(() -> observationService.record(UUID.randomUUID(), newRequest()))
                 .isInstanceOf(UnknownCodeException.class);

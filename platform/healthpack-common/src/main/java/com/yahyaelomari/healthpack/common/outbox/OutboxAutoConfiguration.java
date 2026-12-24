@@ -24,4 +24,9 @@ public class OutboxAutoConfiguration {
     OutboxRelay outboxRelay(JdbcClient jdbc, CachingConnectionFactory connections, ApplicationContext context) {
         return new OutboxRelay(jdbc, new RabbitSender(connections, context));
     }
+
+    @Bean
+    OutboxAge outboxAge(JdbcClient jdbc) {
+        return OutboxAge.ofMessages(jdbc);
+    }
 }

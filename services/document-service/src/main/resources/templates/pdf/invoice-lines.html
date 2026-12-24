@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>What costs money, on an invoice and on its receipt</title>
+</head>
+<body>
+<table>
+    <thead th:fragment="head">
+    <tr>
+        <th style="width: 49%">Description</th>
+        <th style="width: 13%" class="number">Quantity</th>
+        <th style="width: 19%" class="number">Price</th>
+        <th style="width: 19%" class="number">Amount</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:fragment="lines" th:each="line : ${content.lines}">
+        <td th:text="${line.description}">Visit at the clinic</td>
+        <td th:text="${line.quantity}" class="number">1</td>
+        <td th:text="${content.money(line.unitCents)}" class="number">€65.00</td>
+        <td th:text="${content.money(line.totalCents)}" class="number">€65.00</td>
+    </tr>
+    <tr th:fragment="sum(name, cents)" class="sum">
+        <td colspan="3" th:text="${name}">Total</td>
+        <td th:text="${content.money(cents)}" class="number">€65.00</td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

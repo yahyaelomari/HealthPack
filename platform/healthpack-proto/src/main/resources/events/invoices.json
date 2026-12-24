@@ -1,0 +1,79 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000081",
+    "source": "billing-service",
+    "type": "invoice.issued",
+    "subject": "14141414-0000-4000-8000-000000000001",
+    "time": "2099-01-12T09:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0081",
+    "actor": "99999999-0000-4000-8000-000000000003",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000082",
+    "source": "billing-service",
+    "type": "invoice.voided",
+    "subject": "14141414-0000-4000-8000-000000000001",
+    "time": "2099-01-12T09:30:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0082",
+    "actor": "99999999-0000-4000-8000-000000000003",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000083",
+    "source": "billing-service",
+    "type": "claim.submitted",
+    "subject": "14141414-0000-4000-8000-000000000001",
+    "time": "2099-01-13T09:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0083",
+    "actor": "99999999-0000-4000-8000-000000000003",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001",
+      "claimId": "18181818-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000084",
+    "source": "billing-service",
+    "type": "claim.answered",
+    "subject": "14141414-0000-4000-8000-000000000001",
+    "time": "2099-01-20T09:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0084",
+    "actor": "99999999-0000-4000-8000-000000000003",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001",
+      "claimId": "18181818-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000085",
+    "source": "billing-service",
+    "type": "invoice.paid",
+    "subject": "14141414-0000-4000-8000-000000000001",
+    "time": "2099-01-21T09:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0085",
+    "actor": "99999999-0000-4000-8000-000000000003",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001"
+    }
+  }
+]

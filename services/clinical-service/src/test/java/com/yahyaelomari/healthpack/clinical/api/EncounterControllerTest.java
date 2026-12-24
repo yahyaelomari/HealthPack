@@ -139,7 +139,7 @@ class EncounterControllerTest {
     private EncounterResponse sampleResponse(UUID id) {
         return new EncounterResponse(id, UUID.randomUUID(), UUID.randomUUID(), null,
                 EncounterType.AMBULATORY, EncounterStatus.IN_PROGRESS,
-                Instant.parse("2026-01-01T10:00:00Z"), null, "check-up",
+                Instant.parse("2026-01-01T10:00:00Z"), null, "check-up", null,
                 Instant.now(), Instant.now(), 0L);
     }
 }

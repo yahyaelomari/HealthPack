@@ -1,10 +1,10 @@
 package com.yahyaelomari.healthpack.document.api;
 
-import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import com.yahyaelomari.healthpack.document.api.dto.DocumentResponse;
 import com.yahyaelomari.healthpack.document.api.dto.DownloadLink;
 import com.yahyaelomari.healthpack.document.api.dto.JobResponse;
 import com.yahyaelomari.healthpack.document.domain.JobStatus;
+import com.yahyaelomari.healthpack.document.service.DocumentAccess;
 import com.yahyaelomari.healthpack.document.service.DocumentQueries;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -26,8 +26,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class DocumentController {
 
     private final DocumentQueries documents;
-    private final PatientAccess patientAccess;
+    private final DocumentAccess access;
 
+    /** Only the types that the caller may see: an administrator gets no lab reports, and a pharmacist only prescriptions. */
     @GetMapping
     public Page<DocumentResponse> findByPatient(
             @RequestParam UUID patientId,
@@ -37,8 +38,7 @@ public class DocumentController {
                             sort = {"createdAt", "id"},
                             direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        patientAccess.check(patientId);
-        return documents.ofPatient(patientId, pageable);
+        return documents.ofPatient(patientId, access.typesOf(patientId), pageable);
     }
 
     /** A POST, because every call makes a new link, and nothing on the way may keep the answer. */

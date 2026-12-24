@@ -10,6 +10,8 @@ services:
   postgres:
     image: pgvector/pgvector:pg17
     container_name: healthpack-postgres
+    # Each of the 13 services with a database keeps 10 connections open, and PostgreSQL allows only 100 otherwise
+    command: [postgres, -c, max_connections=300]
     environment:
       POSTGRES_USER: healthpack
       POSTGRES_PASSWORD: healthpack
@@ -104,10 +106,11 @@ services:
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
 
   minio:
-    # Pulled from quay.io: the Docker Hub repository is no longer public
-    image: quay.io/minio/minio:latest
+    # quay.io/minio/minio and Docker Hub's minio/minio both stopped serving
+    # public images in 2025 — every tag now 401s. bitnamilegacy is the
+    # community mirror that still publishes free images.
+    image: bitnamilegacy/minio:latest
     container_name: healthpack-minio
-    command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: healthpack
       MINIO_ROOT_PASSWORD: healthpack-secret
@@ -115,7 +118,7 @@ services:
       - "9000:9000"   # S3 API
       - "9001:9001"   # console
     volumes:
-      - minio-data:/data
+      - minio-data:/bitnami/minio/data
 
   observability:
     # Grafana, Tempo, Loki and Prometheus in a single container
@@ -125,8 +128,18 @@ services:
       - "3000:3000"   # Grafana
       - "4317:4317"   # OTLP gRPC
       - "4318:4318"   # OTLP HTTP
+    environment:
+      ALERT_EMAIL: on-call@healthpack.example
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: mailpit:1025
+      GF_SMTP_FROM_ADDRESS: alerts@healthpack.example
     volumes:
       - observability-data:/data
+      # The dashboard "HealthPack", from infra/grafana
+      - ./grafana:/otel-lgtm/healthpack:ro
+      - ./grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/healthpack.yaml:ro
+      # The alerts. Their emails land in Mailpit
+      - ./grafana/alerts.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/healthpack.yaml:ro
 
 volumes:
   postgres-data:

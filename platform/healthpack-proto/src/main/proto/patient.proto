@@ -32,6 +32,10 @@ message GetPatientResponse {
   // True when nothing new may be recorded for this patient: they left, died, or
   // the record was a duplicate. The old data can still be read.
   bool closed = 6;
+  // A day, such as 1990-05-17.
+  string birth_date = 7;
+  // The day the patient died, written the same way. Empty while they live.
+  string deceased_date = 8;
 }
 
 message BatchGetPatientsRequest {

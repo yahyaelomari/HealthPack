@@ -12,6 +12,8 @@ import com.yahyaelomari.healthpack.clinical.grpc.PatientClient;
 import com.yahyaelomari.healthpack.clinical.mapper.EncounterMapper;
 import com.yahyaelomari.healthpack.clinical.repository.EncounterRepository;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -49,11 +51,19 @@ public class EncounterService {
                 .reason(request.reason())
                 .build();
 
-        return transaction.execute(status -> {
-            Encounter started = encounterRepository.save(encounter);
-            facts.started(started);
-            return encounterMapper.toResponse(started);
-        });
+        try {
+            return transaction.execute(status -> {
+                Encounter started = encounterRepository.save(encounter);
+                facts.started(started);
+                return encounterMapper.toResponse(started);
+            });
+        } catch (DataIntegrityViolationException e) {
+            if (e.getCause() instanceof ConstraintViolationException violation
+                    && "uq_encounter_appointment".equals(violation.getConstraintName())) {
+                throw new StatusConflictException("Appointment " + request.appointmentId() + " already has a visit");
+            }
+            throw e;
+        }
     }
 
     @Transactional(readOnly = true)

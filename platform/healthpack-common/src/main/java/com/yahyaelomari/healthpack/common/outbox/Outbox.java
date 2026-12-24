@@ -26,7 +26,8 @@ public class Outbox {
      *
      * @param queue where it goes
      * @param type what it is, such as {@code appointment-booked}
-     * @param data sent as JSON. IDs are fine, patient data is not: messages are stored in more places than one
+     * @param data sent as JSON. The patient's ID, and only what the receiver can't do its work without. Never a name or
+     *     an address: messages are stored in more places than one
      * @return the message's ID, by which a receiver recognises one it already handled
      */
     @Transactional(propagation = Propagation.MANDATORY)

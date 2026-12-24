@@ -15,6 +15,7 @@ public record AppointmentResponse(
         Instant slotEnd,
         AppointmentStatus status,
         @Nullable String reason,
+        @Nullable String cancelReason,
         Instant createdAt,
         Instant updatedAt,
 

@@ -1,0 +1,247 @@
+# On top of compose.yaml: the services get their passwords from Vault, and lose the variables that held them.
+# docs/vault.md explains it. infra/production/vault/setup.sh fills Vault, and reads here which service needs what.
+#
+#   docker compose -f compose.yaml -f vault.compose.yaml --env-file generated/settings up -d
+#
+# What a service says about Vault:
+#   SPRING_CONFIG_IMPORT                 its own path, the only one that it may read
+#   SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID  its name there. No secret: the secret ID is one, and comes as a file
+#   HEALTHPACK_VAULT_SECRETS             what must be there. Without one of them it doesn't start, because its
+#                                        application.properties has a password for development that everyone knows
+
+x-vault: &vault
+  SPRING_CLOUD_VAULT_URI: http://vault:8200
+  HEALTHPACK_VAULT_SECRET_ID_FILE: /run/secrets/vault-secret-id
+
+x-needs-vault: &needs-vault
+  vault: { condition: service_healthy }
+
+services:
+  vault:
+    image: hashicorp/vault:2.2.3   # the version that VaultSecretsTest in healthpack-common uses too
+    command: [server]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    logging: { driver: local, options: { max-size: 20m, max-file: "5" } }
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    mem_limit: 256m
+    memswap_limit: 256m   # no swap: see server.hcl
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200   # for the commands of setup.sh inside this container
+    volumes:
+      - vault-data:/vault/file
+      - ./vault/server.hcl:/vault/config/server.hcl:ro,z
+    networks: [inside]
+    # Healthy means open. After each start it is sealed, until setup.sh unseal
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8200/v1/sys/health"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  # Needs no secret, so it doesn't need Vault either: it only loses what every service was given
+  edge-gateway:
+    environment:
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+  identity-service:
+    depends_on: *needs-vault
+    secrets: [{ source: identity-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/identity-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: identity-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+  patient-service:
+    depends_on: *needs-vault
+    secrets: [{ source: patient-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/patient-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: patient-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+  scheduling-service:
+    depends_on: *needs-vault
+    secrets: [{ source: scheduling-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/scheduling-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: scheduling-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET,RABBITMQ_PASSWORD
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+  clinical-service:
+    depends_on: *needs-vault
+    secrets: [{ source: clinical-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/clinical-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: clinical-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+  lab-service:
+    depends_on: *needs-vault
+    secrets: [{ source: lab-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/lab-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: lab-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET,RABBITMQ_PASSWORD
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+  pharmacy-service:
+    depends_on: *needs-vault
+    secrets: [{ source: pharmacy-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/pharmacy-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: pharmacy-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET,RABBITMQ_PASSWORD
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+  billing-service:
+    depends_on: *needs-vault
+    secrets: [{ source: billing-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/billing-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: billing-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET,RABBITMQ_PASSWORD,STRIPE_API_KEY,STRIPE_WEBHOOK_SECRET
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+      STRIPE_API_KEY: !reset null
+      STRIPE_WEBHOOK_SECRET: !reset null
+
+  terminology-service:
+    depends_on: *needs-vault
+    secrets: [{ source: terminology-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/terminology-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: terminology-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+  bff-graphql:
+    depends_on: *needs-vault
+    secrets: [{ source: bff-graphql, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/bff-graphql
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: bff-graphql
+      HEALTHPACK_VAULT_SECRETS: SERVICE_CLIENT_SECRET
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+  document-service:
+    depends_on: *needs-vault
+    secrets: [{ source: document-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/document-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: document-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET,RABBITMQ_PASSWORD,S3_ACCESS_KEY,S3_SECRET_KEY,PDF_SIGNING_PASSWORD
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+      S3_ACCESS_KEY: !reset null
+      S3_SECRET_KEY: !reset null
+      PDF_SIGNING_PASSWORD: !reset null
+
+  notification-service:
+    depends_on: *needs-vault
+    secrets: [{ source: notification-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/notification-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: notification-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET,RABBITMQ_PASSWORD,MAIL_PASSWORD,VAPID_PRIVATE_KEY,TWILIO_AUTH_TOKEN
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+      MAIL_PASSWORD: !reset null
+      VAPID_PRIVATE_KEY: !reset null
+      TWILIO_AUTH_TOKEN: !reset null
+
+  audit-service:
+    depends_on: *needs-vault
+    secrets: [{ source: audit-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/audit-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: audit-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET,AUDIT_KEY
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      AUDIT_KEY: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+  chat-service:
+    depends_on: *needs-vault
+    secrets: [{ source: chat-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/chat-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: chat-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET,RABBITMQ_PASSWORD
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+  ai-service:
+    depends_on: *needs-vault
+    secrets: [{ source: ai-service, target: vault-secret-id }]
+    environment:
+      <<: *vault
+      SPRING_CONFIG_IMPORT: vault://healthpack/ai-service
+      SPRING_CLOUD_VAULT_APP_ROLE_ROLE_ID: ai-service
+      HEALTHPACK_VAULT_SECRETS: DB_PASSWORD,SERVICE_CLIENT_SECRET,ANTHROPIC_API_KEY,VOYAGE_API_KEY
+      DB_PASSWORD: !reset null
+      SERVICE_CLIENT_SECRET: !reset null
+      ANTHROPIC_API_KEY: !reset null
+      VOYAGE_API_KEY: !reset null
+      RABBITMQ_PASSWORD: !reset null
+
+# Each service sees its own file and no other. setup.sh writes them
+secrets:
+  identity-service: { file: "${VAULT_FILES:-./generated/vault}/identity-service/secret-id" }
+  patient-service: { file: "${VAULT_FILES:-./generated/vault}/patient-service/secret-id" }
+  scheduling-service: { file: "${VAULT_FILES:-./generated/vault}/scheduling-service/secret-id" }
+  clinical-service: { file: "${VAULT_FILES:-./generated/vault}/clinical-service/secret-id" }
+  lab-service: { file: "${VAULT_FILES:-./generated/vault}/lab-service/secret-id" }
+  pharmacy-service: { file: "${VAULT_FILES:-./generated/vault}/pharmacy-service/secret-id" }
+  billing-service: { file: "${VAULT_FILES:-./generated/vault}/billing-service/secret-id" }
+  terminology-service: { file: "${VAULT_FILES:-./generated/vault}/terminology-service/secret-id" }
+  bff-graphql: { file: "${VAULT_FILES:-./generated/vault}/bff-graphql/secret-id" }
+  document-service: { file: "${VAULT_FILES:-./generated/vault}/document-service/secret-id" }
+  notification-service: { file: "${VAULT_FILES:-./generated/vault}/notification-service/secret-id" }
+  audit-service: { file: "${VAULT_FILES:-./generated/vault}/audit-service/secret-id" }
+  chat-service: { file: "${VAULT_FILES:-./generated/vault}/chat-service/secret-id" }
+  ai-service: { file: "${VAULT_FILES:-./generated/vault}/ai-service/secret-id" }
+
+volumes:
+  vault-data:

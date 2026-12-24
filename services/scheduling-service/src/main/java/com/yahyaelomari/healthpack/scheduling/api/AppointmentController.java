@@ -1,6 +1,7 @@
 package com.yahyaelomari.healthpack.scheduling.api;
 
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
+import com.yahyaelomari.healthpack.common.security.Roles;
 import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
 import com.yahyaelomari.healthpack.scheduling.api.dto.BookAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.CancelAppointmentRequest;
@@ -40,7 +41,7 @@ public class AppointmentController {
     @PostMapping
     public ResponseEntity<AppointmentResponse> book(
             @Valid @RequestBody BookAppointmentRequest request, Principal caller) {
-        patientAccess.check(request.patientId());
+        patientAccess.check(request.patientId(), Roles.PRACTITIONER, Roles.ADMIN);
         AppointmentResponse response = appointmentService.book(request, caller.getName());
         return ResponseEntity.created(URI.create("/api/v1/appointments/" + response.id())).body(response);
     }
@@ -55,7 +56,7 @@ public class AppointmentController {
             @RequestParam UUID patientId,
             @ParameterObject @PageableDefault(size = 20, sort = {"slotStart", "id"}, direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        patientAccess.check(patientId);
+        patientAccess.check(patientId, Roles.PRACTITIONER, Roles.ADMIN);
         return appointmentService.findByPatientId(patientId, pageable);
     }
 
@@ -89,7 +90,7 @@ public class AppointmentController {
     // appointment never changes, so checking before the update can't be outrun by another request.
     private AppointmentResponse findIfAllowed(UUID id) {
         AppointmentResponse appointment = appointmentService.findById(id);
-        if (!patientAccess.allows(appointment.patientId())) {
+        if (!patientAccess.allows(appointment.patientId(), Roles.PRACTITIONER, Roles.ADMIN)) {
             throw new AppointmentNotFoundException(id);
         }
         return appointment;

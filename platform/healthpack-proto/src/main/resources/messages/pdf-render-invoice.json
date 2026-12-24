@@ -1,0 +1,21 @@
+{
+  "idempotencyKey": "invoice:12121212-0000-4000-8000-000000000001",
+  "type": "INVOICE",
+  "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+  "content": {
+    "number": "2099-000001",
+    "issuedOn": "2099-01-12",
+    "dueOn": "2099-02-11",
+    "currency": "EUR",
+    "lines": [
+      {
+        "description": "Visit at the clinic",
+        "quantity": 1,
+        "unitCents": 6500,
+        "totalCents": 6500
+      }
+    ],
+    "totalCents": 6500,
+    "timeZone": "Europe/Paris"
+  }
+}

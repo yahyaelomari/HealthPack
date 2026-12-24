@@ -17,3 +17,10 @@ One page per decision that would be expensive to change: what the problem was, w
 | 11 | [The browser never sees a token](0011-the-browser-never-sees-a-token.md) |
 | 12 | [A fact is published once, for everyone, and kept](0012-facts-in-kafka.md) |
 | 13 | [A changed audit log can be noticed, even by whoever runs the database](0013-audit-chain.md) |
+| 14 | [An alert can arrive twice, but never not at all](0014-critical-values-with-kafka-streams.md) |
+| 15 | [A ticket opens the chat, not a token](0015-chat-login-with-a-ticket.md) |
+| 16 | [GraphQL for pages, and only in one place](0016-graphql-only-in-the-bff.md) |
+| 17 | [The assistant reads documents only with consent, and never learns who the patient is](0017-ai-only-with-consent.md) |
+| 18 | [A payment is saved step by step, and undone with a refund](0018-payment-saga.md) |
+| 19 | [A service that doesn't answer is left alone for a moment](0019-leave-a-failing-service-alone.md) |
+| 20 | [A service gets its secrets by proving who it is](0020-secrets-from-vault.md) |

@@ -1,0 +1,83 @@
+.chart {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.75rem;
+}
+
+.chart strong {
+  font-size: 1.5rem;
+}
+
+.chart figcaption span {
+  color: var(--muted);
+}
+
+/* The width comes from the page and never from the drawing inside, which follows it */
+.plot {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.plot svg {
+  display: block;
+  /* A finger that moves sideways reads values, up and down still scrolls the page */
+  touch-action: pan-y;
+}
+
+.normal {
+  fill: var(--teal-pale);
+}
+
+.grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.label,
+.tick {
+  fill: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.tick {
+  font-variant-numeric: tabular-nums;
+}
+
+.pointer {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.line {
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot,
+.outside {
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.dot {
+  fill: var(--teal);
+}
+
+.outside {
+  fill: var(--danger);
+}

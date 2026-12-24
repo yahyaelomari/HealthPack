@@ -63,7 +63,7 @@ public class AuditController {
     @ApiResponse(responseCode = "200", content = @Content(mediaType = "text/csv", schema = @Schema(type = "string")))
     public void export(@PathVariable UUID patientId, HttpServletRequest request, HttpServletResponse response)
             throws IOException {
-        patientAccess.check(patientId);
+        patientAccess.check(patientId, Roles.ADMIN);
         response.setContentType("text/csv");
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setHeader(

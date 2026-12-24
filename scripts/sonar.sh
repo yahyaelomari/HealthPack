@@ -57,6 +57,8 @@ case "${1:-}" in
     # Say what failed and where, so nobody has to guess
     api "$url/api/qualitygates/project_status?projectKey=$key" |
       jq -r '.projectStatus.conditions[]|select(.status=="ERROR")|"failed: \(.metricKey) is \(.actualValue), limit \(.errorThreshold)"'
+    api "$url/api/issues/search?componentKeys=$key&resolved=false&ps=20" |
+      jq -r '.issues[]|"  \(.component|sub("^[^:]*:";"")):\(.line // 0) \(.rule): \(.message)"'
     api "$url/api/measures/component_tree?component=$key&qualifiers=FIL&ps=500&metricKeys=new_uncovered_lines,new_lines_to_cover,new_uncovered_conditions,new_duplicated_lines,new_violations" |
       jq -r '.components[]|.path as $p|[.measures[]|select((.period.value|tonumber)>0)|"\(.metric)=\(.period.value)"]|select(any(test("uncovered|duplicated|violations")))|"  \($p): "+join(" ")'
     exit 1 ;;

@@ -1,0 +1,48 @@
+/* A narrow phone scrolls the table, not the page */
+.scroll {
+  overflow-x: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.75rem 1.1rem;
+  text-align: left;
+}
+
+.table thead th {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table tbody th,
+.table tbody td {
+  vertical-align: top;
+}
+
+.table tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.table strong {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width < 40rem) {
+  .table th,
+  .table td {
+    padding: 0.75rem 0.6rem;
+  }
+}

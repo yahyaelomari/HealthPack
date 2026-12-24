@@ -105,7 +105,7 @@ public class AppointmentService {
         }
         ZoneId zone = clinicClock.getZone();
         return appointmentRepository
-                .findStartingIn(
+                .findByPractitionerIdAndSlotStartGreaterThanEqualAndSlotStartLessThan(
                         practitionerId,
                         date.atStartOfDay(zone).toInstant(),
                         date.plusDays(1).atStartOfDay(zone).toInstant(),
@@ -129,6 +129,16 @@ public class AppointmentService {
         notices.cancelled(cancelled);
         facts.cancelled(cancelled);
         return appointmentMapper.toResponse(cancelled);
+    }
+
+    /** After a patient's death. No message goes out, and a second call finds nothing left to cancel. */
+    public void cancelComingOf(UUID patientId) {
+        List<Appointment> coming = appointmentRepository.findByPatientIdAndStatusInAndSlotStartAfter(
+                patientId, List.of(AppointmentStatus.REQUESTED, AppointmentStatus.CONFIRMED), clinicClock.instant());
+        coming.forEach(appointment -> {
+            appointment.cancel("The patient has died");
+            facts.cancelled(appointment);
+        });
     }
 
     public AppointmentResponse complete(UUID id) {

@@ -1,0 +1,49 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000101",
+    "source": "chat-service",
+    "type": "chat-room.opened",
+    "subject": "16161616-0000-4000-8000-000000000001",
+    "time": "2099-01-15T09:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0101",
+    "actor": "99999999-0000-4000-8000-000000000001",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000102",
+    "source": "chat-service",
+    "type": "chat-message.sent",
+    "subject": "16161616-0000-4000-8000-000000000001",
+    "time": "2099-01-15T09:01:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0102",
+    "actor": "99999999-0000-4000-8000-000000000001",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "messageId": "16161616-0000-4000-8000-000000000101",
+      "sender": "PATIENT"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000103",
+    "source": "chat-service",
+    "type": "chat-room.closed",
+    "subject": "16161616-0000-4000-8000-000000000001",
+    "time": "2099-01-16T09:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0103",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001"
+    }
+  }
+]

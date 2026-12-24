@@ -12,6 +12,8 @@ Everything is free and runs on this machine. Scanner images are pinned by digest
 | OSV-Scanner | Dependencies with known vulnerabilities, from a Maven SBOM | whole repo, or when a pom changed |
 | SonarQube Community Build | Maintainability, duplication, coverage, quality gate over time | `scripts/sonar.sh scan`, before the review |
 | OWASP ZAP | The running API: injection, server errors, headers | `scripts/dast.sh <service>`, milestone end |
+| Playwright | The whole system, as people use it in a browser ([docs](end-to-end-tests.md)) | `scripts/images.sh`, then `scripts/e2e.sh`, milestone end |
+| JMeter | Speed, two copies of a service, and 100 people who want the same time ([docs](load-tests.md)) | `scripts/images.sh`, then `scripts/load.sh`, milestone end |
 
 Details of the last run are in `.factory/quality/` and `.factory/dast/<service>/`.
 
@@ -22,7 +24,7 @@ Details of the last run are in `.factory/quality/` and `.factory/dast/<service>/
 | Every commit | Semgrep and gitleaks, on exactly the content being committed | The commit |
 | An agent's commit | Also: `check.sh` and the SonarQube gate must have passed for exactly this code (stamps in `.factory/stamps/`) | The commit |
 | Before pushing a REST API change | `scripts/dast.sh <service>` | Nothing: the agent fixes or reports |
-| Pull request, and `main` | GitHub Actions (`.github/workflows/ci.yml`): tests then the SonarCloud gate (`build`), `quality.sh` (`quality`), and `dast.sh` for each REST service (`dast`) | The merge, once the jobs are required checks on GitHub |
+| Pull request, and `main` | GitHub Actions (`.github/workflows/ci.yml`): tests then the SonarCloud gate (`build`), `quality.sh` (`quality`), and `dast.sh` for each service with an API (`dast`), a backup that is restored (`backups`), and the main flows in a browser with the new images (`images`). On `main`, those images are then published | The merge, once the jobs are required checks on GitHub |
 
 Turn the hook on once per clone: `git config core.hooksPath scripts/hooks`. It needs Docker. After changing `scripts/hooks/` or `scripts/stamp.sh`, run `scripts/test-hook.sh`.
 
@@ -34,7 +36,7 @@ SonarQube on `localhost:9100` is for agents; GitHub can't reach it, so CI uses S
 
 ### ZAP
 
-`dast.sh` starts a real patient-service beside any service that reads `PATIENT_GRPC_TARGET`, so its gRPC calls answer instead of failing with 503. ZAP runs with `-silent` (no update check, news or telemetry), which also stops it hanging at start. Run one scan at a time: two at once, or one beside a SonarQube scan, starve ZAP and it never starts. In CI each service's report is attached to the run as `zap-<service>`.
+`dast.sh` starts the real services beside the one it attacks: patient-service for any that reads `PATIENT_GRPC_TARGET`, and so on. So gRPC calls answer instead of failing with 503. Redis starts where it is used. `bff-graphql` has no OpenAPI spec, so ZAP reads its GraphQL schema, and `quality/dast/graphql.py` sends the queries of the web app first. ZAP runs with `-silent` (no update check, news or telemetry), which also stops it hanging at start. Run one scan at a time: two at once, or one beside a SonarQube scan, starve ZAP and it never starts. In CI each service's report is attached to the run as `zap-<service>`.
 
 ## Exit codes
 
@@ -65,6 +67,10 @@ They help agents look; the scripts above decide pass or fail. No tool can prove 
 ## DAST
 
 `scripts/dast.sh` starts its own Postgres, Keycloak and service on a private Docker network and removes them afterwards. It never touches the development databases. It gives ZAP valid UUIDs and loads `quality/dast/<service>.sql`, because otherwise ZAP sends the text `id` as an ID and only ever tests input parsing. Add such a file for each service. Services that need Kafka or another service to start aren't supported yet.
+
+## Assistant evals
+
+`evals/assistant/` asks the AI assistant 21 questions through the service's real code. [ai-assistant.md](ai-assistant.md) explains them. Run them after a change to its instructions, the search or the model.
 
 ## Reviewer evals
 

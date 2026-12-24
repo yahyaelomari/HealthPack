@@ -4,6 +4,7 @@ import com.yahyaelomari.healthpack.clinical.api.dto.TimelineEntryResponse;
 import com.yahyaelomari.healthpack.clinical.domain.TimelineKind;
 import com.yahyaelomari.healthpack.clinical.service.TimelineService;
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
+import com.yahyaelomari.healthpack.common.security.Roles;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,7 @@ public class TimelineController {
                             sort = {"happenedAt", "id"},
                             direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        patientAccess.check(patientId);
+        patientAccess.check(patientId, Roles.PRACTITIONER);
         return timelineService.ofPatient(patientId, kinds, pageable);
     }
 }

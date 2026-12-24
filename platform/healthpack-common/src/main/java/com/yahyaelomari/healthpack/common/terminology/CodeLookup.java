@@ -12,8 +12,10 @@ import com.yahyaelomari.healthpack.proto.terminology.Vocabulary;
 import io.grpc.Channel;
 import java.time.Duration;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -43,19 +45,25 @@ public class CodeLookup {
      * @throws TerminologyUnavailableException when nobody can tell at the moment
      */
     public CodedConcept require(ConceptCategory category, String code) {
-        CodedConcept concept = find(category, List.of(code)).get(code);
+        return require(EnumSet.of(category), code);
+    }
+
+    /** @param categories what the code may be. All of them are in the same vocabulary */
+    public CodedConcept require(Set<ConceptCategory> categories, String code) {
+        CodedConcept concept = find(categories, List.of(code)).get(code);
         if (concept == null) {
-            throw new UnknownCodeException(category, code);
+            throw new UnknownCodeException(categories, code);
         }
         return concept;
     }
 
     /** @return those that a new record may use, by code. The others are left out */
-    public Map<String, CodedConcept> find(ConceptCategory category, Collection<String> codes) {
+    public Map<String, CodedConcept> find(Set<ConceptCategory> categories, Collection<String> codes) {
+        Vocabulary vocabulary = VOCABULARIES.get(categories.iterator().next());
         LookUpConceptsRequest request = LookUpConceptsRequest.newBuilder()
                 .addAllCodes(codes.stream()
                         .map(code -> Code.newBuilder()
-                                .setVocabulary(VOCABULARIES.get(category))
+                                .setVocabulary(vocabulary)
                                 .setCode(code)
                                 .build())
                         .toList())
@@ -65,7 +73,7 @@ public class CodeLookup {
                 .map(LookUpConceptsResponse::getConceptsList)
                 .orElse(List.of())
                 .stream()
-                .filter(concept -> concept.getActive() && concept.getCategory() == category)
+                .filter(concept -> concept.getActive() && categories.contains(concept.getCategory()))
                 .collect(Collectors.toMap(ConceptInfo::getCode, CodeLookup::read));
     }
 

@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.data.core.TypeInformation;
@@ -58,6 +59,13 @@ class ProblemDetailsAutoConfigurationTest {
                 .andExpect(jsonPath("$.detail").value("Unknown sort field"));
     }
 
+    @Test
+    void aBrokenQueryStringIsA400AndIsNotEchoed() throws Exception {
+        mockMvc.perform(get("/things/unreadable"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("The request parameters can't be read"));
+    }
+
     @RestController
     static class Things {
 
@@ -68,6 +76,11 @@ class ProblemDetailsAutoConfigurationTest {
         @GetMapping("/things/sorted")
         String sorted() {
             throw new PropertyReferenceException("colour", TypeInformation.of(Thing.class), List.of());
+        }
+
+        @GetMapping("/things/unreadable")
+        String unreadable() {
+            throw new InvalidParameterException("Invalid chunk with a value of [=] ignored");
         }
 
         @GetMapping("/things")

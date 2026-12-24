@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -64,6 +65,30 @@ class GatewayJwtSecurityTest {
                 .expectStatus().isUnauthorized();
     }
 
+    /** The ticket in its address is checked by chat-service, which isn't there in this test. */
+    @Test
+    void onlyTheLiveConnectionOfTheChatNeedsNoToken() {
+        webTestClient.get().uri("/ws/chat?ticket=x")
+                .exchange()
+                .expectStatus().value(status -> assertThat(status).isNotIn(401, 403));
+
+        webTestClient.post().uri("/ws/chat").exchange().expectStatus().isUnauthorized();
+        webTestClient.get().uri("/ws/chat/other").exchange().expectStatus().isUnauthorized();
+        webTestClient.post().uri("/api/v1/chat/tickets").exchange().expectStatus().isUnauthorized();
+    }
+
+    /** Nothing listens on the port of billing-service here, so anything but a refusal means that it was let through. */
+    @Test
+    void onlyTheMessagesOfStripeNeedNoToken() {
+        webTestClient.post().uri("/api/v1/webhooks/stripe")
+                .exchange()
+                .expectStatus().value(status -> assertThat(status).isNotIn(401, 403));
+
+        webTestClient.get().uri("/api/v1/webhooks/stripe").exchange().expectStatus().isUnauthorized();
+        webTestClient.post().uri("/api/v1/webhooks/other").exchange().expectStatus().isUnauthorized();
+        webTestClient.get().uri("/api/v1/invoices").exchange().expectStatus().isUnauthorized();
+    }
+
     @Test
     void aRequestWithARealTokenPassesAuthentication() {
         String token = KEYCLOAK.getAccessToken("healthpack", "healthpack-web", "dr.doe", "changeit");
@@ -112,14 +137,27 @@ class GatewayJwtSecurityTest {
     }
 
     @Test
-    void healthEndpointNeedsNoToken() {
-        // Not asserting 200: Redis isn't running in this test, so the
-        // aggregate health indicator can legitimately report 503 — a real
-        // dependency gap, not a security one. What this test checks is that
-        // the request wasn't turned back at 401 before it even got there.
-        webTestClient.get().uri("/actuator/health")
+    void onlyTheHealthProbesNeedNoToken() {
+        webTestClient.get().uri("/actuator/health/liveness").exchange().expectStatus().isOk();
+        webTestClient.get().uri("/actuator/health/readiness").exchange().expectStatus().isOk();
+        webTestClient.get().uri("/actuator/health").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void theOtherActuatorPagesAreForAdmins() {
+        for (String user : List.of("pat.jones", "dr.doe")) {
+            assertThat(statusOf("/actuator/health", user)).as(user).isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(statusOf("/actuator/metrics", user)).as(user).isEqualTo(HttpStatus.FORBIDDEN);
+        }
+        assertThat(statusOf("/actuator/metrics", "admin.user")).isEqualTo(HttpStatus.OK);
+    }
+
+    private HttpStatusCode statusOf(String path, String user) {
+        String token = KEYCLOAK.getAccessToken("healthpack", "healthpack-web", user, "changeit");
+        return webTestClient.get().uri(path)
+                .headers(headers -> headers.setBearerAuth(token))
                 .exchange()
-                .expectStatus().value(status -> org.assertj.core.api.Assertions.assertThat(status)
-                        .isNotEqualTo(HttpStatus.UNAUTHORIZED.value()));
+                .returnResult(Void.class)
+                .getStatus();
     }
 }

@@ -1,0 +1,16 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000111",
+    "source": "document-service",
+    "type": "document.stored",
+    "subject": "17171717-0000-4000-8000-000000000001",
+    "time": "2099-01-12T10:00:05Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0111",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "documentType": "LAB_REPORT"
+    }
+  }
+]

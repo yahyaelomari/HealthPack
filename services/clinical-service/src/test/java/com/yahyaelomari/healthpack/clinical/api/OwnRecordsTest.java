@@ -14,6 +14,7 @@ import com.yahyaelomari.healthpack.clinical.service.EncounterService;
 import com.yahyaelomari.healthpack.clinical.service.ObservationService;
 import com.yahyaelomari.healthpack.common.security.NotYourRecordException;
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
+import com.yahyaelomari.healthpack.common.security.Roles;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -59,7 +60,7 @@ class OwnRecordsTest {
             })
     void theirVisitLooksLikeOneThatDoesNotExist(String path) throws Exception {
         when(encounterService.findById(THEIR_ENCOUNTER)).thenReturn(encounterOf(SOMEONE_ELSE));
-        when(patientAccess.allows(SOMEONE_ELSE)).thenReturn(false);
+        when(patientAccess.allows(SOMEONE_ELSE, Roles.PRACTITIONER)).thenReturn(false);
 
         mockMvc.perform(get(path, THEIR_ENCOUNTER)).andExpect(status().isNotFound());
         verifyNoInteractions(observationService, conditionService);
@@ -76,14 +77,14 @@ class OwnRecordsTest {
         UUID me = UUID.randomUUID();
         UUID mine = UUID.randomUUID();
         when(encounterService.findById(mine)).thenReturn(encounterOf(me));
-        when(patientAccess.allows(me)).thenReturn(true);
+        when(patientAccess.allows(me, Roles.PRACTITIONER)).thenReturn(true);
 
         mockMvc.perform(get(path, mine)).andExpect(status().isOk());
     }
 
     @Test
     void theirVisitsCannotBeListed() throws Exception {
-        doThrow(new NotYourRecordException()).when(patientAccess).check(SOMEONE_ELSE);
+        doThrow(new NotYourRecordException()).when(patientAccess).check(SOMEONE_ELSE, Roles.PRACTITIONER);
 
         mockMvc.perform(get("/api/v1/encounters").param("patientId", SOMEONE_ELSE.toString()))
                 .andExpect(status().isForbidden());
@@ -99,6 +100,7 @@ class OwnRecordsTest {
                 EncounterType.AMBULATORY,
                 EncounterStatus.IN_PROGRESS,
                 Instant.EPOCH,
+                null,
                 null,
                 null,
                 Instant.EPOCH,

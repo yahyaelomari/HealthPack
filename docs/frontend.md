@@ -17,6 +17,7 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 |---|---|---|
 | `APP_URL` | `http://localhost:3030` | Where browsers reach the app |
 | `GATEWAY_URL` | `http://localhost:8500` | |
+| `CHAT_URL` | `ws://localhost:8500/ws/chat` | Where browsers open the live connection of the chat: the gateway, seen from outside |
 | `KEYCLOAK_ISSUER_URI` | `http://localhost:8580/realms/healthpack` | |
 | `CLINIC_TIME_ZONE` | `UTC` | The same as the services have |
 | `SESSION_SECRET` | only in development | At least 32 characters, the same for every copy of the app |
@@ -26,6 +27,7 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 - `src/proxy.ts` runs before every page: no login means off to Keycloak, and a token about to end is renewed. Why the browser never sees a token is in [ADR 11](adr/0011-the-browser-never-sees-a-token.md).
 - `src/lib/gateway.ts` makes every call to the gateway. Each answer is either the data or a problem that a page can show, with the service's own words and the `X-Correlation-Id` that finds the request in the logs.
 - `openapi/` holds a copy of each service's API description, and `npm run types` turns them into TypeScript types. `ApiDescriptionTest` in each service fails when its copy is out of date. So a changed field breaks a build and not a page. `scripts/api-descriptions.sh` writes new copies.
+- A page that needs several services at once asks `bff-graphql` ([docs](graphql.md)) through `src/lib/bff.ts`. The types of a query come from its text and `openapi/bff.graphql`, so a field that doesn't exist fails the check.
 - Pages load their data on the server. Client components are only for what reacts: the slot picker, the forms, the menu.
 - `me()` says who is logged in and whose data to load. It only picks what to show. Who may see what is decided by the gateway and the services.
 
@@ -38,15 +40,25 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 | Patient | ✅ Home: the next appointment | 28 |
 | Patient | ✅ Book: practitioner, week of free times, confirm | 29 |
 | Patient | ✅ Appointments: move, cancel | 29 |
+| Patient | ✅ Lab results: a report, and one value over time with its normal range | 73 |
+| Patient | ✅ Prescriptions: what is ready at the pharmacy, refills left | 73 |
 | Patient | ✅ Documents | 29 |
-| Patient | ✅ Messages: by email, text or on this device, and quiet hours | 30 |
-| Patient | Record: visits, lab results, prescriptions | 55, 73 |
-| Patient | Chat and AI assistant, invoices, consent | 74 to 76 |
+| Patient | ✅ Invoices, paid by card on a page of Stripe | 75 |
+| Patient | ✅ Settings, Messages: by email, text or on this device, and quiet hours | 30 |
+| Patient | ✅ Settings, Privacy: whether the AI assistant may read the record | 76 |
+| Patient | ✅ The whole record on one page | 55 |
+| Patient | ✅ Chat with a practitioner, and with the AI assistant | 74 |
 | Practitioner | ✅ Today's appointments | 29 |
-| Practitioner | Visit: observations, conditions, orders, prescriptions | 55, 73 |
-| Administrator | ✅ Find a patient | 29 |
-| Administrator | Register patients and practitioners, working hours, login links | after 55 |
-| Administrator | Audit search | 76 |
+| Practitioner | ✅ Chat with a patient | 74 |
+| Practitioner | ✅ Visit: observations, conditions, orders, prescriptions | 55, 73 |
+| Practitioner | ✅ Find a patient, read the whole record, and start a visit without an appointment | 55 |
+| Practitioner | ✅ A dangerous lab result, live on any page, and the report behind it | 55 |
+| Pharmacist | ✅ Hand out: find the patient, see what is ready, hand it out | 73 |
+| Practitioner | ✅ Record a death: the coming appointments are cancelled, and nobody gets a message about them | 55 |
+| Administrator | ✅ Find a patient, close their record or open it again | 29 |
+| Administrator | ✅ Billing: check a draft, add what was done, issue it or make it void, ask an insurer, and see the payments that need a person | 75 |
+| Administrator | ✅ Register patients and practitioners, working hours, login links | 55 |
+| Administrator | ✅ Audit log: who changed what, whether the log itself was changed, and one patient’s history as a file | 76 |
 
 ## Booking, step by step
 
@@ -55,13 +67,25 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 3. `POST /appointments` books it. Closing the form calls `POST /slots/release`.
 4. A 409 at any step means the time is gone: say so and load the week again.
 
+## Handing out, step by step
+
+1. The pharmacist searches by last name. The name is posted, so the browser doesn't remember it in an address, and the list shows no contact details.
+2. `GET /prescriptions?patientId=…&status=ACTIVE` shows what is ready. A prescription that was written against a warning says so, with the practitioner's reason.
+3. `POST /prescriptions/{id}/dispense` sends the `version` that the pharmacist saw. If a colleague was faster, the answer is a 409, and the page offers to load it again.
+4. The `Idempotency-Key` stays the same when the button is pressed again after an error. So a lost answer can't hand it out twice.
+
+## A record that changes while it is open
+
+1. `LiveRecord` opens an `EventSource` to `/records/{id}/changes` on our own server. The browser has no token, so it can't ask the gateway itself.
+2. That route subscribes to `recordChanged` of `bff-graphql` with the token from the session, and passes on only which part changed, such as `LAB_VALUES`. No values travel this way.
+3. The page loads its data again, 0.4 seconds after the last of several changes, and says what is new.
+4. When the connection breaks, the browser connects again. The page loads its data again as soon as the server says that it listens, because something may have happened in between. During an outage the page keeps what it shows. It stops for good only when the record isn't theirs to see.
+5. A login may have five connections. A tab that nobody looks at doesn't connect again until somebody does.
+
 ## Rules
 
 - No patient data in the address of a page, in browser storage or in logs. IDs only.
+- A form with `onSubmit` keeps its button off until `useLoaded()` is true. Before the scripts run, the browser would send the form by itself, with every value in the address.
 - The service worker keeps no copy of any page, because clinics share computers. Without a connection it shows one page that says so.
 - Works with a keyboard and a screen reader, on a phone first.
 - Styles are CSS modules with the colours in `src/app/globals.css`, the same as in the emails and PDFs. No `style` attributes: the content security policy blocks them.
-
-## Known limits
-
-- A practitioner's day asks patient-service for one name at a time. With `bff-graphql` (M8) it becomes one call.

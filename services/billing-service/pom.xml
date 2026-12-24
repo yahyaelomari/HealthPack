@@ -12,7 +12,7 @@
 
     <artifactId>billing-service</artifactId>
     <name>billing-service</name>
-    <description>Invoices, claims and Stripe payments, driven by encounter.closed events</description>
+    <description>Invoices, claims and Stripe payments, driven by encounter.finished events</description>
 
     <dependencies>
         <!-- Lombok: generates constructors, builders and boilerplate accessors at compile time -->
@@ -26,6 +26,10 @@
         <dependency>
             <groupId>com.yahyaelomari.healthpack</groupId>
             <artifactId>healthpack-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.yahyaelomari.healthpack</groupId>
+            <artifactId>healthpack-proto</artifactId>
         </dependency>
 
         <!-- Web API -->
@@ -46,10 +50,22 @@
             <artifactId>mapstruct</artifactId>
         </dependency>
 
+        <!-- gRPC client: asks clinical-service what kind of visit it was, and identity-service who a login is -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-grpc-client</artifactId>
+        </dependency>
+
         <!-- Payments -->
         <dependency>
             <groupId>com.stripe</groupId>
             <artifactId>stripe-java</artifactId>
+        </dependency>
+
+        <!-- FHIR R4 representation of a claim -->
+        <dependency>
+            <groupId>ca.uhn.hapi.fhir</groupId>
+            <artifactId>hapi-fhir-structures-r4</artifactId>
         </dependency>
 
         <!-- Data -->
@@ -71,7 +87,7 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Messaging -->
+        <!-- Messaging: facts about invoices go to Kafka, the receipt and the message to the patient through RabbitMQ -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-kafka</artifactId>
@@ -81,10 +97,24 @@
             <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
 
+        <!-- Scheduled jobs: one copy of the service runs each of them -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+        </dependency>
+
         <!-- Security -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
         </dependency>
 
         <!-- Observability -->
@@ -120,12 +150,12 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-kafka-test</artifactId>
+            <artifactId>spring-boot-starter-grpc-client-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-amqp-test</artifactId>
+            <artifactId>spring-boot-starter-kafka-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -151,21 +181,6 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-kafka</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>testcontainers-rabbitmq</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.github.dasniko</groupId>
-            <artifactId>testcontainers-keycloak</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.rest-assured</groupId>
-            <artifactId>rest-assured</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

@@ -6,8 +6,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import com.yahyaelomari.healthpack.common.security.LinkedPatientLookup;
-import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import com.yahyaelomari.healthpack.document.config.SecurityConfig;
+import com.yahyaelomari.healthpack.document.service.DocumentAccess;
 import com.yahyaelomari.healthpack.document.service.DocumentQueries;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,9 +24,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Every endpoint, and who may call it. A patient here asks for their own documents. */
+/**
+ * Every endpoint, and who may call it. A patient here asks for their own documents. Who sees which type of document is
+ * DocumentAccessTest.
+ */
 @WebMvcTest(DocumentController.class)
-@Import({SecurityConfig.class, PatientAccess.class})
+@Import({SecurityConfig.class, DocumentAccess.class})
 class AccessRulesTest {
 
     private static final UUID ME = UUID.randomUUID();
@@ -42,14 +45,15 @@ class AccessRulesTest {
 
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource({
-        // method, path,                             PATIENT, PRACTITIONER, ADMIN
-        "GET, /api/v1/documents?patientId={id},      true,    true,         true",
-        "POST, /api/v1/documents/{id}/link,          true,    true,         true",
-        "GET, /api/v1/documents/jobs,                false,   false,        true",
-        "GET, /api/v1/documents/{id},                false,   false,        false",
-        "DELETE, /api/v1/documents/{id},             false,   false,        false",
+        // method, path,                             PATIENT, PRACTITIONER, ADMIN, PHARMACIST
+        "GET, /api/v1/documents?patientId={id},      true,    true,         true,  true",
+        "POST, /api/v1/documents/{id}/link,          true,    true,         true,  true",
+        "GET, /api/v1/documents/jobs,                false,   false,        true,  false",
+        "GET, /api/v1/documents/{id},                false,   false,        false, false",
+        "DELETE, /api/v1/documents/{id},             false,   false,        false, false",
     })
-    void onlyTheseRolesGetIn(String method, String path, boolean patient, boolean practitioner, boolean admin) {
+    void onlyTheseRolesGetIn(
+            String method, String path, boolean patient, boolean practitioner, boolean admin, boolean pharmacist) {
         when(lookup.patientOf(any())).thenReturn(Optional.of(ME));
 
         SoftAssertions.assertSoftly(softly -> {
@@ -58,6 +62,10 @@ class AccessRulesTest {
                     .as("PRACTITIONER")
                     .isEqualTo(practitioner);
             softly.assertThat(letsIn(method, path, "ADMIN")).as("ADMIN").isEqualTo(admin);
+            softly.assertThat(letsIn(method, path, "PHARMACIST"))
+                    .as("PHARMACIST")
+                    .isEqualTo(pharmacist);
+            softly.assertThat(letsIn(method, path, "LAB")).as("LAB").isFalse();
             // 401, or 403 for a write: Spring's CSRF check comes first
             softly.assertThat(status(call(method, path))).as("no token").isIn(401, 403);
         });

@@ -1,0 +1,71 @@
+.late {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+}
+
+.form label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.form select,
+.form input {
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+}
+
+.form input {
+  width: 6rem;
+}
+
+.steps {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.steps form:not(.form) {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.claims {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claims li {
+  padding: 1rem 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.stuck {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--warning-pale);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius);
+}
+
+.stuck ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}

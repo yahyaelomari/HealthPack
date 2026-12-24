@@ -50,6 +50,13 @@ public class Practitioner {
     @Column(name = "specialty", nullable = false, length = 50)
     private Specialty specialty;
 
+    /** Both are null until an administrator has set them. */
+    @Column(name = "email", length = 254)
+    private String email;
+
+    @Column(name = "phone", length = 32)
+    private String phone;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -75,6 +82,17 @@ public class Practitioner {
 
     public void changeSpecialty(Specialty specialty) {
         this.specialty = Objects.requireNonNull(specialty, "specialty is required");
+    }
+
+    /** @return whether that is something new */
+    public boolean reachAt(String email, String phone) {
+        String address = requireText(email, "email");
+        if (address.equals(this.email) && Objects.equals(phone, this.phone)) {
+            return false;
+        }
+        this.email = address;
+        this.phone = phone;
+        return true;
     }
 
     @Override

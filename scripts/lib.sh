@@ -28,6 +28,10 @@ changed_modules() {  # committed on this branch, staged, unstaged and new files
     while read -r dir; do [[ -f "$dir/pom.xml" ]] && echo "$dir"; done
 }
 
+# Maven keeps the finished jar of a service when only a library of ours was built anew, and that jar holds the old one.
+# So before packaging, the old jars of these modules go.
+forget_jars() { local dir; for dir in "$@"; do rm -f "$dir"/target/*.jar; done; }
+
 # Workers share target/, so one Maven run at a time. Held until the calling (sub)shell exits.
 maven_lock() {
   [[ -n "${HP_LOCK_HELD:-}" ]] && return

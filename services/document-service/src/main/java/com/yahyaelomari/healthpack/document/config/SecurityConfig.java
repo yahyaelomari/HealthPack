@@ -2,6 +2,7 @@ package com.yahyaelomari.healthpack.document.config;
 
 import static com.yahyaelomari.healthpack.common.security.Roles.ADMIN;
 import static com.yahyaelomari.healthpack.common.security.Roles.PATIENT;
+import static com.yahyaelomari.healthpack.common.security.Roles.PHARMACIST;
 import static com.yahyaelomari.healthpack.common.security.Roles.PRACTITIONER;
 
 import com.yahyaelomari.healthpack.common.security.ServiceSecurity;
@@ -23,10 +24,10 @@ public class SecurityConfig {
                 http,
                 requests -> requests.requestMatchers(HttpMethod.GET, "/api/v1/documents/jobs")
                         .hasRole(ADMIN)
-                        // A patient gets their own documents only: DocumentController and DocumentQueries check that
+                        // Whose documents, and which types of them: DocumentAccess
                         .requestMatchers(HttpMethod.GET, "/api/v1/documents")
-                        .hasAnyRole(PATIENT, PRACTITIONER, ADMIN)
+                        .hasAnyRole(PATIENT, PRACTITIONER, ADMIN, PHARMACIST)
                         .requestMatchers(HttpMethod.POST, "/api/v1/documents/*/link")
-                        .hasAnyRole(PATIENT, PRACTITIONER, ADMIN));
+                        .hasAnyRole(PATIENT, PRACTITIONER, ADMIN, PHARMACIST));
     }
 }

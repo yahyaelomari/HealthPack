@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package healthpack.appointment;
+
+import "google/protobuf/timestamp.proto";
+
+option java_package = "com.yahyaelomari.healthpack.proto.appointment";
+option java_multiple_files = true;
+
+// Internal only: tells other services about appointments. scheduling-service answers. In every operation a malformed
+// ID is INVALID_ARGUMENT and an unknown one is not an error.
+service AppointmentLookupService {
+  // Whether the two ever had an appointment that wasn't cancelled, past or to come. So a patient can only write to
+  // somebody who treats them.
+  rpc HaveMet (HaveMetRequest) returns (HaveMetResponse);
+  // The next appointments of up to 100 patients, soonest first, at most 20 for each. Every patient of the request
+  // is in the answer.
+  rpc BatchGetUpcomingAppointments (BatchGetUpcomingAppointmentsRequest) returns (BatchGetUpcomingAppointmentsResponse);
+  // Up to 100 IDs of practitioners. Unknown ones are left out.
+  rpc BatchGetPractitioners (BatchGetPractitionersRequest) returns (BatchGetPractitionersResponse);
+}
+
+message HaveMetRequest {
+  string patient_id = 1;
+  string practitioner_id = 2;
+}
+
+message HaveMetResponse {
+  bool met = 1;
+}
+
+message BatchGetUpcomingAppointmentsRequest {
+  repeated string patient_ids = 1;
+  // For each patient. 0 means 5
+  int32 limit = 2;
+}
+
+message BatchGetUpcomingAppointmentsResponse {
+  repeated PatientAppointments patients = 1;
+}
+
+message PatientAppointments {
+  string patient_id = 1;
+  repeated AppointmentSummary appointments = 2;
+}
+
+message AppointmentSummary {
+  string id = 1;
+  string practitioner_id = 2;
+  google.protobuf.Timestamp starts_at = 3;
+  google.protobuf.Timestamp ends_at = 4;
+  // Why the patient comes. Clinical: never for an administrator
+  optional string reason = 5;
+}
+
+message BatchGetPractitionersRequest {
+  repeated string ids = 1;
+}
+
+message BatchGetPractitionersResponse {
+  repeated PractitionerSummary practitioners = 1;
+}
+
+message PractitionerSummary {
+  string id = 1;
+  string full_name = 2;
+  // As in the REST API, for example CARDIOLOGY
+  string specialty = 3;
+}

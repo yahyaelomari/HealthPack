@@ -1,0 +1,66 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000071",
+    "source": "pharmacy-service",
+    "type": "prescription.issued",
+    "subject": "13131313-0000-4000-8000-000000000001",
+    "time": "2099-01-11T14:20:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0071",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000072",
+    "source": "pharmacy-service",
+    "type": "prescription.dispensed",
+    "subject": "13131313-0000-4000-8000-000000000001",
+    "time": "2099-01-11T16:00:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0072",
+    "actor": "99999999-0000-4000-8000-000000000005",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000073",
+    "source": "pharmacy-service",
+    "type": "prescription.issued",
+    "subject": "13131313-0000-4000-8000-000000000002",
+    "time": "2099-01-11T14:21:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0073",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "specversion": "1.0",
+    "id": "eeeeeeee-0000-4000-8000-000000000074",
+    "source": "pharmacy-service",
+    "type": "prescription.cancelled",
+    "subject": "13131313-0000-4000-8000-000000000002",
+    "time": "2099-01-11T14:25:00Z",
+    "datacontenttype": "application/json",
+    "correlationid": "web-app-0074",
+    "actor": "99999999-0000-4000-8000-000000000002",
+    "data": {
+      "patientId": "bbbbbbbb-0000-4000-8000-000000000001",
+      "practitionerId": "cccccccc-0000-4000-8000-000000000001",
+      "encounterId": "ffffffff-0000-4000-8000-000000000001"
+    }
+  }
+]

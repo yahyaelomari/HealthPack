@@ -1,0 +1,192 @@
+"""
+Everything a page shows about a patient, in one question.
+
+A field that can't be shown is null, and "errors" says why. Its "path" names the field, and its
+"extensions.classification" is one of:
+FORBIDDEN (not for your role), NOT_FOUND, BAD_REQUEST, UNAVAILABLE (another service is down, try again later) or
+INTERNAL_ERROR. The rest of the answer is there all the same.
+"""
+type Query {
+    "One patient. NOT_FOUND when there is none, and also when it is somebody else's record."
+    patient(id: ID!): Patient
+    "Up to 50 patients, in the order of the IDs. Null and an error in the place of each one that isn't found."
+    patients(ids: [ID!]!): [Patient]
+    "Who is logged in."
+    me: Me
+    "Codes for a search field, the best match first and at most 20. The text has 2 to 100 characters. Practitioners only."
+    concepts(category: ConceptCategory!, text: String!): [Concept!]!
+}
+
+"""
+News for a page that is open. Ask with "Accept: text/event-stream", and the answer is a stream of server-sent events.
+"""
+type Subscription {
+    """
+    What changed in a record, so that a page reads that part again. For practitioners and the patient. FORBIDDEN,
+    NOT_FOUND and UNAVAILABLE mean the same as for a query, and are the only event then. Everybody else first gets
+    LISTENING. The stream ends when the login does, and after 30 minutes at the latest. Connect again then.
+    """
+    recordChanged(patientId: ID!): RecordPart!
+}
+
+enum RecordPart {
+    """
+    No part, but always the first value, once the caller is accepted: from now on every change is told, or the stream
+    ends. Whatever was read before this may be old, so read it again.
+    """
+    LISTENING
+    "Patient.upcomingAppointments"
+    APPOINTMENTS
+    "Patient.timeline"
+    TIMELINE
+    "Patient.labValues"
+    LAB_VALUES
+    "Patient.prescriptions"
+    PRESCRIPTIONS
+}
+
+"A moment in UTC, such as 2026-01-12T09:00:00Z."
+scalar DateTime
+
+"A day, such as 1990-05-17."
+scalar Date
+
+"A decimal number as text, such as \"4.10\". As a number it could lose digits on the way."
+scalar Decimal
+
+"The records behind a login. Both are null as long as nobody linked them, and for administrators and pharmacists."
+type Me {
+    patient: Patient
+    practitioner: Practitioner
+}
+
+type Patient {
+    id: ID!
+    "The number of the record, such as P-2026-000123. For practitioners, administrators and the patient."
+    mrn: String
+    firstName: String!
+    lastName: String!
+    "For practitioners, administrators and the patient."
+    birthDate: Date
+    "The day the patient died, and null while they live. For practitioners, administrators and the patient."
+    deceasedOn: Date
+    "Nothing new may be recorded: the patient left or died, or this record was a duplicate. The old data is still there."
+    closed: Boolean!
+    "The next five, the soonest first. For practitioners, administrators and the patient."
+    upcomingAppointments: [Appointment!]
+    "The latest ten things that happened, the newest first. For practitioners and the patient."
+    timeline: [TimelineEntry!]
+    "The newest value of each lab test. For practitioners and the patient."
+    labValues: [LabValue!]
+    "What the patient takes at the moment, the newest first. For practitioners, pharmacists and the patient."
+    prescriptions: [Prescription!]
+}
+
+type Appointment {
+    id: ID!
+    startsAt: DateTime!
+    endsAt: DateTime!
+    "Why the patient comes, if they said so. For practitioners and the patient."
+    reason: String
+    practitioner: Practitioner
+}
+
+type Practitioner {
+    id: ID!
+    fullName: String!
+    "Such as CARDIOLOGY."
+    specialty: String!
+}
+
+type TimelineEntry {
+    id: ID!
+    kind: TimelineKind!
+    "The visit it belongs to. The same as the ID when it is a visit."
+    encounterId: ID!
+    happenedAt: DateTime!
+    "For a visit: AMBULATORY, EMERGENCY, INPATIENT or VIRTUAL."
+    visitType: String
+    """
+    For a visit IN_PROGRESS or FINISHED. For a diagnosis ACTIVE, REMISSION or RESOLVED. For a lab report NORMAL,
+    ABNORMAL or CRITICAL, and null when nobody can say.
+    """
+    status: String
+    "LOINC for a measurement and a lab report, ICD-10-CM for a diagnosis."
+    code: String
+    "Why the patient came, or what the code means."
+    text: String
+    "What was measured."
+    value: Decimal
+    unit: String
+    "Who the visit was with."
+    practitioner: Practitioner
+}
+
+enum TimelineKind {
+    VISIT
+    "A measurement during a visit."
+    OBSERVATION
+    "A diagnosis."
+    CONDITION
+    LAB_REPORT
+}
+
+type LabValue {
+    "The order it came back for."
+    labOrderId: ID!
+    "LOINC."
+    code: String!
+    display: String!
+    value: Decimal!
+    unit: String!
+    "Where the normal range starts, if the laboratory said so."
+    referenceLow: Decimal
+    referenceHigh: Decimal
+    "Null when the laboratory gave no range, so nobody can say."
+    flag: LabFlag
+    measuredAt: DateTime!
+}
+
+enum LabFlag {
+    NORMAL
+    LOW
+    HIGH
+    "Dangerous."
+    CRITICAL_LOW
+    "Dangerous."
+    CRITICAL_HIGH
+}
+
+type Prescription {
+    id: ID!
+    "RxNorm."
+    code: String!
+    display: String!
+    "How to take it, such as \"1 tablet each evening\"."
+    dosage: String!
+    refillsLeft: Int!
+    issuedAt: DateTime!
+    "Until when the last supply lasts. Null as long as nothing was handed out."
+    supplyUntil: DateTime
+    practitioner: Practitioner
+}
+
+"An official code and what it means."
+type Concept {
+    code: String!
+    display: String!
+    category: ConceptCategory!
+    "The usual unit of a measurement."
+    unit: String
+}
+
+enum ConceptCategory {
+    "ICD-10-CM."
+    DIAGNOSIS
+    "LOINC: one value, such as the heart rate."
+    MEASUREMENT
+    "LOINC: several measurements that are ordered together."
+    PANEL
+    "RxNorm: something that can be prescribed, with its strength and form."
+    DRUG
+}

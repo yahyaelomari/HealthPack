@@ -83,6 +83,19 @@ jobs:
       - name: Check
         run: npm run check
 
+  # A backup nobody has restored is only a hope: takes one, destroys data, puts it back
+  backups:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Take a backup and restore it
+        run: scripts/production.sh try-backup
+
+      - name: Fill a Vault, restart it and open it again
+        run: infra/production/vault/try.sh
+
   # OWASP ZAP attacks each REST service through scripts/dast.sh, the same script as locally:
   # a throwaway Postgres + Keycloak + the service on a private Docker network, logged in as a demo user.
   dast:
@@ -91,15 +104,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The demo user whose role reaches most of the service
+        # The demo user whose role reaches most of the service, or two when their roles reach different parts
         include:
           - { service: identity-service, user: admin.user }
+          - { service: identity-service, user: pat.jones }
           - { service: patient-service, user: dr.doe }
           - { service: scheduling-service, user: admin.user }
           - { service: clinical-service, user: dr.doe }
+          - { service: lab-service, user: dr.doe }
+          - { service: pharmacy-service, user: dr.doe }
+          - { service: pharmacy-service, user: sam.lee }
+          - { service: chat-service, user: pat.jones }
+          - { service: chat-service, user: dr.doe }
           - { service: notification-service, user: admin.user }
           - { service: document-service, user: admin.user }
           - { service: audit-service, user: admin.user }
+          - { service: billing-service, user: admin.user }
+          - { service: billing-service, user: pat.jones }
+          - { service: ai-service, user: pat.jones }
+          - { service: bff-graphql, user: dr.doe }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -107,24 +130,24 @@ jobs:
       - name: Set up JDK and Maven
         uses: ./.github/actions/setup-build
 
-      - name: ZAP scan of ${{ matrix.service }}
+      - name: ZAP scan of ${{ matrix.service }} as ${{ matrix.user }}
         run: scripts/dast.sh ${{ matrix.service }} ${{ matrix.user }}
 
       - name: Keep the ZAP report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: zap-${{ matrix.service }}
+          name: zap-${{ matrix.service }}-${{ matrix.user }}
           path: |
             .factory/dast/${{ matrix.service }}/report.html
             .factory/dast/${{ matrix.service }}/report.json
             .factory/dast/${{ matrix.service }}/service.log
           if-no-files-found: ignore
 
-  # One container image per finished service, from infra/Dockerfile. A pull request proves that they build.
-  # On main they are also published to ghcr.io, once every other job has passed.
+  # One container image per finished service, from infra/Dockerfile. The whole system starts with them, and a real
+  # browser goes through the main flows. On main the same images are then published to ghcr.io.
   images:
-    needs: [build, quality, web, dast]
+    needs: [build, quality, web, backups, dast]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -137,10 +160,21 @@ jobs:
         uses: ./.github/actions/setup-build
 
       - name: Build the images
-        if: github.event_name == 'pull_request'
         run: scripts/images.sh
 
-      - name: Build and publish the images
+      - name: The main flows in a real browser
+        run: scripts/e2e.sh
+
+      - name: Keep the pictures and recordings of what failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e
+          path: .factory/e2e/failed
+          if-no-files-found: ignore
+          include-hidden-files: true
+
+      - name: Publish the images
         if: github.event_name == 'push'
         env:
           REGISTRY_TOKEN: ${{ github.token }}

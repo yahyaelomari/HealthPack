@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Receipt</title>
+    <meta name="subject" content="What was paid, and when"/>
+    <style th:replace="~{pdf/layout :: style}"></style>
+</head>
+<body>
+<div th:replace="~{pdf/layout :: letterhead}">Clinic</div>
+<h1>Receipt</h1>
+<p>Thank you. We have received your payment.</p>
+<table>
+    <tr>
+        <th>Patient</th>
+        <td th:text="${patient.fullName}">Pat Jones</td>
+    </tr>
+    <tr>
+        <th>Patient number</th>
+        <td th:text="${patient.mrn}">P-2026-000001</td>
+    </tr>
+    <tr>
+        <th>Invoice</th>
+        <td th:text="|${content.number}, issued on ${#temporals.format(content.issuedOn, 'd MMMM yyyy')}|">2099-000001, issued on 12 January 2099</td>
+    </tr>
+    <tr>
+        <th>Paid</th>
+        <td th:text="|${#temporals.format(content.paid, 'd MMMM yyyy, HH:mm')} (${content.timeZone})|">20 January 2099, 10:14</td>
+    </tr>
+</table>
+<table class="list">
+    <thead th:replace="~{pdf/invoice-lines :: head}"></thead>
+    <tbody>
+    <tr th:replace="~{pdf/invoice-lines :: lines}"></tr>
+    <tr th:replace="~{pdf/invoice-lines :: sum('Total', ${content.totalCents})}"></tr>
+    <th:block th:if="${content.coveredCents != 0}">
+        <tr th:replace="~{pdf/invoice-lines :: sum('Paid by an insurer', ${content.coveredCents})}"></tr>
+    </th:block>
+    <tr th:replace="~{pdf/invoice-lines :: sum('Paid by you', ${content.paidCents})}"></tr>
+    </tbody>
+</table>
+<p class="issued" th:text="|This document was made on ${#temporals.format(issuedAt.atZone(content.timeZone), 'd MMMM yyyy, HH:mm')}|">This document was made on 1 January 2099</p>
+</body>
+</html>

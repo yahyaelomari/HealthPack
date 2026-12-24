@@ -1,0 +1,9 @@
+.meaning {
+  display: block;
+  color: var(--muted);
+}
+
+[data-outside='true'] .meaning {
+  color: var(--danger);
+  font-weight: 600;
+}

@@ -1,0 +1,224 @@
+# What a person must hear about, sent by email. Grafana loads this file when it starts. docs/observability.md explains
+# each rule and what to do about it. A rule asks for what is wrong, so an empty answer means that all is well.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: On call
+    receivers:
+      - uid: on-call-email
+        type: email
+        settings:
+          addresses: ${ALERT_EMAIL}
+
+policies:
+  - orgId: 1
+    receiver: On call
+    group_by: [alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 12h
+
+groups:
+  - orgId: 1
+    name: HealthPack
+    folder: HealthPack
+    interval: 1m
+    rules:
+      - uid: service-silent
+        title: A service has gone silent
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service_name }} reported within the last day and doesn't any more. It has stopped, or it can't reach the collector."
+        condition: wrong
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: found
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: found
+              instant: true
+              expr: >-
+                count by (service_name) (count_over_time(jvm_memory_used_bytes[1d])) unless count by (service_name) (jvm_memory_used_bytes)
+          - &wrong
+            refId: wrong
+            datasourceUid: __expr__
+            model:
+              refId: wrong
+              type: threshold
+              expression: found
+              conditions: [{ evaluator: { type: gt, params: [0] } }]
+      - uid: requests-failing
+        title: Requests are failing
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "More than 5% of the requests to {{ $labels.service_name }} end in an error of ours."
+        condition: wrong
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: found
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: found
+              instant: true
+              expr: >-
+                sum by (service_name) (increase(http_server_requests_milliseconds_count{outcome="SERVER_ERROR"}[5m])) > 5 and on (service_name) sum by (service_name) (increase(http_server_requests_milliseconds_count{outcome="SERVER_ERROR"}[5m])) / sum by (service_name) (increase(http_server_requests_milliseconds_count[5m])) > 0.05
+          - *wrong
+      - uid: requests-slow
+        title: Requests are slow
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "One request in twenty to {{ $labels.service }} takes longer than 2 seconds."
+        condition: wrong
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: found
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: found
+              instant: true
+              expr: >-
+                histogram_quantile(0.95, sum by (le, service) (rate(traces_spanmetrics_latency_bucket{span_kind="SPAN_KIND_SERVER", span_name=~"http.*"}[10m]))) > 2
+          - *wrong
+      - uid: service-left-alone
+        title: A service is left alone because it doesn't answer
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service_name }} gets no answer from {{ $labels.name }} and has stopped asking for now."
+        condition: wrong
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: found
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: found
+              instant: true
+              expr: >-
+                max by (service_name, name) (max_over_time(resilience4j_circuitbreaker_state{state="open"}[3m])) > 0
+          - *wrong
+      - uid: outbox-stuck
+        title: Messages are not being sent
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "The oldest of the {{ $labels.outbox }} in the outbox of {{ $labels.service_name }} has been waiting for more than 2 minutes. RabbitMQ or Kafka is down, or a message can't be sent."
+        condition: wrong
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: found
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: found
+              instant: true
+              expr: >-
+                max by (service_name, outbox) (healthpack_outbox_age_seconds) > 120
+          - *wrong
+      - uid: commands-given-up
+        title: Commands were given up on
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "There are commands in {{ $labels.queue }}: a message that was never sent, or a document that was never made."
+        condition: wrong
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: found
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: found
+              instant: true
+              expr: >-
+                max by (queue) (healthpack_dead_letters) > 0
+          - *wrong
+      - uid: events-behind
+        title: A service is behind with reading events
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service_name }} has more than 1000 events of Kafka in front of it."
+        condition: wrong
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: found
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: found
+              instant: true
+              expr: >-
+                max by (service_name) (kafka_consumer_fetch_manager_records_lag_max) > 1000
+          - *wrong
+      - uid: audit-log-broken
+        title: The audit log was changed
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "The nightly check found an entry that is missing or not as it was recorded."
+        condition: wrong
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: found
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: found
+              instant: true
+              expr: >-
+                max(healthpack_audit_broken) > 0
+          - *wrong
+      - uid: payment-needs-a-person
+        title: A payment needs a person
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "A payment could neither be finished nor undone. The office finds it under Billing, Payments."
+        condition: wrong
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: found
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: found
+              instant: true
+              expr: >-
+                max(healthpack_payments_failed) - min(min_over_time(healthpack_payments_failed[1d])) > 0
+          - *wrong
+      - uid: database-connections-short
+        title: A service waits for database connections
+        for: 3m
+        labels: { severity: warning }
+        annotations:
+          summary: "Requests to {{ $labels.service_name }} have been waiting for a free database connection for 3 minutes."
+        condition: wrong
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: found
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: found
+              instant: true
+              expr: >-
+                max by (service_name) (hikaricp_connections_pending) > 0
+          - *wrong

@@ -1,11 +1,14 @@
 package com.yahyaelomari.healthpack.common.error;
 
+import java.sql.SQLException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.data.core.PropertyReferenceException;
@@ -24,7 +27,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 /**
  * Error answers every REST service gives the same way: a {@link ProblemException}, a request that
- * fails validation, an unknown sort field, and Spring's own errors (wrong method, unreadable JSON).
+ * fails validation, an unknown sort field, a broken query string, and Spring's own errors (wrong method,
+ * unreadable JSON).
  * It comes last, so a handler in the service itself wins.
  */
 @AutoConfiguration
@@ -37,6 +41,9 @@ public class ProblemDetailsAutoConfiguration {
     @RestControllerAdvice
     @Order(Ordered.LOWEST_PRECEDENCE)
     static class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
+
+        /** PostgreSQL's code for a character that no text of it can hold. That is only the null character, U+0000. */
+        private static final String UNSTORABLE_CHARACTER = "22021";
 
         @Override
         protected ResponseEntity<Object> handleMethodArgumentNotValid(
@@ -55,11 +62,23 @@ public class ProblemDetailsAutoConfiguration {
             return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Unknown sort field");
         }
 
+        // Tomcat reads the query string only when the first parameter is asked for, such as "?page=0&=".
+        @ExceptionHandler(InvalidParameterException.class)
+        ProblemDetail handleUnreadableParameters(InvalidParameterException ex) {
+            return ProblemDetail.forStatusAndDetail(
+                    HttpStatusCode.valueOf(ex.getErrorCode()), "The request parameters can't be read");
+        }
+
         /** A bug, or something that broke. The caller learns only that; the log line has the correlation ID. */
         @ExceptionHandler(Exception.class)
         ProblemDetail handleUnexpected(Exception ex) throws Exception {
             if (ex instanceof AccessDeniedException || ex instanceof AuthenticationException) {
                 throw ex; // Spring Security turns these into its 403 and 401
+            }
+            if (NestedExceptionUtils.getMostSpecificCause(ex) instanceof SQLException refused
+                    && UNSTORABLE_CHARACTER.equals(refused.getSQLState())) {
+                return ProblemDetail.forStatusAndDetail(
+                        HttpStatus.BAD_REQUEST, "The text contains a character that can't be saved");
             }
             log.error("Request failed unexpectedly", ex);
             return ProblemDetail.forStatusAndDetail(

@@ -1,0 +1,111 @@
+/* A form with several fields, in as many columns as fit. */
+.form {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.form fieldset {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form legend {
+  padding: 0 0 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0.9rem 1.25rem;
+  width: 100%;
+}
+
+.fields label {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.fields small {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.fields input,
+.fields select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+  font-weight: 400;
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.end p {
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+}
+
+/* Short fields, so that a row of them stays one row */
+.row .fields {
+  flex: 1 1 24rem;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  width: auto;
+}
+
+.rows {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.alike {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 1rem 1.1rem;
+  background: var(--warning-pale);
+  border-radius: var(--radius);
+}
+
+.alike ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}

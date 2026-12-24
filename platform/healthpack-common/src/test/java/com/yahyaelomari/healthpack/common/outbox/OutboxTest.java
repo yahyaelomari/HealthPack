@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yahyaelomari.healthpack.common.correlation.CorrelationId;
 import com.yahyaelomari.healthpack.common.scheduling.ScheduledJobsAutoConfiguration;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
@@ -256,6 +259,24 @@ class OutboxTest {
         otherCopy.unlock();
         relay.sendWaiting();
         assertThat(waiting()).isZero();
+    }
+
+    @Test
+    void howLongTheOldestMessageHasBeenWaitingIsReported() {
+        MeterRegistry meters = new SimpleMeterRegistry();
+        context.getBean(OutboxAge.class).bindTo(meters);
+        Gauge age = meters.get("healthpack.outbox.age").tag("outbox", "messages").gauge();
+        assertThat(age.value()).isZero();
+
+        transaction.executeWithoutResult(tx -> {
+            outbox.add(queue, "appointment-booked", Map.of());
+            outbox.add(queue, "appointment-booked", Map.of());
+        });
+        jdbc.sql("""
+                        UPDATE outbox_message SET created_at = now() - interval '90 seconds'
+                        WHERE position = (SELECT min(position) FROM outbox_message)""").update();
+
+        assertThat(age.value()).isBetween(90.0, 120.0);
     }
 
     private Optional<Message> receive() {

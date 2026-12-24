@@ -96,6 +96,29 @@
             <artifactId>grpc-stub</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- Leaves a service alone for a moment when it doesn't answer. Its state shows up in the metrics -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-circuitbreaker</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-micrometer</artifactId>
+        </dependency>
+
+        <!-- Reads a service's secrets from Vault before it starts, if its environment asks for that (package vault) -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-vault-config</artifactId>
+            <exclusions>
+                <!-- Discovery clients, refreshable beans and a look at the host's network at every start: reading secrets
+                     through spring.config.import uses none of it, and the services do without Spring Cloud otherwise -->
+                <exclusion>
+                    <groupId>org.springframework.cloud</groupId>
+                    <artifactId>spring-cloud-starter</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
 
         <!-- Only for the reactive half of the JWT role converter (edge-gateway) -->
         <!-- For the services that describe a REST API -->
@@ -114,6 +137,17 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test: a reactive application like edge-gateway, and a health page without Vault -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- Test: a real gRPC server without a network port -->

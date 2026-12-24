@@ -1,0 +1,126 @@
+.part {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.part > ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part > ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.5rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.part > ul > li > :first-child {
+  flex: 1 1 16rem;
+}
+
+.part strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.part small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.form {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  align-items: start;
+  gap: 0.9rem 1.25rem;
+  width: 100%;
+}
+
+/* What is chosen from a list needs room for its long name. */
+.fields > :first-child,
+.wide {
+  grid-column: 1 / -1;
+}
+
+.form label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.form input:not([type='hidden']),
+.form select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  font-weight: 400;
+  background: var(--paper);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+}
+
+.form textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font-weight: 400;
+  background: var(--paper);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+  resize: vertical;
+}
+
+.danger,
+.warning {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 1rem 1.25rem;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius);
+}
+
+.danger {
+  background: var(--danger-pale);
+  color: var(--danger);
+}
+
+.warning {
+  background: var(--warning-pale);
+  color: var(--warning);
+}
+
+.danger ul,
+.warning ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.danger label {
+  color: var(--ink);
+}
+
+.end {
+  display: grid;
+  gap: 1rem;
+}
+
+.end > form {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+}

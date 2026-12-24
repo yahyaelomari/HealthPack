@@ -31,7 +31,9 @@ public class EventRelay {
      * <p>At a fixed rate, because such a job gets a thread of its own. Jobs with a fixed delay share one, and
      * there a Kafka that doesn't answer would hold up the messages for RabbitMQ too.
      */
-    @Scheduled(fixedRateString = "${healthpack.outbox.interval:1s}")
+    @Scheduled(
+            initialDelayString = "${healthpack.outbox.interval:1s}",
+            fixedRateString = "${healthpack.outbox.interval:1s}")
     @SchedulerLock(name = "event-relay", lockAtMostFor = "2m")
     public void publishWaiting() {
         long end = System.nanoTime() + LONGEST_RUN.toNanos();

@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package healthpack.document;
+
+option java_package = "com.yahyaelomari.healthpack.proto.document";
+option java_multiple_files = true;
+
+// Internal only: what a stored document says. document-service answers.
+service DocumentTextService {
+  // A malformed ID is INVALID_ARGUMENT, an unknown one is not an error.
+  rpc GetDocumentText (GetDocumentTextRequest) returns (GetDocumentTextResponse);
+  // A patient's documents, oldest first, for whoever has to start from nothing. At most 100 at a time.
+  rpc ListDocuments (ListDocumentsRequest) returns (ListDocumentsResponse);
+}
+
+message GetDocumentTextRequest {
+  string id = 1;
+}
+
+message GetDocumentTextResponse {
+  bool found = 1;
+  string patient_id = 2;
+  // As in the REST API, for example LAB_REPORT
+  string type = 3;
+  // One entry for each page. The patient's name is in it, as it is in the document
+  repeated string pages = 4;
+  // Who else is named in it, such as the practitioner who ordered it. For whoever must take names out of the pages
+  repeated string names = 5;
+}
+
+message ListDocumentsRequest {
+  string patient_id = 1;
+  // The last ID of the page before, or empty to start
+  string after_id = 2;
+}
+
+message ListDocumentsResponse {
+  repeated string ids = 1;
+  bool more = 2;
+}

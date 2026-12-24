@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { gatewayWith, pageOf } from '../../test/gateway';
+import { gatewayWith, pageOf, patientsNamed } from '../../test/gateway';
 import { type Appointment, appointment, appointmentsOf, freeWeek, isOpen, nextAppointment, practitioners, specialtyName } from './appointments';
 import { dayOf } from './practice';
 import { clinicTimes } from './times';
@@ -21,6 +21,7 @@ const one = (id: string, start: string, over: Partial<Appointment> = {}): Appoin
   slotEnd: start,
   status: 'CONFIRMED',
   reason: null,
+  cancelReason: null,
   createdAt: start,
   updatedAt: start,
   version: 3,
@@ -148,12 +149,27 @@ describe('practitioners', () => {
         one('b', inHours(2)),
         one('c', inHours(3), { patientId: 'gone' }),
       ]),
-      'GET /api/v1/patients/x1': { body: { fullName: 'Iris Novak' } },
+      'POST /graphql': patientsNamed({ x1: 'Iris Novak' }),
     });
 
     const day = await dayOf('p1', '2026-12-24');
 
     expect(day.ok && day.data.map((visit) => visit.patientName)).toEqual(['Iris Novak', 'Iris Novak', null]);
-    expect(gateway.asked().filter((line) => line.includes('/patients/'))).toHaveLength(2);
+    // One question for all of them
+    expect(gateway.asked()).toEqual([expect.stringContaining('/practitioners/p1/appointments'), 'POST /graphql']);
+  });
+
+  it('ask for fifty names at a time, and go on without them when nobody answers', async () => {
+    const many = Array.from({ length: 51 }, (_, at) => one(`a${at}`, inHours(1), { patientId: `x${at}` }));
+    const day = { 'GET /api/v1/practitioners/p1/appointments': pageOf(many) };
+    gateway = await gatewayWith({ ...day, 'POST /graphql': patientsNamed({ x0: 'Iris Novak', x50: 'Pat Jones' }) });
+    const named = await dayOf('p1', '2026-12-24');
+    expect(named.ok && [named.data[0]?.patientName, named.data[50]?.patientName]).toEqual(['Iris Novak', 'Pat Jones']);
+    expect(gateway.asked().filter((line) => line === 'POST /graphql')).toHaveLength(2);
+    await gateway.server.close();
+
+    gateway = await gatewayWith({ ...day, 'POST /graphql': { status: 503 } });
+    const nameless = await dayOf('p1', '2026-12-24');
+    expect(nameless.ok && nameless.data.every((visit) => visit.patientName === null)).toBe(true);
   });
 });

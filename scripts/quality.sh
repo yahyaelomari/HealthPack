@@ -42,7 +42,7 @@ else
   for n in "${names[@]}"; do p="$(resolve_module "$n")" || exit 2; paths+=("$p"); done
 fi
 targets=("${paths[@]}"); (( ${#targets[@]} )) || targets=(services platform infra)
-targets+=(web)
+targets+=(web e2e)
 
 # Java files added since main. Older files keep their style, so diffs stay readable.
 new_java() { { git diff --name-only --diff-filter=A "$(base_ref)" -- '*.java'; git ls-files --others --exclude-standard -- '*.java'; } | sort -u | grep -v '^quality/'; }
