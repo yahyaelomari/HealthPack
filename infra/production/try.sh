@@ -68,13 +68,14 @@ ok "everything starts and is healthy ($((SECONDS - started)) s)"
 visit() {
   docker run --rm -i --network "${project}_edge" -v "$PWD/$here/certificate/certificate.pem:/ca.pem:ro,z" --entrypoint sh "$CURL_IMAGE" -s -- "$@"
 }
-code() { visit "$1" <<< 'curl -s -m 15 -o /dev/null -w "%{http_code}" --cacert /ca.pem "$1"'; }
+code() { visit "$@" <<< 'curl -s -m 15 -o /dev/null -w "%{http_code}" --cacert /ca.pem "$@"'; }
 is() { [[ "$2" == "$1" ]]; }
 check "http leads to https" is 308 "$(code "http://$domain/")"
 check "the web app answers" is 200 "$(code "https://$domain/health")"
 check "Keycloak's administration is not public" is 404 "$(code "https://id.$domain/admin/master/console/")"
 check "the main realm is not public" is 404 "$(code "https://id.$domain/realms/master")"
 check "the gateway refuses a visitor without a login" is 401 "$(code "https://$domain/api/v1/lab-orders/waiting")"
+check "a laboratory reaches its other address too" is 401 "$(code "https://$domain/api/v1/lab-results/hl7" -X POST)"
 check "other services can't be reached past the web app" is 404 "$(code "https://$domain/api/v1/patients")"
 check "tokens name the public address" is "https://id.$domain/realms/healthpack" \
   "$(visit <<< "curl -s -m 15 --cacert /ca.pem https://id.$domain/realms/healthpack/.well-known/openid-configuration" | jq -r .issuer)"
@@ -109,6 +110,9 @@ END
 ) || true
 check "an administrator logs in" grep -q "at https://$domain/ 200" <<< "$page"
 check "and gets a page that needs the gateway and a service" grep -q "Find a patient" <<< "$page"
+
+# Without Grafana nothing may try to report to it: that would fill every log with errors
+check "no service looks for the Grafana that isn't there" refused grep -qE 'observability:4318|UnknownHostException: observability' <(compose logs --no-log-prefix 2>&1)
 
 docker stats --no-stream --format '{{.MemUsage}}' $(compose ps -q) | awk '{print $1}' | sed 's/GiB/ 1024/;s/MiB/ 1/;s/KiB/ 0.001/' |
   awk '{sum += $1 * $2} END {printf "  memory in use: %.1f GB\n", sum / 1024}'

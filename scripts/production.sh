@@ -76,6 +76,9 @@ BACKUP_BUCKET=
 BACKUP_ACCESS_KEY=
 BACKUP_SECRET_KEY=
 
+# Optional: true starts Grafana, which keeps an eye on everything and sends its alerts to CONTACT. Takes 2 GB of memory
+OBSERVABILITY=false
+
 # Optional: paying online. docs/billing.md says what to set up in Stripe
 STRIPE_API_KEY=
 STRIPE_WEBHOOK_SECRET=
@@ -113,6 +116,7 @@ END
 # Vault is used as soon as vault/setup.sh has run: docs/vault.md
 compose_arguments="-f compose.yaml"; [[ ! -d generated/vault ]] || compose_arguments+=" -f vault.compose.yaml"
 compose_arguments+=" --env-file generated/settings"
+if grep -qs '^OBSERVABILITY=true' generated/settings; then compose_arguments+=" --profile observability"; fi
 # shellcheck disable=SC2086   # these are several arguments
 compose() { docker compose $compose_arguments "$@"; }
 

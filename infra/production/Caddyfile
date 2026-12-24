@@ -12,9 +12,9 @@
 {$DOMAIN} {
 	import secure
 
-	# The browser talks to the web app. Only these go straight to the gateway: the live connection, and the
-	# computers of a laboratory and of Stripe
-	@gateway path /ws/chat /ws/chat/* /api/v1/webhooks/stripe /api/v1/lab-orders/*
+	# The browser talks to the web app. Only these go straight to the gateway: the live connection, what Stripe
+	# sends, and what the computers of a laboratory ask for and send
+	@gateway path /ws/chat /ws/chat/* /api/v1/webhooks/stripe /api/v1/lab-orders/waiting /api/v1/lab-results/hl7
 	handle @gateway {
 		reverse_proxy edge-gateway:8500
 	}

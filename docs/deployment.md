@@ -34,9 +34,7 @@ An update is the same `up` with a new version. To go back, run it with the versi
 
 ## Watching it
 
-```bash
-scripts/production.sh compose --profile observability up -d --wait
-```
+Write `OBSERVABILITY=true` in `settings`, and run `scripts/production.sh up <version>` again.
 
 This starts Grafana with the dashboard and the alerts of [observability.md](observability.md). The alerts go to the address from `settings`. It takes 2 GB of memory and is optional, but without it nobody hears that something is wrong. To look at it, open the same kind of SSH tunnel to port 3000 and log in as `admin` with `GRAFANA_ADMIN_PASSWORD`.
 

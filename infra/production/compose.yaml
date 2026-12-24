@@ -55,6 +55,9 @@ x-settings: &settings
   DOCUMENT_GRPC_TARGET: static://document-service:9510
   AI_GRPC_TARGET: static://ai-service:9514
   OTLP_ENDPOINT: http://observability:4318
+  # Without Grafana nobody listens there, and each service would log an error for every try
+  MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: ${OBSERVABILITY:-false}
+  MANAGEMENT_TRACING_EXPORT_ENABLED: ${OBSERVABILITY:-false}
   TRACING_SAMPLE_RATE: ${TRACING_SAMPLE_RATE:-0.1}
 
 services:
@@ -402,8 +405,8 @@ services:
       - ../rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro,z
     networks: [inside]
 
-  # Traces, metrics, Grafana and the alerts: docker compose --profile observability. Without it the services just
-  # don't report, and nobody gets an email when something is wrong
+  # Traces, metrics, Grafana and the alerts: OBSERVABILITY=true in the settings. Without it the services just don't
+  # report, and nobody gets an email when something is wrong
   observability:
     <<: *container
     image: grafana/otel-lgtm:latest
