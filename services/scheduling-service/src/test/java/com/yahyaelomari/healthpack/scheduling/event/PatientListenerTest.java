@@ -3,10 +3,12 @@ package com.yahyaelomari.healthpack.scheduling.event;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.redis.testcontainers.RedisContainer;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
 import com.yahyaelomari.healthpack.scheduling.domain.AppointmentStatus;
 import com.yahyaelomari.healthpack.scheduling.domain.Practitioner;
 import com.yahyaelomari.healthpack.scheduling.domain.Specialty;
+import com.yahyaelomari.healthpack.scheduling.grpc.PatientState;
 import com.yahyaelomari.healthpack.scheduling.repository.AppointmentRepository;
 import com.yahyaelomari.healthpack.scheduling.repository.PractitionerRepository;
 import com.yahyaelomari.healthpack.scheduling.support.AbstractIntegrationTest;
@@ -21,14 +23,20 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.kafka.KafkaContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -40,13 +48,22 @@ import tools.jackson.databind.json.JsonMapper;
             "spring.kafka.consumer.properties.metadata.max.age.ms=500", // how often it looks for the topic
         })
 @DirtiesContext // otherwise it goes on reading next to the tests that follow
-class PatientDiedListenerTest extends AbstractIntegrationTest {
+class PatientListenerTest extends AbstractIntegrationTest {
 
     @ServiceConnection
     static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0").withStartupAttempts(3);
 
+    private static final RedisContainer REDIS = new RedisContainer("redis:8-alpine");
+
     static {
         KAFKA.start();
+        REDIS.start();
+    }
+
+    @DynamicPropertySource
+    static void redis(DynamicPropertyRegistry properties) {
+        properties.add("spring.data.redis.host", REDIS::getRedisHost);
+        properties.add("spring.data.redis.port", REDIS::getRedisPort);
     }
 
     private static final UUID EXAMPLE_PATIENT = UUID.fromString("bbbbbbbb-0000-4000-8000-000000000001");
@@ -64,6 +81,9 @@ class PatientDiedListenerTest extends AbstractIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private CacheManager caches;
 
     private UUID practitioner;
     private List<JsonNode> examples;
@@ -113,6 +133,21 @@ class PatientDiedListenerTest extends AbstractIntegrationTest {
         await().atMost(Duration.ofSeconds(30)).until(() -> statusOf(last) == AppointmentStatus.CANCELLED);
         assertThat(count("SELECT count(*) FROM outbox_event"))
                 .isEqualTo(3); // one fact for each, also after the repetition
+    }
+
+    /** Otherwise somebody could still book for ten minutes, and nothing would ever cancel that. */
+    @ParameterizedTest
+    @ValueSource(strings = {"patient.deactivated", "patient.died"})
+    void aPatientWhoLeftOrDiedNoLongerCountsAsActive(String type) {
+        Cache states = caches.getCache("patient-state");
+        states.put(EXAMPLE_PATIENT, PatientState.ACTIVE);
+        await().until(() -> states.get(EXAMPLE_PATIENT) != null); // it is written in the background
+
+        examples.stream()
+                .filter(fact -> fact.get("type").asString().equals(type))
+                .forEach(this::send);
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> states.get(EXAMPLE_PATIENT) == null);
     }
 
     private UUID booked(UUID patient, Instant start, AppointmentStatus status) {

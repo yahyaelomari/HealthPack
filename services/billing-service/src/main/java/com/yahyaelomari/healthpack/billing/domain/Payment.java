@@ -68,6 +68,11 @@ public class Payment {
     @Column(name = "payment_intent_id")
     private String paymentIntentId;
 
+    /** Of the key that Stripe gets. One higher after each error of Stripe's own. */
+    @Getter(AccessLevel.NONE)
+    @Column(name = "key_number", nullable = false)
+    private int keyNumber = 1;
+
     @Column(name = "started_at", nullable = false, updatable = false)
     private Instant startedAt;
 
@@ -98,6 +103,22 @@ public class Payment {
         return new Money(cents, currency);
     }
 
+    /** What Stripe knows a repeated request by. It's saved before Stripe hears it. */
+    public String getStripeKey() {
+        return id + "-" + keyNumber;
+    }
+
+    /**
+     * Stripe had an error of its own, and would repeat it for the same key.
+     *
+     * @param used the key that it was asked with. If another request changed it already, that was the same error
+     */
+    public void takeNewKey(String used) {
+        if (getStripeKey().equals(used)) {
+            keyNumber++;
+        }
+    }
+
     /** Stripe has a page for it. Does nothing when an event was quicker than Stripe's answer. */
     public void opened(String sessionId, String pageUrl) {
         if (status == PaymentStatus.STARTED) {
@@ -124,9 +145,16 @@ public class Payment {
         moveTo(PaymentStatus.REFUNDING, now);
     }
 
-    /** Stripe closed the page, and nobody had paid. */
-    public void expire() {
-        if (PaymentStatus.OPEN.contains(status)) {
+    /**
+     * Stripe closed a page, and nobody had paid.
+     *
+     * @param page which one. Stripe can have made one although it answered with an error. Nobody ever saw that one, so
+     *     its end means nothing
+     */
+    public void expire(String page) {
+        // Before Stripe's answer is saved we don't know the page's name, but with one key there is only one page
+        boolean current = sessionId == null ? keyNumber == 1 : sessionId.equals(page);
+        if (current && PaymentStatus.OPEN.contains(status)) {
             moveTo(PaymentStatus.EXPIRED, null);
         }
     }

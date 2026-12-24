@@ -56,6 +56,13 @@ class PdfRendererTest {
         assertThat(textOf(TestPdf.confirmationFor("<b>Pat</b> & co"))).contains("Patient <b>Pat</b> & co");
     }
 
+    /** Such as the line break that Word puts on the clipboard. Trying again would never help, so no document came. */
+    @ParameterizedTest
+    @ValueSource(strings = {"\u000B", "\u0002", "\u001F", "\uFFFE"})
+    void aCharacterThatNoPageCanHoldBecomesASpace(String character) throws IOException {
+        assertThat(textOf(TestPdf.confirmationFor("Pat" + character + "Jones"))).contains("Patient Pat Jones");
+    }
+
     @Test
     void nothingIsFetchedFromAnotherAddress() throws IOException {
         AtomicInteger requests = new AtomicInteger();

@@ -117,7 +117,7 @@ class ChatRoomFactsTest extends AbstractIntegrationTest {
         assertThat(command.propertyNames())
                 .containsExactlyInAnyOrderElementsOf(
                         example("messages/notify-send.json").propertyNames());
-        assertThat(command.path("dedupeKey").asString()).isEqualTo("chat-message:" + room + ":" + message);
+        assertThat(command.path("dedupeKey").asString()).isEqualTo("chat-message:" + room + ":" + message + ":0");
         assertThat(command.path("recipientType").asString()).isEqualTo("PATIENT");
         assertThat(command.path("recipientId").asString())
                 .isEqualTo(patient.patientId().toString());

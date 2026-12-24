@@ -15,13 +15,13 @@ const session = (secondsLeft: number, accessToken = 'old'): Session => ({
   expiresAt: now() + secondsLeft,
 });
 
-async function open(path: string, holder: Session | null, method = 'GET', accept = 'text/html') {
+async function open(path: string, holder: Session | null, method = 'GET', more: Record<string, string> = {}) {
   const jar = new CookieJar();
   if (holder) {
     await writeSession(jar, holder);
   }
   const cookie = [...jar.values].map(([name, value]) => `${name}=${value}`).join('; ');
-  return proxy(new NextRequest(`http://internal:3030${path}`, { method, headers: { cookie, accept } }));
+  return proxy(new NextRequest(`http://internal:3030${path}`, { method, headers: { cookie, accept: 'text/html', ...more } }));
 }
 
 const goesOn = (response: NextResponse) => response.headers.get('x-middleware-next') === '1';
@@ -45,7 +45,12 @@ describe('without a login', () => {
   });
 
   it('begins no login for a page that only listens for changes', async () => {
-    expect((await open('/records/x1/changes', null, 'GET', 'text/event-stream')).status).toBe(401);
+    expect((await open('/records/x1/changes', null, 'GET', { accept: 'text/event-stream' })).status).toBe(401);
+  });
+
+  it('lets a button of an open page find out for itself, because it could not follow to the login', async () => {
+    expect(goesOn(await open('/visits/v1', null, 'POST', { 'next-action': 'a1' }))).toBe(true);
+    expect(goesOn(await open('/visits/v1', null, 'GET', { 'next-action': 'a1' }))).toBe(false);
   });
 
   it.each(['/login', '/login/callback?code=1', '/logout'])('leaves %s open', async (path) => {
@@ -89,6 +94,15 @@ describe('with a login', () => {
     const response = await open('/appointments', session(10));
 
     expect(response.headers.get('location')).toContain('/login?returnTo=%2Fappointments');
+    expect(response.cookies.get('healthpack-session.0')).toMatchObject({ value: '', maxAge: 0 });
+  });
+
+  it('clears a login that has ended, also when a button of an open page finds out', async () => {
+    vi.mocked(renew).mockResolvedValue(null);
+
+    const response = await open('/visits/v1', session(10), 'POST', { 'next-action': 'a1' });
+
+    expect(goesOn(response)).toBe(true);
     expect(response.cookies.get('healthpack-session.0')).toMatchObject({ value: '', maxAge: 0 });
   });
 

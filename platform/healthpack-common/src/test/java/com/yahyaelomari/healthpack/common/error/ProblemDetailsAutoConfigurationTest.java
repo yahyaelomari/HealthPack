@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.data.core.TypeInformation;
 import org.springframework.http.HttpStatus;
@@ -66,6 +67,14 @@ class ProblemDetailsAutoConfigurationTest {
                 .andExpect(jsonPath("$.detail").value("The request parameters can't be read"));
     }
 
+    @Test
+    void twoChangesAtTheSameMomentAreAConflictForTheSecondOne() throws Exception {
+        mockMvc.perform(get("/things/changed"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail")
+                        .value("This was changed by someone else in the meantime. Please look at it again"));
+    }
+
     @RestController
     static class Things {
 
@@ -81,6 +90,11 @@ class ProblemDetailsAutoConfigurationTest {
         @GetMapping("/things/unreadable")
         String unreadable() {
             throw new InvalidParameterException("Invalid chunk with a value of [=] ignored");
+        }
+
+        @GetMapping("/things/changed")
+        String changed() {
+            throw new OptimisticLockingFailureException("Row was updated or deleted by another transaction: Thing#7");
         }
 
         @GetMapping("/things")

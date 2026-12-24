@@ -66,7 +66,7 @@ They help agents look; the scripts above decide pass or fail. No tool can prove 
 
 ## DAST
 
-`scripts/dast.sh` starts its own Postgres, Keycloak and service on a private Docker network and removes them afterwards. It never touches the development databases. It gives ZAP valid UUIDs and loads `quality/dast/<service>.sql`, because otherwise ZAP sends the text `id` as an ID and only ever tests input parsing. Add such a file for each service. Services that need Kafka or another service to start aren't supported yet.
+`scripts/dast.sh` starts its own Postgres, Keycloak and service on a private Docker network and removes them afterwards. It never touches the development databases. It gives ZAP valid UUIDs and loads `quality/dast/<service>.sql`, because otherwise ZAP sends the text `id` as an ID and only ever tests input parsing. Add such a file for each service.
 
 ## Assistant evals
 

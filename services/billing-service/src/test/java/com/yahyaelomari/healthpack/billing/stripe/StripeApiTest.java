@@ -41,7 +41,6 @@ class StripeApiTest {
         assertThat(page)
                 .isEqualTo(new CheckoutSession(
                         "cs_test_1",
-                        paymentId.toString(),
                         "https://checkout.example/cs_test_1",
                         State.OPEN,
                         AMOUNT,
@@ -50,7 +49,7 @@ class StripeApiTest {
                 .containsExactly(new Request(
                         "POST",
                         "/v1/checkout/sessions",
-                        paymentId.toString(),
+                        "a-key",
                         Map.ofEntries(
                                 Map.entry("mode", "payment"),
                                 Map.entry("payment_method_types[0]", "card"),
@@ -102,7 +101,7 @@ class StripeApiTest {
                 new StripeProperties("not-a-real-key", "", "http://localhost:1", "https://clinic.example/invoices"));
 
         assertThatExceptionOfType(StripeUnavailableException.class)
-                .isThrownBy(() -> nobody.open(paymentId, invoiceId, "2026-000214", AMOUNT));
+                .isThrownBy(() -> nobody.open("a-key", paymentId, invoiceId, "2026-000214", AMOUNT));
     }
 
     @Test
@@ -156,15 +155,32 @@ class StripeApiTest {
     void aRefundIsAskedForOnceAndThenLookedUp(String status, RefundState state) {
         STRIPE.refundsAre(status);
 
-        assertThat(api.refund(paymentId, "pi_1")).isEqualTo(state);
+        assertThat(api.refund("a-key", "pi_1")).isEqualTo(state);
         // A day later the key doesn't help any more
         STRIPE.forgetsTheKeys();
-        assertThat(api.refund(paymentId, "pi_1")).isEqualTo(state);
+        assertThat(api.refund("a-key", "pi_1")).isEqualTo(state);
         assertThat(STRIPE.refunds()).isEqualTo(1);
         assertThat(STRIPE.requests())
                 .filteredOn(request -> request.method().equals("POST"))
                 .containsExactly(
-                        new Request("POST", "/v1/refunds", "refund-" + paymentId, Map.of("payment_intent", "pi_1")));
+                        new Request("POST", "/v1/refunds", "refund-a-key", Map.of("payment_intent", "pi_1")));
+    }
+
+    /** Since we looked, a person sent it back. The next look finds their refund. */
+    @Test
+    void moneyThatIsGoingBackAlreadyIsNoFailure() {
+        STRIPE.somebodyRefundsWhileWeLook();
+
+        assertThat(api.refund("a-key", "pi_1")).isEqualTo(RefundState.PENDING);
+        assertThat(api.refund("a-key", "pi_1")).isEqualTo(RefundState.DONE);
+        assertThat(STRIPE.refunds()).isEqualTo(1);
+    }
+
+    /** The patient went to their bank, and it takes the money back itself. */
+    @Test
+    void aRefundThatStripeRefusesNeedsAPerson() {
+        assertThatExceptionOfType(StripeRefusedException.class)
+                .isThrownBy(() -> api.refund("a-key", "pi_disputed"));
     }
 
     @Test
@@ -175,7 +191,7 @@ class StripeApiTest {
     }
 
     private CheckoutSession open() {
-        return api.open(paymentId, invoiceId, "2026-000214", AMOUNT);
+        return api.open("a-key", paymentId, invoiceId, "2026-000214", AMOUNT);
     }
 
     private static StripeApi apiWithKey(String key) {

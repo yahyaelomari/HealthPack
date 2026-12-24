@@ -15,6 +15,9 @@ public final class CircuitBreakerRules {
     /** When the quiet time is over, this many calls find out whether the service is back. */
     private static final int TRIAL_CALLS = 3;
 
+    /** No result by then, for example because nobody asked: it starts over with a new quiet time and new trial calls. */
+    private static final Duration LONGEST_TRIAL = Duration.ofMinutes(2);
+
     private CircuitBreakerRules() {}
 
     public static CircuitBreakerConfig with(Duration quietTime) {
@@ -24,8 +27,8 @@ public final class CircuitBreakerRules {
                 .failureRateThreshold(TOO_MANY_FAILURES_PERCENT)
                 .waitDurationInOpenState(quietTime)
                 .permittedNumberOfCallsInHalfOpenState(TRIAL_CALLS)
-                // A long call is no failure: a chat stays connected for hours, and an answer of the assistant is a
-                // stream
+                .maxWaitDurationInHalfOpenState(LONGEST_TRIAL)
+                // A long call is no failure: an answer of the assistant is written for minutes
                 .slowCallDurationThreshold(Duration.ofDays(365))
                 .build();
     }

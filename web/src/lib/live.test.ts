@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goLive } from './live';
 
@@ -8,7 +9,7 @@ interface Fake {
   brokerURL?: string;
   beforeConnect: () => Promise<void>;
   onConnect: () => void;
-  onWebSocketClose: () => void;
+  onWebSocketClose: (end?: Pick<CloseEvent, 'code'>) => void;
   subscribe: ReturnType<typeof vi.fn>;
   publish: ReturnType<typeof vi.fn>;
   deactivate: () => Promise<void>;
@@ -88,6 +89,35 @@ describe('a live connection', () => {
 
     made.client.onWebSocketClose();
     expect(onState).toHaveBeenLastCalledWith('connecting');
+  });
+
+  it('makes room for other tabs, and comes back when somebody does', async () => {
+    start();
+    made.client.onWebSocketClose({ code: 4001 });
+    expect(onState).toHaveBeenLastCalledWith('elsewhere');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(made.client.active).toBe(false);
+
+    window.dispatchEvent(new Event('focus'));
+    expect(onState).toHaveBeenLastCalledWith('connecting');
+    expect(made.client.active).toBe(true);
+  });
+
+  it('does not come back to a page that was left', () => {
+    const live = start();
+    made.client.onWebSocketClose({ code: 4001 });
+    live.close();
+
+    window.dispatchEvent(new Event('focus'));
+    expect(made.client.active).toBe(false);
+  });
+
+  it('connects again after half an hour', () => {
+    start();
+    made.client.onWebSocketClose({ code: 4000 });
+
+    expect(onState).toHaveBeenLastCalledWith('connecting');
+    expect(made.client.active).toBe(true);
   });
 
   it('says so when it could not send', () => {

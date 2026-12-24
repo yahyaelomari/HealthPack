@@ -8,6 +8,7 @@ import com.yahyaelomari.healthpack.scheduling.api.dto.CancelAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.api.dto.RescheduleAppointmentRequest;
 import com.yahyaelomari.healthpack.scheduling.exception.AppointmentNotFoundException;
 import com.yahyaelomari.healthpack.scheduling.service.AppointmentService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -37,18 +38,19 @@ public class AppointmentController {
 
     private final AppointmentService appointmentService;
     private final PatientAccess patientAccess;
+    private final HttpServletRequest http; // Spring puts the current one behind this
 
     @PostMapping
     public ResponseEntity<AppointmentResponse> book(
             @Valid @RequestBody BookAppointmentRequest request, Principal caller) {
         patientAccess.check(request.patientId(), Roles.PRACTITIONER, Roles.ADMIN);
-        AppointmentResponse response = appointmentService.book(request, caller.getName());
+        AppointmentResponse response = forCaller(appointmentService.book(request, caller.getName()));
         return ResponseEntity.created(URI.create("/api/v1/appointments/" + response.id())).body(response);
     }
 
     @GetMapping("/{id}")
     public AppointmentResponse findById(@PathVariable UUID id) {
-        return findIfAllowed(id);
+        return forCaller(findIfAllowed(id));
     }
 
     @GetMapping
@@ -57,23 +59,24 @@ public class AppointmentController {
             @ParameterObject @PageableDefault(size = 20, sort = {"slotStart", "id"}, direction = Sort.Direction.DESC)
                     Pageable pageable) {
         patientAccess.check(patientId, Roles.PRACTITIONER, Roles.ADMIN);
-        return appointmentService.findByPatientId(patientId, pageable);
+        Page<AppointmentResponse> page = appointmentService.findByPatientId(patientId, pageable);
+        return mayReadReasons(patientId) ? page : page.map(AppointmentResponse::withoutReasons);
     }
 
     @PostMapping("/{id}/confirm")
     public AppointmentResponse confirm(@PathVariable UUID id) {
-        return appointmentService.confirm(id);
+        return forCaller(appointmentService.confirm(id));
     }
 
     @PostMapping("/{id}/cancel")
     public AppointmentResponse cancel(@PathVariable UUID id, @Valid @RequestBody CancelAppointmentRequest request) {
         findIfAllowed(id);
-        return appointmentService.cancel(id, request.reason());
+        return forCaller(appointmentService.cancel(id, request.reason()));
     }
 
     @PostMapping("/{id}/complete")
     public AppointmentResponse complete(@PathVariable UUID id) {
-        return appointmentService.complete(id);
+        return forCaller(appointmentService.complete(id));
     }
 
     // If-Match carries the version the caller last read — same convention as
@@ -83,7 +86,7 @@ public class AppointmentController {
                                            @RequestHeader("If-Match") long ifMatch,
                                            @Valid @RequestBody RescheduleAppointmentRequest request) {
         findIfAllowed(id);
-        return appointmentService.reschedule(id, request, ifMatch);
+        return forCaller(appointmentService.reschedule(id, request, ifMatch));
     }
 
     // Someone else's appointment looks exactly like one that doesn't exist. The patient on an
@@ -94,5 +97,14 @@ public class AppointmentController {
             throw new AppointmentNotFoundException(id);
         }
         return appointment;
+    }
+
+    private AppointmentResponse forCaller(AppointmentResponse appointment) {
+        return mayReadReasons(appointment.patientId()) ? appointment : appointment.withoutReasons();
+    }
+
+    /** Everybody who gets this far may, except an administrator who is neither a practitioner nor this patient. */
+    private boolean mayReadReasons(UUID patientId) {
+        return !http.isUserInRole(Roles.ADMIN) || patientAccess.allows(patientId, Roles.PRACTITIONER);
     }
 }

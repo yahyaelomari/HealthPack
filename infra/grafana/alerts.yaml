@@ -106,7 +106,7 @@ groups:
               refId: found
               instant: true
               expr: >-
-                max by (service_name, name) (max_over_time(resilience4j_circuitbreaker_state{state="open"}[3m])) > 0
+                max by (service_name, name) (max_over_time(resilience4j_circuitbreaker_state{state=~"open|half_open"}[3m])) > 0
           - *wrong
       - uid: outbox-stuck
         title: Messages are not being sent

@@ -29,7 +29,9 @@ x-service: &service
       - exec 3<>/dev/tcp/127.0.0.1/$$SERVER_PORT; printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3; grep -q '"UP"' <&3
     interval: 15s
     timeout: 5s
-    start_period: 120s
+    # All of them start at once, and with four cores the last ones need more than three minutes. A service that is ready
+    # sooner counts as healthy at once, so this only decides when one that isn't is given up
+    start_period: 300s
     retries: 4
   depends_on:
     postgres: { condition: service_healthy }
@@ -112,6 +114,8 @@ services:
       CHAT_SERVICE_URI: http://chat-service:8513
       AI_SERVICE_URI: http://ai-service:8514
       BFF_GRAPHQL_URI: http://bff-graphql:8509
+      # Caddy. Without this, everybody who isn't logged in would share one rate limit
+      TRUSTED_PROXIES: 1
 
   identity-service:
     <<: *service
@@ -303,12 +307,15 @@ services:
       # Its default of 100 would not leave enough for two copies of every service
       KC_DB_POOL_MAX_SIZE: 20
       KC_HOSTNAME: https://id.${DOMAIN}
+      # The administration pages, at the end of an SSH tunnel. Without this they would send the browser to the public
+      # address, where Caddy refuses them. admin.sh does the same for the realm that administrators log in at
+      KC_HOSTNAME_ADMIN: http://localhost:${KEYCLOAK_ADMIN_PORT:-8580}
       # The services ask for keys and tokens at http://keycloak:8080
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
-      # The first administrator. Make a real one, then delete it
+      # Only for admin.sh, which makes the real first administrator. Then delete it
       KC_BOOTSTRAP_ADMIN_USERNAME: first-admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
     volumes:
@@ -412,7 +419,7 @@ services:
   # report, and nobody gets an email when something is wrong
   observability:
     <<: *container
-    image: grafana/otel-lgtm:latest
+    image: grafana/otel-lgtm:0.44.0
     profiles: [observability]
     mem_limit: 2g
     ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]   # for an SSH tunnel

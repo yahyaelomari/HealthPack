@@ -58,10 +58,21 @@ describe('the menu', () => {
   });
 
   it('shows a practitioner no patient pages', () => {
-    path.current = '/';
+    path.current = '/today';
     render(<Navigation roles={['PRACTITIONER']} />);
 
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Patients', 'Chat']);
+    expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('leads somebody who works here and is a patient too to both, each page once', () => {
+    path.current = '/today';
+    render(<Navigation roles={['PATIENT', 'PRACTITIONER']} />);
+
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/home');
+    expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/today');
+    expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getAllByRole('link', { name: 'Chat' })).toHaveLength(1);
   });
 });
 

@@ -44,6 +44,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,6 +62,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.json.JsonMapper;
 
 /** From the request to the database. clinical-service, terminology-service and identity-service are stand-ins. */
 @SpringBootTest
@@ -70,6 +72,9 @@ class PrescriptionApiTest extends AbstractIntegrationTest {
     private static final String PRESCRIPTIONS = "/api/v1/prescriptions";
     private static final Interaction BLEEDING =
             new Interaction(Severity.MODERATE, "Bleeding is more likely.", "sildenafil", WARFARIN.code(), "warfarin");
+
+    private static final Interaction NOR_WITH_WARFARIN =
+            new Interaction(Severity.CONTRAINDICATED, "Invented.", "sildenafil", WARFARIN.code(), "warfarin");
 
     private final UUID visit = UUID.randomUUID();
     private final UUID patient = UUID.randomUUID();
@@ -162,7 +167,7 @@ class PrescriptionApiTest extends AbstractIntegrationTest {
         issue(NITROGLYCERIN);
         when(interactions.find(SILDENAFIL.code(), Set.of(NITROGLYCERIN.code()))).thenReturn(List.of(NEVER_TOGETHER));
 
-        String id = idOf(issue(SILDENAFIL, "stopped the other one last week")
+        String id = idOf(issue(SILDENAFIL, "stopped the other one last week", NITROGLYCERIN.code())
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.overrideReason").value("stopped the other one last week"))
                 .andExpect(jsonPath("$.warnings[0].severity").value("CONTRAINDICATED")));
@@ -180,6 +185,39 @@ class PrescriptionApiTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(id))
                 .andExpect(jsonPath("$.content[0].overrideReason").isEmpty());
+    }
+
+    @Test
+    void aReasonCoversOnlyTheDrugsThatItNames() throws Exception {
+        issue(NITROGLYCERIN);
+        issue(WARFARIN);
+        when(interactions.find(SILDENAFIL.code(), Set.of(NITROGLYCERIN.code(), WARFARIN.code())))
+                .thenReturn(List.of(NEVER_TOGETHER, NOR_WITH_WARFARIN));
+
+        issue(SILDENAFIL, "a reason that is about no drug").andExpect(status().isUnprocessableContent());
+        issue(SILDENAFIL, "warfarin was stopped", WARFARIN.code())
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value(containsString("overrideDrugs")))
+                .andExpect(jsonPath("$.interactions[*].otherDrug.code")
+                        .value(contains(NITROGLYCERIN.code(), WARFARIN.code())));
+        issue(SILDENAFIL, "", NITROGLYCERIN.code(), WARFARIN.code()).andExpect(status().isUnprocessableContent());
+        assertThat(prescriptions.count()).isEqualTo(2);
+
+        issue(SILDENAFIL, "both were stopped", NITROGLYCERIN.code(), WARFARIN.code())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.overrideReason").value("both were stopped"));
+    }
+
+    @Test
+    void whatTheReasonIsAboutHasToBeAListOfCodes() throws Exception {
+        String[] tooMany = IntStream.range(0, 51).mapToObj(String::valueOf).toArray(String[]::new);
+
+        issue(WARFARIN, "", tooMany).andExpect(status().isBadRequest());
+        issue(WARFARIN, "", " ").andExpect(status().isBadRequest());
+        issue(WARFARIN, "", (String) null).andExpect(status().isBadRequest());
+        issue(WARFARIN, "", "1".repeat(33)).andExpect(status().isBadRequest());
+
+        assertThat(prescriptions.count()).isZero();
     }
 
     @Test
@@ -384,12 +422,17 @@ class PrescriptionApiTest extends AbstractIntegrationTest {
         return issue(drug, "");
     }
 
-    private ResultActions issue(CodedConcept drug, String overrideReason) throws Exception {
+    /** @param overrideDrugs what the reason is about */
+    private ResultActions issue(CodedConcept drug, String overrideReason, String... overrideDrugs) throws Exception {
         return mockMvc.perform(as("PRACTITIONER", post(PRESCRIPTIONS))
                 .contentType("application/json")
                 .content("""
                         {"encounterId": "%s", "code": "%s", "dosage": "1 tablet each evening", "quantity": 30,
-                         "daysSupply": 28, "refills": 2, "overrideReason": "%s"}""".formatted(visit, drug.code(), overrideReason)));
+                         "daysSupply": 28, "refills": 2, "overrideReason": "%s", "overrideDrugs": %s}""".formatted(
+                        visit,
+                        drug.code(),
+                        overrideReason,
+                        JsonMapper.shared().writeValueAsString(overrideDrugs))));
     }
 
     private ResultActions cancel(String id, String reason) throws Exception {

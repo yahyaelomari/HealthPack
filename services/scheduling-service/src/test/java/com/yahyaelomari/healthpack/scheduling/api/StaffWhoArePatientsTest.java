@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -50,6 +51,7 @@ class StaffWhoArePatientsTest {
         AppointmentResponse theirs = mock(AppointmentResponse.class);
         when(theirs.patientId()).thenReturn(SOMEONE_ELSE);
         when(appointments.findById(any())).thenReturn(theirs);
+        when(appointments.findByPatientId(any(), any())).thenReturn(Page.empty());
     }
 
     @ParameterizedTest

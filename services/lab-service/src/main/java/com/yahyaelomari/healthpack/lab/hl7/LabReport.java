@@ -10,9 +10,12 @@ import java.util.UUID;
 /**
  * What a laboratory reports in one message.
  *
- * @param controlId the number that the laboratory gave the message
+ * @param application the program that sent it, or an empty text when it doesn't say
+ * @param facility the laboratory it was sent from, or an empty text when it doesn't say
+ * @param controlId the number that this program gave the message
+ * @param orders each of them once
  */
-public record LabReport(String controlId, List<ReportedOrder> orders) {
+public record LabReport(String application, String facility, String controlId, List<ReportedOrder> orders) {
 
     /** @param patientId whose blood it was, according to the laboratory */
     public record ReportedOrder(UUID orderId, UUID patientId, List<ReportedValue> values) {}

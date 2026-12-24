@@ -16,6 +16,7 @@ import com.stripe.service.checkout.SessionService;
 import com.yahyaelomari.healthpack.billing.config.StripeProperties;
 import com.yahyaelomari.healthpack.billing.domain.Money;
 import com.yahyaelomari.healthpack.billing.exception.PaymentsNotSetUpException;
+import com.yahyaelomari.healthpack.billing.exception.StripeFailedException;
 import com.yahyaelomari.healthpack.billing.exception.StripeRefusedException;
 import com.yahyaelomari.healthpack.billing.exception.StripeUnavailableException;
 import java.util.List;
@@ -59,7 +60,7 @@ public class StripeApi implements StripeGateway {
     }
 
     @Override
-    public CheckoutSession open(UUID paymentId, UUID invoiceId, String invoiceNumber, Money amount) {
+    public CheckoutSession open(String key, UUID paymentId, UUID invoiceId, String invoiceNumber, Money amount) {
         String invoicePage = settings.returnUrl() + "/" + invoiceId;
         // Stripe refuses the same key with other values, so all of them have to be the same each time
         SessionCreateParams page = SessionCreateParams.builder()
@@ -76,7 +77,7 @@ public class StripeApi implements StripeGateway {
                 .setSuccessUrl(invoicePage + "?paid")
                 .setCancelUrl(invoicePage)
                 .build();
-        return ask(() -> CheckoutSession.of(sessions.create(page, onceFor(paymentId.toString()))));
+        return ask(() -> CheckoutSession.of(sessions.create(page, onceFor(key))));
     }
 
     @Override
@@ -88,7 +89,7 @@ public class StripeApi implements StripeGateway {
     }
 
     @Override
-    public RefundState refund(UUID paymentId, String paymentIntentId) {
+    public RefundState refund(String key, String paymentIntentId) {
         return ask(() -> {
             // Stripe forgets a key after a day. What it did it never forgets, and a person can have sent it back too
             RefundListParams ofThisMoney =
@@ -100,8 +101,20 @@ public class StripeApi implements StripeGateway {
             RefundCreateParams everything = RefundCreateParams.builder()
                     .setPaymentIntent(paymentIntentId)
                     .build();
-            return stateOf(refunds.create(everything, onceFor("refund-" + paymentId)));
+            return sendBack(everything, "refund-" + key);
         });
+    }
+
+    private RefundState sendBack(RefundCreateParams everything, String key) throws StripeException {
+        try {
+            return stateOf(refunds.create(everything, onceFor(key)));
+        } catch (InvalidRequestException e) {
+            if (!"charge_already_refunded".equals(e.getCode())) {
+                throw e;
+            }
+            // Since we looked, it went back. How it stands with that refund, the next look tells
+            return RefundState.PENDING;
+        }
     }
 
     private Session expire(String sessionId) throws StripeException {
@@ -148,6 +161,9 @@ public class StripeApi implements StripeGateway {
         } catch (StripeException e) {
             // No connection, an error on their side, too many requests, or a wrong key, which a person can correct
             log.warn("Stripe gave no answer: {}", e.getClass().getSimpleName());
+            if (e.getStatusCode() >= 500) {
+                throw new StripeFailedException(e);
+            }
             throw new StripeUnavailableException(e);
         }
     }

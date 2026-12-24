@@ -9,16 +9,25 @@ import styles from '../chat.module.css';
 
 export const metadata: Metadata = { title: 'Write to someone' };
 
-/** A practitioner can write to every patient of the clinic, and a patient to those they have an appointment with. */
+/**
+ * A practitioner can write to every patient of the clinic, and a patient to those they have an appointment with.
+ * Somebody can be both.
+ */
 export default async function NewChat() {
   const who = await me();
   if (!who.ok) {
     return <ProblemNote problem={who.problem} />;
   }
-  if (who.data.patientId) {
-    return <MyPractitioners patientId={who.data.patientId} />;
+  const { patientId, practitionerId, roles } = who.data;
+  if (!patientId && !practitionerId) {
+    return <NotLinked roles={roles} />;
   }
-  return who.data.practitionerId ? <FindSomeone /> : <NotLinked roles={who.data.roles} />;
+  return (
+    <>
+      {practitionerId && <FindSomeone />}
+      {patientId && <MyPractitioners patientId={patientId} />}
+    </>
+  );
 }
 
 async function MyPractitioners({ patientId }: Readonly<{ patientId: string }>) {

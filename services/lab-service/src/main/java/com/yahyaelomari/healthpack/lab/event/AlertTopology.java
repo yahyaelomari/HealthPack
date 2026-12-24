@@ -38,7 +38,7 @@ class AlertTopology {
     private final Duration window;
     private final JsonMapper json;
 
-    /** @param window how long the same value of the same patient stays quiet after an alert */
+    /** @param window how long a series stays quiet after an alert */
     AlertTopology(@Value("${healthpack.lab.critical-value.dedupe-window}") Duration window, JsonMapper json) {
         this.window = window;
         this.json = json;

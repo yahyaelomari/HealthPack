@@ -29,6 +29,8 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 - `openapi/` holds a copy of each service's API description, and `npm run types` turns them into TypeScript types. `ApiDescriptionTest` in each service fails when its copy is out of date. So a changed field breaks a build and not a page. `scripts/api-descriptions.sh` writes new copies.
 - A page that needs several services at once asks `bff-graphql` ([docs](graphql.md)) through `src/lib/bff.ts`. The types of a query come from its text and `openapi/bff.graphql`, so a field that doesn't exist fails the check.
 - Pages load their data on the server. Client components are only for what reacts: the slot picker, the forms, the menu.
+- `/` leads each role to its own start page: `/home`, `/today`, `/counter` or `/patients`. Somebody who works at the clinic and is a patient too begins with the work, and finds both in the menu.
+- When a login ends while a page is open, its buttons still reach our server (`src/proxy.ts`). The gateway refuses the call, and the page says that the login has ended without losing what was typed.
 - `me()` says who is logged in and whose data to load. It only picks what to show. Who may see what is decided by the gateway and the services.
 
 ## Pages

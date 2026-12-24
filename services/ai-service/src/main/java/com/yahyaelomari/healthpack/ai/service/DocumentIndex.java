@@ -29,7 +29,8 @@ import org.springframework.stereotype.Service;
  *   <li>Taken back after it: the fact {@code consent.withdrawn} comes later than the pieces, and erases them.
  * </ul>
  *
- * <p>If this service stops between the two, Kafka brings the document again, and the first look erases them.
+ * <p>If this service stops between the two, Kafka or {@link ReadAgainJob} comes back to the patient, and the first look
+ * erases them.
  */
 @Slf4j
 @Service

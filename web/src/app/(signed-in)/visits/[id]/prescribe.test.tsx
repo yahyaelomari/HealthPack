@@ -79,6 +79,35 @@ it('stops a dangerous combination, and goes on only with a reason', async () => 
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
+it('asks again when another drug turns up that the reason was not about', async () => {
+  const refusal = (...interactions: Interaction[]) => ({ prescribed: null, problem: problem(422, ''), interactions });
+  const known = interaction('CONTRAINDICATED');
+  const added = { ...known, otherDrug: { code: '1', display: 'riociguat 1 MG', ingredient: 'riociguat' } };
+  const about = (call: number) => vi.mocked(prescribe).mock.calls[call]?.[1].getAll('overrideDrugs');
+  const anyway = () => screen.getByRole('button', { name: 'Prescribe it in spite of the danger' });
+  const reason = () => screen.getByLabelText(/Why is it needed anyway/);
+  vi.mocked(prescribe).mockResolvedValueOnce(refusal(known));
+  await fillIn();
+  await userEvent.type(await screen.findByLabelText(/Why is it needed anyway/), 'The nitroglycerin was stopped');
+  expect(screen.queryByText(/didn’t cover/)).not.toBeInTheDocument();
+
+  vi.mocked(prescribe).mockResolvedValueOnce(refusal(known, added));
+  await userEvent.click(anyway());
+
+  expect(await screen.findByText(/Your reason didn’t cover riociguat 1 MG/)).toBeInTheDocument();
+  expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  expect(reason()).toHaveValue('');
+  await userEvent.click(anyway());
+  expect(prescribe).toHaveBeenCalledTimes(2);
+
+  vi.mocked(prescribe).mockResolvedValueOnce({ prescribed: SILDENAFIL.display, warnings: [] });
+  await userEvent.type(reason(), 'Both were stopped');
+  await userEvent.click(anyway());
+
+  expect(await screen.findByText('Prescribed: sildenafil 50 MG')).toBeInTheDocument();
+  expect([about(0), about(1), about(2)]).toEqual([[], ['198039'], ['198039', '1']]);
+});
+
 it('forgets the danger when another drug is chosen', async () => {
   vi.mocked(prescribe).mockResolvedValueOnce({
     prescribed: null,

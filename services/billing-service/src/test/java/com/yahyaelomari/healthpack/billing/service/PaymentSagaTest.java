@@ -18,6 +18,7 @@ import com.yahyaelomari.healthpack.billing.stripe.StripeEvent;
 import com.yahyaelomari.healthpack.billing.stripe.StripeEventReader;
 import com.yahyaelomari.healthpack.billing.stripe.StripeGateway;
 import com.yahyaelomari.healthpack.billing.support.AbstractPaymentTest;
+import com.yahyaelomari.healthpack.billing.support.FakeStripe.Request;
 import com.yahyaelomari.healthpack.common.error.StatusConflictException;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -163,6 +164,92 @@ class PaymentSagaTest extends AbstractPaymentTest {
 
         assertThat(saga.start(invoice).paymentId()).isEqualTo(payment);
         assertThat(statusOf(payment)).isEqualTo(PaymentStatus.WAITING);
+    }
+
+    /** Too many requests isn't an answer that Stripe keeps, and a new key could open a second page for nothing. */
+    @ParameterizedTest
+    @CsvSource({"429, 1", "500, 2", "503, 2"})
+    void onlyAnErrorOfStripesOwnNeedsANewKey(int status, int keys) {
+        UUID invoice = issued();
+        STRIPE.answersOnly(status);
+        assertThatExceptionOfType(StripeUnavailableException.class).isThrownBy(() -> saga.start(invoice));
+
+        STRIPE.worksAgain();
+        saga.start(invoice);
+
+        assertThat(STRIPE.requests().stream().map(Request::key).distinct()).hasSize(keys);
+        assertThat(STRIPE.pages()).hasSize(1);
+    }
+
+    @Test
+    void twoClicksThatGotTheSameErrorTakeOneNewKey() {
+        PaymentState payment = steps.begin(issued());
+
+        steps.takeNewKey(payment.id(), payment.key());
+        String next = steps.find(payment.id()).key();
+        steps.takeNewKey(payment.id(), payment.key());
+
+        assertThat(steps.find(payment.id()).key()).isEqualTo(next).isNotEqualTo(payment.key());
+    }
+
+    @Test
+    void aCrashBeforeTheNewKeyWasSavedCostsOnlyOneMoreTry() {
+        UUID payment = steps.begin(issued()).id();
+        STRIPE.answersOnly(500);
+        assertThatExceptionOfType(StripeUnavailableException.class).isThrownBy(() -> ask(payment));
+        STRIPE.worksAgain();
+
+        passes(Duration.ofMinutes(1));
+        job.goOnWithAll();
+        assertThat(statusOf(payment)).as("the old key gets the old error").isEqualTo(PaymentStatus.STARTED);
+
+        passes(Duration.ofMinutes(1));
+        job.goOnWithAll();
+        assertThat(statusOf(payment)).isEqualTo(PaymentStatus.WAITING);
+    }
+
+    /** Stripe made a page, but told us about an error. Nobody saw that page, and one day it runs out. */
+    @Test
+    void theEndOfAPageThatWeNeverHeardOfDoesNotEndThePayment() {
+        UUID invoice = issued();
+        STRIPE.breaksAfterTheNextRequest();
+        assertThatExceptionOfType(StripeUnavailableException.class).isThrownBy(() -> saga.start(invoice));
+        UUID payment = steps.openPaymentOf(invoice).orElseThrow().id();
+        gateway.close("cs_test_1");
+
+        tell("evt_1", EXPIRED, "cs_test_1");
+        assertThat(saga.start(invoice))
+                .isEqualTo(new PaymentPageResponse(payment, "https://checkout.example/cs_test_2"));
+        tell("evt_2", EXPIRED, "cs_test_1");
+        assertThat(statusOf(payment)).isEqualTo(PaymentStatus.WAITING);
+
+        STRIPE.pay("cs_test_2");
+        tell("evt_3", COMPLETED, "cs_test_2");
+        assertPaid(invoice, payment);
+    }
+
+    /** Otherwise the patient could have two pages for one payment, and pay on both. */
+    @Test
+    void onlyThePageThatIsSavedIsShown() {
+        UUID invoice = issued();
+        PaymentState payment = steps.begin(invoice);
+        String url = "https://checkout.example/of-another-click";
+        CheckoutSession quicker = new CheckoutSession(
+                "cs_other", url, CheckoutSession.State.OPEN, payment.amount(), null);
+        STRIPE.beforeTheNextAnswer(() -> steps.opened(payment.id(), quicker));
+
+        assertThat(saga.start(invoice)).isEqualTo(new PaymentPageResponse(payment.id(), url));
+    }
+
+    @Test
+    void aPaymentThatEndedMeanwhileShowsNoPage() {
+        UUID invoice = issued();
+        UUID payment = steps.begin(invoice).id();
+        STRIPE.beforeTheNextAnswer(() -> steps.refused(payment, PaymentStatus.STARTED));
+
+        assertThatExceptionOfType(StatusConflictException.class)
+                .isThrownBy(() -> saga.start(invoice))
+                .withMessageContaining("try again");
     }
 
     @Test
@@ -498,7 +585,7 @@ class PaymentSagaTest extends AbstractPaymentTest {
     @Test
     void aCrashAfterTheRefundSendsTheMoneyBackOnlyOnce() {
         UUID payment = moneyThatHasToGoBack();
-        gateway.refund(payment, "pi_cs_test_1");
+        gateway.refund(steps.find(payment).key(), "pi_cs_test_1");
         STRIPE.forgetsTheKeys();
 
         job.goOnWithAll();
@@ -515,6 +602,49 @@ class PaymentSagaTest extends AbstractPaymentTest {
         assertThat(statusOf(payment)).isEqualTo(PaymentStatus.REFUNDING);
 
         STRIPE.worksAgain();
+        passes(Duration.ofMinutes(1));
+        job.goOnWithAll();
+
+        assertRefunded(payment);
+    }
+
+    /** Stripe is asked twice for each try: is there a refund already? And then for ours. Only that one has a key. */
+    @Test
+    void aRefundThatStripeCouldNotMakeIsAskedForWithANewKey() {
+        UUID payment = moneyThatHasToGoBack();
+        STRIPE.beforeTheNextAnswer(() -> STRIPE.answersOnly(500));
+        job.goOnWithAll();
+        assertThat(STRIPE.refunds()).isZero();
+
+        STRIPE.worksAgain();
+        passes(Duration.ofMinutes(1));
+        job.goOnWithAll();
+
+        assertRefunded(payment);
+    }
+
+    /** The money is on its way, although Stripe said that something went wrong. */
+    @Test
+    void aRefundThatStripeMadeInSpiteOfItsErrorIsNotMadeAgain() {
+        UUID payment = moneyThatHasToGoBack();
+        STRIPE.breaksAfterTheNextRequest();
+        job.goOnWithAll();
+        assertThat(statusOf(payment)).isEqualTo(PaymentStatus.REFUNDING);
+
+        passes(Duration.ofMinutes(1));
+        job.goOnWithAll();
+
+        assertRefunded(payment);
+    }
+
+    /** We looked, there was no refund yet, and then there was one. Stripe refuses ours, and the next look finds it. */
+    @Test
+    void moneyThatWentBackInThatMomentDoesNotGoBackTwice() {
+        UUID payment = moneyThatHasToGoBack();
+        STRIPE.somebodyRefundsWhileWeLook();
+        job.goOnWithAll();
+        assertThat(statusOf(payment)).isEqualTo(PaymentStatus.REFUNDING);
+
         passes(Duration.ofMinutes(1));
         job.goOnWithAll();
 
@@ -588,6 +718,19 @@ class PaymentSagaTest extends AbstractPaymentTest {
         assertThat(statusOf(payment)).isEqualTo(PaymentStatus.EXPIRED);
         assertThat(STRIPE.pages()).containsExactly(lost.id());
         assertThat(STRIPE.pay(lost.id())).isFalse();
+    }
+
+    @Test
+    void aVoidIsPossibleAfterAnErrorOfStripe() {
+        UUID invoice = issued();
+        STRIPE.answersOnly(500);
+        assertThatExceptionOfType(StripeUnavailableException.class).isThrownBy(() -> saga.start(invoice));
+        STRIPE.worksAgain();
+
+        invoiceService.markVoid(invoice, "a mistake");
+
+        assertThat(statusOfInvoice(invoice)).isEqualTo(InvoiceStatus.VOID);
+        assertThat(STRIPE.pay("cs_test_1")).as("the page is closed").isFalse();
     }
 
     @Test
@@ -702,7 +845,7 @@ class PaymentSagaTest extends AbstractPaymentTest {
     /** Asks Stripe for the page without saving the answer. */
     private CheckoutSession ask(UUID payment) {
         PaymentState state = steps.find(payment);
-        return gateway.open(payment, state.invoiceId(), state.invoiceNumber(), state.amount());
+        return gateway.open(state.key(), payment, state.invoiceId(), state.invoiceNumber(), state.amount());
     }
 
     private void tell(String id, String type, String page) {

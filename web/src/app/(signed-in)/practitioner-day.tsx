@@ -25,15 +25,15 @@ export async function PractitionerDay({ practitionerId, day }: Readonly<{ practi
     <>
       <h1>{shown === today ? 'Today' : shortDay(shown)}</h1>
       <nav className={styles.days} aria-label="Days">
-        <Link className={button.quiet} href={`/?day=${plusDays(shown, -1)}`}>
+        <Link className={button.quiet} href={`/today?day=${plusDays(shown, -1)}`}>
           Day before
         </Link>
         {shown !== today && (
-          <Link className={button.quiet} href="/">
+          <Link className={button.quiet} href="/today">
             Today
           </Link>
         )}
-        <Link className={button.quiet} href={`/?day=${plusDays(shown, 1)}`}>
+        <Link className={button.quiet} href={`/today?day=${plusDays(shown, 1)}`}>
           Day after
         </Link>
       </nav>

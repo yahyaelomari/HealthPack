@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CookieJar } from '../../test/cookies';
 import { json, serve, type TestServer } from '../../test/server';
-import { answerTo, scheduling } from './gateway';
+import { answerTo, audit, patiently, scheduling } from './gateway';
 import { writeSession } from './session';
 
 const jar = vi.hoisted(() => ({ current: undefined as unknown }));
@@ -72,4 +72,44 @@ it('says so when the gateway is away', async () => {
   vi.stubEnv('GATEWAY_URL', 'http://127.0.0.1:1');
 
   expect(await appointment('x')).toMatchObject({ ok: false, problem: { status: 503 } });
+});
+
+describe('what reads the whole audit log', () => {
+  const MINUTE = 60_000;
+  const check = () => answerTo(audit().POST('/api/v1/audit/verification', { fetch: patiently }));
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('may take two minutes, but not for ever', async () => {
+    const silent = vi.fn((_: Request, { signal }: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason))),
+    );
+    vi.stubGlobal('fetch', silent);
+    const settled = vi.fn();
+    const answer = check().finally(settled);
+    await vi.waitFor(() => expect(silent).toHaveBeenCalled());
+
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(MINUTE);
+
+    expect(await answer).toMatchObject({ ok: false, problem: { status: 503 } });
+  });
+
+  it('has all the time it needs once the answer begins', async () => {
+    let ending: AbortSignal | undefined;
+    vi.stubGlobal('fetch', async (_: Request, { signal }: { signal: AbortSignal }) => {
+      ending = signal;
+      return Response.json({});
+    });
+    await check();
+
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+
+    expect(ending?.aborted).toBe(false);
+  });
 });

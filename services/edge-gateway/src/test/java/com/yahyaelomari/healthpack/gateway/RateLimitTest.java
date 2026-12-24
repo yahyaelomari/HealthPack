@@ -27,7 +27,13 @@ import reactor.core.publisher.Mono;
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"RATE_LIMIT_PER_SECOND=1", "RATE_LIMIT_BURST=3", "LAB_SERVICE_URI=http://localhost:1"})
+        properties = {
+            "RATE_LIMIT_PER_SECOND=1",
+            "RATE_LIMIT_BURST=3",
+            "LAB_SERVICE_URI=http://localhost:1",
+            "BILLING_SERVICE_URI=http://localhost:1",
+            "TRUSTED_PROXIES=1", // as in production, where Caddy stands in front
+        })
 @AutoConfigureWebTestClient
 class RateLimitTest {
 
@@ -84,6 +90,41 @@ class RateLimitTest {
                 .valueEquals("X-RateLimit-Burst-Capacity", "3")
                 .expectHeader()
                 .valueEquals("X-RateLimit-Remaining", "2");
+    }
+
+    /** Stripe and the live chat come without a login. One busy address must not use up what the others need. */
+    @Test
+    void withoutALoginEachAddressHasALimitOfItsOwn() {
+        long stopped = IntStream.range(0, 10)
+                .map(i -> statusFrom("203.0.113.7"))
+                .filter(status -> status == HttpStatus.TOO_MANY_REQUESTS.value())
+                .count();
+
+        assertThat(stopped).isPositive();
+        // The whole burst, because one request alone can also be the one that each second adds
+        assertThat(IntStream.range(0, 3).map(i -> statusFrom("203.0.113.8")))
+                .doesNotContain(HttpStatus.TOO_MANY_REQUESTS.value());
+    }
+
+    /** Caddy adds the real address at the end. Whatever the caller wrote before it is not looked at. */
+    @Test
+    void anInventedAddressInFrontIsNoNewLimit() {
+        long stopped = IntStream.range(0, 10)
+                .map(i -> statusFrom("198.51.100." + i + ", 203.0.113.9"))
+                .filter(status -> status == HttpStatus.TOO_MANY_REQUESTS.value())
+                .count();
+
+        assertThat(stopped).isPositive();
+    }
+
+    private int statusFrom(String forwardedFor) {
+        return gateway.post()
+                .uri("/api/v1/webhooks/stripe")
+                .header("X-Forwarded-For", forwardedFor)
+                .exchange()
+                .returnResult(Void.class)
+                .getStatus()
+                .value();
     }
 
     private int statusFor(String user) {

@@ -3,6 +3,7 @@
 #
 #   scripts/production.sh settings <domain> <your email>   writes the settings and invents every password
 #   scripts/production.sh up <version>                     starts or updates it. <version> is a tag of the images
+#   scripts/production.sh admin <login> <email> <first name> <last name>   makes the first administrator
 #   scripts/production.sh compose <...>                    any docker compose command for it, such as: logs -f web
 #   scripts/production.sh backup                           one encrypted copy of every database, here and in the storage
 #   scripts/production.sh check-backup <file> <key>        restores it into a throwaway database and looks inside
@@ -28,12 +29,12 @@ write_realm() { # domain, folder, secret of the services, secret of the laborato
     | .passwordPolicy = "length(12) and notUsername and notEmail"
     | .eventsEnabled = true | .eventsExpiration = 2592000
     | .clients |= map(
-        if .clientId == "healthpack-services" then .secret = env.SERVICES_SECRET
+        .directAccessGrantsEnabled = false   # a password is only ever typed on the login page
+        | if .clientId == "healthpack-services" then .secret = env.SERVICES_SECRET
         elif .clientId == "healthpack-laboratory" then .secret = env.LABORATORY_SECRET
         elif .clientId == "healthpack-web" then
           .redirectUris = [$app + "/login/callback"] | .webOrigins = [$app]
           | .attributes["post.logout.redirect.uris"] = $app + "/"
-          | .directAccessGrantsEnabled = false   # a password is only ever typed on the login page
         else . end)' ../keycloak/healthpack-realm.json > "$2/healthpack-realm.json"
   chmod 644 "$2/healthpack-realm.json"   # Keycloak runs as another user. The folder above is closed
 }
@@ -120,6 +121,15 @@ if grep -qs '^OBSERVABILITY=true' generated/settings; then compose_arguments+=" 
 # shellcheck disable=SC2086   # these are several arguments
 compose() { docker compose $compose_arguments "$@"; }
 
+setting() { sed -n "s/^$1=//p" generated/settings | tail -1; }
+commit_of() { # a tag of the images. "latest" is another version tomorrow, so what runs is always named by its commit
+  local image commit
+  image="$(setting IMAGES)/edge-gateway:$1"
+  docker pull -q "$image" > /dev/null || return
+  commit=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")
+  echo "${commit:-$1}"
+}
+
 case "${1:-}" in
   settings)
     domain="${2:?usage: scripts/production.sh settings <domain> <your email>}"; email="${3:?your email is missing}"
@@ -129,12 +139,20 @@ case "${1:-}" in
     echo "Move infra/production/generated/backup-private.asc away from this server: only it can read a backup."
     echo "Then: scripts/production.sh up latest" ;;
   up)
-    export VERSION="${2:?usage: scripts/production.sh up <version>}"
+    [[ -n "${2:-}" ]] || { echo "usage: scripts/production.sh up <version>" >&2; exit 2; }
     empty=$(grep -E '^(S3_ENDPOINT|S3_ACCESS_KEY|S3_SECRET_KEY|MAIL_HOST)=$' generated/settings || true)
     [[ -z "$empty" ]] || { echo "production: still empty in generated/settings:" $empty >&2; exit 1; }
+    before=$(setting VERSION); VERSION=$(commit_of "$2"); export VERSION
     compose pull -q
     compose up -d --remove-orphans --wait --wait-timeout 600
-    compose ps ;;
+    # Only now, when it works. A restore and every other command go by this
+    sed -i "s/^VERSION=.*/VERSION=$VERSION/" generated/settings
+    compose ps
+    echo "Version $VERSION runs now, and before it was $before" ;;
+  admin)
+    password=$(COMPOSE_ARGUMENTS="$compose_arguments" ./admin.sh "${@:2}")
+    echo "$2 can log in at https://$(setting DOMAIN) and on Keycloak's own pages. The first password is $password"
+    echo "Each of the two asks for a new one. Then delete first-admin: docs/deployment.md says where" ;;
   compose) shift; compose "$@" ;;
   backup) COMPOSE_ARGUMENTS="$compose_arguments" ./backup.sh take generated ;;
   check-backup) ./backup.sh check "$(from_caller "${2:?which file?}")" "$(from_caller "${3:?the private key is missing}")" ;;
@@ -143,5 +161,5 @@ case "${1:-}" in
   settings-to) write_settings "$3" "$4" "$2" ;;   # for try.sh, which must not touch the real ones
   try-backup) exec ./try-backup.sh ;;
   try) shift; exec ./try.sh "$@" ;;
-  *) sed -n 2,13p ../../scripts/production.sh; exit 2 ;;
+  *) sed -n 2,14p ../../scripts/production.sh; exit 2 ;;
 esac

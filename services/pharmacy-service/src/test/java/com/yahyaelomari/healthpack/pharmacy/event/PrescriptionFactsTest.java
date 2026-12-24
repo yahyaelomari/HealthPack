@@ -117,7 +117,7 @@ class PrescriptionFactsTest extends AbstractIntegrationTest {
     private UUID issue(JsonNode ids, CodedConcept drug) {
         when(codes.require(ConceptCategory.DRUG, drug.code())).thenReturn(drug);
         UUID visit = UUID.fromString(ids.get("encounterId").asString());
-        return service.issue(new IssuePrescriptionRequest(visit, drug.code(), "1 a day", 30, 30, 2, null))
+        return service.issue(new IssuePrescriptionRequest(visit, drug.code(), "1 a day", 30, 30, 2, null, null))
                 .id();
     }
 

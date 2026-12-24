@@ -10,10 +10,12 @@ import styles from './visit.module.css';
 
 /**
  * A drug that must not be taken with another one of the patient isn't saved. The practitioner sees why, and can only go
- * on with a reason, which the pharmacist reads too.
+ * on with a reason, which the pharmacist reads too. The reason counts for the drugs that were on the page: when a
+ * colleague prescribes another one meanwhile, the page asks again.
  */
 export function Prescribe({ id }: Readonly<{ id: string }>) {
   const [answer, setAnswer] = useState<PrescribeAnswer | null>(null);
+  const [asked, setAsked] = useState<string[]>([]);
   const [round, setRound] = useState(0);
   const [busy, start] = useTransition();
   const loaded = useLoaded();
@@ -24,6 +26,7 @@ export function Prescribe({ id }: Readonly<{ id: string }>) {
     start(async () => {
       const next = await prescribe(id, form);
       setAnswer(next);
+      setAsked(form.getAll('overrideDrugs').map(String));
       if (next.prescribed !== null) {
         setRound((before) => before + 1);
       }
@@ -34,6 +37,13 @@ export function Prescribe({ id }: Readonly<{ id: string }>) {
 
   const refused = answer?.prescribed === null ? answer : null;
   const dangerous = refused !== null && refused.interactions.length > 0;
+  const others = new Map(
+    refused?.interactions
+      .filter(({ severity }) => severity === 'CONTRAINDICATED')
+      .map(({ otherDrug }) => [otherDrug.code, otherDrug.display]),
+  );
+  const codes = [...others.keys()];
+  const added = asked.length > 0 ? codes.filter((code) => !asked.includes(code)) : [];
   return (
     <>
       <div role="status">
@@ -66,8 +76,18 @@ export function Prescribe({ id }: Readonly<{ id: string }>) {
         </div>
         {refused && !dangerous && <ProblemNote problem={refused.problem} />}
         {refused && dangerous && (
-          <div className={styles.danger} role="alert">
+          // With other drugs it is another question, so the old reason doesn't stay as its answer
+          <div key={codes.join(' ')} className={styles.danger} role="alert">
             <Interactions title="Not prescribed: these must not be taken together" found={refused.interactions} />
+            {added.length > 0 && (
+              <p>
+                Your reason didn’t cover {added.map((code) => others.get(code)).join(' and ')}. Please write one for all of
+                them.
+              </p>
+            )}
+            {codes.map((code) => (
+              <input key={code} type="hidden" name="overrideDrugs" value={code} />
+            ))}
             <label>
               Why is it needed anyway? The pharmacist reads this.
               <textarea name="overrideReason" rows={2} maxLength={500} required />

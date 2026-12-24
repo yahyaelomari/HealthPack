@@ -11,11 +11,14 @@ export interface Visit extends Appointment {
   patientName: string | null;
 }
 
+/** Every five minutes for eight hours. */
+const MOST_IN_A_DAY = 100;
+
 /** A practitioner's day, earliest first, with the names of the patients. */
 export async function dayOf(practitionerId: string, date: string): Promise<Answer<Visit[]>> {
   const answer = await answerTo(
     scheduling().GET('/api/v1/practitioners/{practitionerId}/appointments', {
-      params: { path: { practitionerId }, query: { date } },
+      params: { path: { practitionerId }, query: { date, size: MOST_IN_A_DAY } },
     }),
   );
   if (!answer.ok) {

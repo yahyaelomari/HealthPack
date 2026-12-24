@@ -9,6 +9,8 @@ import com.yahyaelomari.healthpack.chat.support.LiveClient;
 import com.yahyaelomari.healthpack.chat.support.LiveClient.Frames;
 import com.yahyaelomari.healthpack.chat.support.OtherServices;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,8 +25,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.messaging.Message;
+import org.springframework.messaging.simp.stomp.StompCommand;
+import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.simp.stomp.StompHeaders;
+import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JsonNode;
 
 /**
  * What a connection may not do, tried against a real RabbitMQ, because it is RabbitMQ that gives some destinations and
@@ -48,6 +55,9 @@ class FrameRulesTest extends AbstractIntegrationTest {
 
     @Autowired
     private LiveFrames live;
+
+    @Autowired
+    private FrameRules rules;
 
     @Autowired
     private AmqpAdmin rabbit;
@@ -192,6 +202,83 @@ class FrameRulesTest extends AbstractIntegrationTest {
         attackerLive.session().acknowledge("1", true);
 
         assertThat(attackerLive.errors().next().path("status").asInt()).isEqualTo(403);
+    }
+
+    /** The 20th is still a good one. Its errors are the first thing that a connection of this test listens to. */
+    @Test
+    void aConnectionListensToTwentyThingsAtMost() throws Exception {
+        String inRoom = "/topic/rooms." + room;
+        for (int number = 2; number < 20; number++) {
+            patientLive.subscribe(inRoom);
+        }
+        Frames last = patientLive.subscribe(inRoom);
+
+        Frames oneTooMany = patientLive.trySubscribe(inRoom);
+
+        JsonNode error = patientLive.errors().next();
+        assertThat(error.path("status").asInt()).isEqualTo(429);
+        assertThat(error.path("destination").asString()).isEqualTo(inRoom);
+        chat.write(practitioner, room, "Hello");
+        assertThat(last.next("message").path("message").path("body").asString()).isEqualTo("Hello");
+        assertThat(oneTooMany.isEmpty()).isTrue();
+    }
+
+    @Test
+    void whoeverStopsListeningHasThePlaceAgain() throws Exception {
+        for (int time = 0; time < 25; time++) {
+            StompHeaders headers = new StompHeaders();
+            headers.setDestination("/topic/rooms." + room);
+            headers.setId("the-same-again");
+            patientLive.session().subscribe(headers, new Frames()).unsubscribe();
+        }
+
+        Frames inRoom = patientLive.subscribe("/topic/rooms." + room);
+
+        chat.write(practitioner, room, "Hello");
+        assertThat(inRoom.next("message").path("message").path("body").asString())
+                .isEqualTo("Hello");
+        assertThat(patientLive.errors().isEmpty()).isTrue();
+    }
+
+    /** RabbitMQ ends a connection that uses an ID twice. But it hears of it later than we count. */
+    @Test
+    void theSameIdCountsOnceAndWithoutOneNobodyListens() {
+        Map<String, Object> connection = new HashMap<>();
+        for (int time = 0; time < 25; time++) {
+            assertThat(passes(StompCommand.SUBSCRIBE, "the-same-again", connection))
+                    .isTrue();
+        }
+        for (int number = 2; number <= 20; number++) {
+            assertThat(passes(StompCommand.SUBSCRIBE, "number " + number, connection))
+                    .isTrue();
+        }
+
+        assertThat(passes(StompCommand.SUBSCRIBE, "number 21", connection)).isFalse();
+        assertThat(passes(StompCommand.UNSUBSCRIBE, "never heard of", connection))
+                .isTrue();
+        assertThat(passes(StompCommand.SUBSCRIBE, "number 21", connection)).isFalse();
+        assertThat(passes(StompCommand.UNSUBSCRIBE, null, connection)).isTrue();
+        assertThat(passes(StompCommand.UNSUBSCRIBE, "number 20", connection)).isTrue();
+        assertThat(passes(StompCommand.SUBSCRIBE, "number 21", connection)).isTrue();
+        assertThat(passes(StompCommand.SUBSCRIBE, null, new HashMap<>())).isFalse();
+    }
+
+    /** @param connection what is kept with it as long as it is open */
+    private boolean passes(StompCommand command, String id, Map<String, Object> connection) {
+        StompHeaderAccessor frame = StompHeaderAccessor.create(command);
+        frame.setSessionId("a connection");
+        frame.setSessionAttributes(connection);
+        frame.setUser(LiveLogin.of(patient));
+        if (id != null) {
+            frame.setNativeHeader(StompHeaderAccessor.STOMP_ID_HEADER, id);
+            frame.setSubscriptionId(id);
+        }
+        if (command == StompCommand.SUBSCRIBE) {
+            frame.setDestination("/user/queue/errors");
+        }
+        frame.setLeaveMutable(true);
+        Message<byte[]> message = MessageBuilder.createMessage(new byte[0], frame.getMessageHeaders());
+        return rules.preSend(message, null) != null;
     }
 
     private String named(String destination) {

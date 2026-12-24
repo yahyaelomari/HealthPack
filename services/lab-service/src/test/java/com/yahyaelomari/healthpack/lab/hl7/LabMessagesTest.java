@@ -11,8 +11,10 @@ import com.yahyaelomari.healthpack.lab.hl7.LabReport.ReportedValue;
 import com.yahyaelomari.healthpack.lab.support.Messages;
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,7 +27,9 @@ class LabMessagesTest {
     private static final UUID ORDER = UUID.randomUUID();
     private static final String MESSAGE = Messages.results("MSG-1", PATIENT, ORDER);
 
-    private final LabMessages messages = new LabMessages(ZoneId.of("Europe/Paris"));
+    private static final Instant NOW = Instant.parse("2026-08-01T10:00:00Z");
+
+    private final LabMessages messages = new LabMessages(ZoneId.of("Europe/Paris"), Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void everythingThatMattersIsRead() {
@@ -120,6 +124,33 @@ class LabMessagesTest {
         assertThat(potassium.measuredAt()).isEqualTo("2026-07-12T07:50:00Z");
     }
 
+    @Test
+    void aClockThatIsAFewMinutesFastIsNoMistake() {
+        String fiveMinutesAhead = MESSAGE.replace("20260112095000+0100", "20260801100500+0000");
+
+        assertThat(read(fiveMinutesAhead)
+                        .orders()
+                        .getFirst()
+                        .values()
+                        .getFirst()
+                        .measuredAt())
+                .isEqualTo("2026-08-01T10:05:00Z");
+        assertThatThrownBy(() -> read(fiveMinutesAhead.replace("100500", "100501")))
+                .hasMessageContaining("the time is in the future");
+    }
+
+    @Test
+    void aMessageSaysWhichComputerSentIt() {
+        assertThat(read(MESSAGE))
+                .extracting(LabReport::application, LabReport::facility)
+                .containsExactly("LIS", "CITYLAB");
+        assertThat(read(MESSAGE.replace("|LIS|CITYLAB|", "|LIS^1.2.3^ISO||")))
+                .extracting(LabReport::application, LabReport::facility)
+                .containsExactly("LIS^1.2.3^ISO", "");
+        assertThatThrownBy(() -> read(MESSAGE.replace("|LIS|", "|" + "x".repeat(200) + "|")))
+                .hasMessage("MSH-3 (application) is longer than 199 characters");
+    }
+
     @ParameterizedTest(name = "{2}")
     @CsvSource(delimiter = ';', textBlock = """
             |MSG-1|;                |""|;                  MSH-10
@@ -132,6 +163,20 @@ class LabMessagesTest {
             2345-7^Glucose;         2823-3^Glucose;        reported twice
             20260112095000+0100;    20261399;              the time can't be read
             |N|||F;                 |A|||F;                OBX-8 has to be
+            4.1|mmol/L;             4.1^6.9|mmol/L;        OBX-5 is not a number
+            4.1|mmol/L;             <4.1|mmol/L;           OBX-5 is not a number
+            4.1|mmol/L;             4.1~6.9|mmol/L;        OBX-5 has more than one value
+            |mmol/L|;               |mmol/L~mg/dL|;        OBX-6 has more than one value
+            |3.5-5.1|;              |3.5-5.1~1-2|;         OBX-7 has more than one value
+            |N|||F;                 |H~HH|||F;             OBX-8 has more than one value
+            |N|||F;                 |N|||F~P;              OBX-11 has more than one value
+            20260112095000+0100;    20260112~20260113;     OBX-14 has more than one value
+            20260112093000+0100;    20260112~20260113;     OBR-7 has more than one value
+            +0100|||F;              +0100|||F~P;           OBR-25 has more than one value
+            |A-4711|;               ~2|A-4711|;            OBR-2 has more than one value
+            |LIS|;                  |LIS~LIS2|;            MSH-3 has more than one value
+            20260112095000+0100;    20620112095000+0100;   the time is in the future
+            20260112093000+0100;    20620112093000+0100;   the time is in the future
             ^^^HEALTHPACK;          -X^^^HEALTHPACK;       PID-3 (patient)
             """)
     void whatIsWrongIsSaidWithoutTheValue(String right, String wrong, String reason) {
@@ -148,6 +193,8 @@ class LabMessagesTest {
             20260112101500+0100|||F;  20260112101500+0100|||P;  only final results
             OBX|1|NM;               OBX|1|TX;              only numbers
             ORU^R01^ORU_R01;        ADT^A01^ADT_A01;       Only ORU^R01
+            |P|2.5.1;               |T|2.5.1;              Only messages about real patients
+            |P|2.5.1;               |D|2.5.1;              Only messages about real patients
             """)
     void whatIsNotSupportedIsRejected(String right, String wrong, String reason) {
         assertThatThrownBy(() -> read(MESSAGE.replace(right, wrong)))
@@ -155,6 +202,49 @@ class LabMessagesTest {
                 .hasMessageContaining(reason)
                 .extracting("answer")
                 .isEqualTo(AcknowledgmentCode.AR);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"P", "W", "D", "C", "X", "R", "f"})
+    void aValueThatIsNotFinalIsRejected(String status) {
+        assertThatThrownBy(() -> read(MESSAGE.replace("|N|||F", "|N|||" + status)))
+                .isInstanceOf(UnusableReportException.class)
+                .hasMessageContaining("test 2823-3: only final values")
+                .extracting("answer")
+                .isEqualTo(AcknowledgmentCode.AR);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "\"\""})
+    void aValueWithoutAStatusIsAsFinalAsItsOrder(String status) {
+        assertThat(read(MESSAGE.replace("|N|||F", "|N|||" + status))
+                        .orders()
+                        .getFirst()
+                        .values())
+                .hasSize(2);
+    }
+
+    @Test
+    void anOrderCannotBeThereTwice() {
+        String again = """
+                OBR|2|%s|A-4711|4548-4^Hemoglobin A1c^LN|||20260112093000+0100|||||||||||||||20260112101500+0100|||F
+                OBX|1|NM|4548-4^Hemoglobin A1c^LN||5.4|%%|<5.7|N|||F""".formatted(ORDER);
+
+        assertThatThrownBy(() -> read(MESSAGE + again))
+                .hasMessageContaining("Order " + ORDER + " is reported twice")
+                .extracting("answer")
+                .isEqualTo(AcknowledgmentCode.AE);
+    }
+
+    /** Behind one of these lines a value no longer belongs to the order, and the parser puts it aside without a word. */
+    @ParameterizedTest
+    @ValueSource(strings = {"SPM|1", "FT1|1", "CTI|1", "DSC|1"})
+    void aValueInAPlaceWhereNobodyLooksIsNotLost(String line) {
+        assertThatThrownBy(() -> read(MESSAGE.replace("OBX|2", line + "\nOBX|2")))
+                .hasMessageContaining("OBR or OBX that is not in its place")
+                .extracting("answer")
+                .isEqualTo(AcknowledgmentCode.AE);
+        assertThat(read(MESSAGE + line).orders()).hasSize(1);
     }
 
     @Test

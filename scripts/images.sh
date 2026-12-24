@@ -31,7 +31,10 @@ if [[ -n $push ]]; then
   for service in "${services[@]}"; do
     [[ "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "healthpack/$service:local")" == "$commit" ]] ||
       { echo "images: healthpack/$service:local is not from $commit" >&2; exit 1; }
-    for tag in "$commit" latest; do
+  done
+  # First all of them under their commit. If this stops halfway, "latest" is still the version before, as a whole
+  for tag in "$commit" latest; do
+    for service in "${services[@]}"; do
       docker tag "healthpack/$service:local" "ghcr.io/${GITHUB_REPOSITORY_OWNER:?}/healthpack/$service:$tag"
       push_image "ghcr.io/$GITHUB_REPOSITORY_OWNER/healthpack/$service:$tag"
     done

@@ -292,6 +292,17 @@
             "type" : [ "string", "null" ],
             "maxLength" : 500,
             "minLength" : 0
+          },
+          "overrideDrugs" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "maxLength" : 32,
+              "minLength" : 0
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "uniqueItems" : true
           }
         },
         "required" : [ "code", "daysSupply", "dosage", "encounterId", "quantity", "refills" ]

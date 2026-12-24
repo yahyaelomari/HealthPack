@@ -11,9 +11,12 @@ import java.util.UUID;
 /**
  * A payment as it was at the end of a transaction, with all that Stripe has to be asked with. While Stripe thinks about
  * it, an event can already have changed the payment.
+ *
+ * @param key what Stripe knows a repeated request by
  */
 record PaymentState(
         UUID id,
+        String key,
         PaymentStatus status,
         UUID invoiceId,
         String invoiceNumber,
@@ -26,6 +29,7 @@ record PaymentState(
     static PaymentState of(Payment payment, Invoice invoice) {
         return new PaymentState(
                 payment.getId(),
+                payment.getStripeKey(),
                 payment.getStatus(),
                 invoice.getId(),
                 invoice.getNumber(),

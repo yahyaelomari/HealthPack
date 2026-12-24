@@ -59,6 +59,7 @@ class OwnRecordsTest {
         UUID mine = UUID.randomUUID();
         when(appointmentService.findById(mine)).thenReturn(appointmentOf(me));
         when(patientAccess.allows(me, Roles.PRACTITIONER, Roles.ADMIN)).thenReturn(true);
+        when(appointmentService.cancel(mine, "feeling better")).thenReturn(appointmentOf(me));
 
         mockMvc.perform(get("/api/v1/appointments/{id}", mine))
                 .andExpect(status().isOk())

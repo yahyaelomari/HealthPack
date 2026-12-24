@@ -170,6 +170,22 @@ describe('during a visit', () => {
   });
 });
 
+describe('a lost answer', () => {
+  it('shows the visit again, because what was sent may be saved', async () => {
+    gateway = await gatewayWith({
+      'POST /api/v1/encounters/e1/observations': { status: 503 },
+      'POST /api/v1/encounters/e1/conditions': { status: 400, body: { detail: 'unknown code' } },
+    });
+
+    expect(await measure('e1', form({ code: '8867-4', value: '72', unit: '/min' }))).toMatchObject({ status: 503 });
+    expect(revalidatePath).toHaveBeenCalledWith('/visits', 'layout');
+
+    vi.mocked(revalidatePath).mockReset();
+    expect(await diagnose('e1', form({ code: 'nonsense' }))).toMatchObject({ status: 400 });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
 describe('prescribing', () => {
   const drug = { code: '312950', dosage: '1 tablet', quantity: '10', daysSupply: '30', refills: '0', overrideReason: '' };
 
@@ -185,6 +201,17 @@ describe('prescribing', () => {
     expect(sent()).toEqual([
       { encounterId: 'e1', code: '312950', dosage: '1 tablet', quantity: 10, daysSupply: 30, refills: 0, overrideReason: null },
     ]);
+  });
+
+  it('says which drugs the reason is about', async () => {
+    gateway = await gatewayWith({ 'POST /api/v1/prescriptions': { body: { display: 'sildenafil 50 MG', warnings: [] } } });
+    const inSpiteOfTwo = form({ ...drug, overrideReason: 'Both were stopped' });
+    inSpiteOfTwo.append('overrideDrugs', '198039');
+    inSpiteOfTwo.append('overrideDrugs', '855332');
+
+    await prescribe('e1', inSpiteOfTwo);
+
+    expect(sent()).toMatchObject([{ overrideReason: 'Both were stopped', overrideDrugs: ['198039', '855332'] }]);
   });
 
   it('gives back what the drug must not be taken with', async () => {
@@ -216,7 +243,7 @@ describe('finishing a visit', () => {
       'POST /api/v1/appointments/a1/complete': DONE,
     });
 
-    expect(await redirectOf(finishVisit('e1'))).toBe('/');
+    expect(await redirectOf(finishVisit('e1'))).toBe('/today');
     expect(gateway.asked()).toEqual(['POST /api/v1/encounters/e1/finish', 'POST /api/v1/appointments/a1/complete']);
   });
 
@@ -226,7 +253,7 @@ describe('finishing a visit', () => {
       'POST /api/v1/appointments/a1/complete': { status: 503 },
     });
 
-    expect(await redirectOf(finishVisit('e1'))).toBe('/');
+    expect(await redirectOf(finishVisit('e1'))).toBe('/today');
   });
 
   it('stays on the page when it is refused', async () => {

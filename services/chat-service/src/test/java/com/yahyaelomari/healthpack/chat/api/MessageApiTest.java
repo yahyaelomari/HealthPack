@@ -250,7 +250,7 @@ class MessageApiTest extends AbstractIntegrationTest {
                 .andExpect(status().isCreated());
     }
 
-    /** All of them have the key of the first unread one, and notification-service takes a key only once. */
+    /** All of one day have the key of the first unread one, and notification-service takes a key only once. */
     @Test
     void whoeverIsAwayHearsOnceThatSomethingWaits() throws Exception {
         UUID first = chat.write(patient, room, "Hello");
@@ -258,13 +258,28 @@ class MessageApiTest extends AbstractIntegrationTest {
 
         assertThat(noticeKeys(practitioner.practitionerId()))
                 .hasSize(2)
-                .containsOnly("chat-message:" + room + ":" + first);
+                .containsOnly("chat-message:" + room + ":" + first + ":0");
         assertThat(noticeKeys(patient.patientId())).isEmpty();
 
         chat.read(practitioner, room, first);
         UUID answer = chat.write(practitioner, room, "Now I am");
 
-        assertThat(noticeKeys(patient.patientId())).containsExactly("chat-message:" + room + ":" + answer);
+        assertThat(noticeKeys(patient.patientId())).containsExactly("chat-message:" + room + ":" + answer + ":0");
+    }
+
+    /** The first notice can get lost, for example when the mail server is down for hours. */
+    @Test
+    void aDayLaterTheNextMessageBringsAnotherNotice() throws Exception {
+        UUID first = chat.write(patient, room, "Hello");
+        letTimePass("23 hours");
+        chat.write(patient, room, "Are you there?");
+        letTimePass("1 hour");
+        chat.write(patient, room, "Hello?");
+        chat.write(patient, room, "Please write back");
+
+        String key = "chat-message:" + room + ":" + first;
+        assertThat(noticeKeys(practitioner.practitionerId()))
+                .containsExactly(key + ":0", key + ":0", key + ":1", key + ":1");
     }
 
     @Test
@@ -274,6 +289,22 @@ class MessageApiTest extends AbstractIntegrationTest {
         chat.write(patient, room, "Hello");
 
         assertThat(noticeKeys(practitioner.practitionerId())).isEmpty();
+    }
+
+    /** By moving everything that happened in the room into the past. */
+    private void letTimePass(String time) {
+        jdbc.sql("UPDATE chat_message SET sent_at = sent_at - CAST(:time AS interval) WHERE room_id = :room")
+                .param("time", time)
+                .param("room", room)
+                .update();
+        jdbc.sql("""
+                        UPDATE chat_room SET last_activity_at = last_activity_at - CAST(:time AS interval),
+                            patient_read_at = patient_read_at - CAST(:time AS interval),
+                            practitioner_read_at = practitioner_read_at - CAST(:time AS interval)
+                        WHERE id = :room""")
+                .param("time", time)
+                .param("room", room)
+                .update();
     }
 
     private List<String> noticeKeys(UUID recipient) {

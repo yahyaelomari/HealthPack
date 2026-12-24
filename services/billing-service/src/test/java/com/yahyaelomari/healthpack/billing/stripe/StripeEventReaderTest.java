@@ -37,11 +37,13 @@ class StripeEventReaderTest {
 
     @Test
     void anEventThatStripeSignedIsRead() {
-        assertThat(read(PAID, signature(PAID, SECRET, NOW)))
-                .contains(new StripeEvent(
-                        "evt_1",
-                        "checkout.session.completed",
-                        new CheckoutSession("cs_1", "our-id", null, State.PAID, new Money(6500, "EUR"), "pi_1")));
+        StripeEvent event = read(PAID, signature(PAID, SECRET, NOW)).orElseThrow();
+
+        assertThat(event)
+                .extracting(StripeEvent::id, StripeEvent::type, StripeEvent::paymentId)
+                .containsExactly("evt_1", "checkout.session.completed", "our-id");
+        assertThat(event.session().get())
+                .isEqualTo(new CheckoutSession("cs_1", null, State.PAID, new Money(6500, "EUR"), "pi_1"));
     }
 
     @Test

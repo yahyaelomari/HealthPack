@@ -67,7 +67,7 @@ public class AssistantGrpcService extends AiAssistantServiceGrpc.AiAssistantServ
                         answer(question, observer);
                     }
                 }));
-        // The patient closed the chat, or chat-service doesn't wait any longer
+        // chat-service doesn't wait any longer. It still does when the patient closes the chat, and saves the answer
         ((ServerCallStreamObserver<AskEvent>) observer).setOnCancelHandler(answering::interrupt);
         answering.start();
         Thread.startVirtualThread(() -> stopInTime(answering, properties.longestAnswer()));

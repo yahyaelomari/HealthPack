@@ -18,19 +18,23 @@ One server, one Compose file, HTTPS by itself. `infra/production/` holds the set
 scripts/production.sh settings clinic.example you@clinic.example   # invents every password
 nano infra/production/generated/settings                           # fill in S3_*, MAIL_* and BACKUP_*
 scripts/production.sh up latest                                    # waits until everything is healthy
+scripts/production.sh admin sam sam@clinic.example Sam Lee         # makes you the first administrator, and says your password
 ```
 
-Then make the first real administrator. Keycloak's administration pages aren't public, so open them through SSH:
+The password works once, and each of these two places asks for a new one:
+
+- **HealthPack** at `https://clinic.example`, as an administrator of the clinic.
+- **Keycloak's administration pages**, where the other people get their logins. They aren't public, so open them through SSH:
 
 ```bash
 ssh -L 8580:127.0.0.1:8580 you@clinic.example      # then http://localhost:8580/admin on your own computer
 ```
 
-Log in as `first-admin` with `KEYCLOAK_ADMIN_PASSWORD` from the settings, create a user in the realm `healthpack` with the role `ADMIN`, make yourself an administrator of the realm `master`, and delete `first-admin`.
+When you are in, delete `first-admin`: in the realm `master`, under Users. It was only there to make you.
 
 Two files must also exist somewhere else than on the server, for example in a password manager: `settings`, and `backup-private.asc`. Without `AUDIT_KEY` from the settings, nobody can verify the audit log anymore. Take the second one off the server completely.
 
-An update is the same `up` with a new version. To go back, run it with the version from before; a database change that came with the new version stays, so migrations only add.
+An update is the same `up` with a new version, `latest` or the commit that it was built from. When everything is healthy, `up` writes that commit into `settings`, so a restart or a restore never brings another version by accident. It also says which version ran before. To go back, run `up` with that one; a database change that came with the new version stays, so migrations only add.
 
 ## Watching it
 
@@ -59,7 +63,8 @@ MAILTO=you@clinic.example
 - **The server can't read its own backups.** It has the key that encrypts, and you keep the one that decrypts. Somebody who breaks into the server doesn't get last year's data too. Give the storage login the right to add files but not to delete them, and let a rule of the storage remove them after 30 days.
 - **A backup nobody has restored is only a hope.** `scripts/production.sh try-backup` takes one, deletes patients, drops a database, restores and compares. CI does it with every change.
 - **What is lost:** everything since the last night. Going back to any minute would take continuous archiving of PostgreSQL's log (`pgBackRest`), the next step for a real clinic.
-- **What isn't in it:** the documents, which are in their own storage (turn on versioning there), and what Kafka and RabbitMQ hold. The services' databases are the truth. After a restore, the audit log and the timeline may already know facts from the lost hours, because Kafka kept them.
+- **What isn't in it:** the documents, which are in their own storage (turn on versioning there), and what Kafka and RabbitMQ hold. The services' databases are the truth. Only the audit log knows more after a restore: Kafka keeps the facts of the last 7 days, and audit-service reads them all again. So it still says what happened in the lost hours.
+- **A restore can be undone.** What was there before stays in a volume of its own, with the time of the restore in its name.
 
 On a new server: put `settings` and the `realm` folder into `infra/production/generated/`, run `infra/production/vault/setup.sh` if you use Vault, then `up`, then `restore`.
 
@@ -74,9 +79,10 @@ On a new server: put `settings` and the `realm` folder into `infra/production/ge
 | Containers | No root, no writable files except `/tmp`, no extra rights, a memory limit |
 | Passwords | Made on the server, in one file that only you can read. None of the known ones from development is used, and the demo users aren't there |
 | Documents | Signed with a key that `settings` makes. The clinic vouches for itself, so a PDF reader shows the owner as unknown. A certificate from an authority goes into `generated/signing/clinic.p12`, and its password into the settings |
-| Logins | At least 12 characters, and a pause after five wrong ones. Keycloak keeps the login events for 30 days |
+| Logins | At least 12 characters, and a pause after five wrong ones. They are only ever typed on the login page: no program can trade a name and a password for a token. Keycloak keeps the login events for 30 days |
 
 ## Known limits
 
+- Keycloak reads the file with roles and settings only once, on its first start. When a new version brings a change to them, make the same change on its administration pages.
 - One server: when it is down, HealthPack is down. The services can run as several copies ([measured](load-tests.md) with five of them), but Kafka, PostgreSQL and RabbitMQ run once here.
 - The settings file holds the passwords in plain text. With [Vault](vault.md), which is optional, each service gets its own secrets from there, and only what PostgreSQL, RabbitMQ, Keycloak, the web app, Grafana and the backups need stays in the file.

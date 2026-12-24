@@ -202,6 +202,35 @@ class AssistantGrpcServiceTest extends AbstractIntegrationTest {
         assertThat(stored.piecesOf(patient)).isEmpty();
     }
 
+    /** The same, only that nothing is erased yet: the fact about it is late, and identity-service alone knows. */
+    @Test
+    void aWithdrawalCountsBeforeItsFactArrives() {
+        CLAUDE.does((_, events) -> {
+            events.start();
+            OtherServices.withdraw(patient);
+            events.text("Your potassium was normal.");
+            events.end("end_turn");
+        });
+
+        assertThat(statusOf(question(QUESTION))).isEqualTo(Status.Code.PERMISSION_DENIED);
+
+        assertThat(stored.questionsOf(patient)).isZero();
+    }
+
+    @Test
+    void whenNobodyKnowsAboutTheConsentAtTheEndThereIsNoAnswer() {
+        CLAUDE.does((_, events) -> {
+            events.start();
+            events.text("Your potassium was normal.");
+            OtherServices.stop("identity");
+            events.end("end_turn");
+        });
+
+        assertThat(statusOf(question(QUESTION))).isEqualTo(Status.Code.UNAVAILABLE);
+
+        assertThat(stored.questionsOf(patient)).isZero();
+    }
+
     @Test
     void whenTheDocumentsHoldNothingClaudeIsNotAsked() {
         AskRequest question = question("Which vaccination did I get?").build();

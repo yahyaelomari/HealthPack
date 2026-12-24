@@ -61,6 +61,8 @@ check "a broken backup changes nothing" refused ./backup.sh restore "$here/half.
 check "the backup replaces the databases" ./backup.sh restore "$file" "$key" <<< REPLACE
 check "all $before patients are back" is "$before" "$(patients)"
 check "a dropped database is back" sql clinical <<< 'select 1'
+sleep 1; check "it can be restored a second time" ./backup.sh restore "$file" "$key" <<< REPLACE
+check "and both times what was there before is kept" is 2 "$(docker volume ls -q --filter "name=^${project}_.*-before-" | wc -l)"
 password=$(sed -n 's/^DB_PASSWORD_PATIENT=//p' "$here/settings")
 check "a service can log in as before" compose exec -T -e PGPASSWORD="$password" postgres psql -h 127.0.0.1 -U patient -d patient -Atc 'select 1'
 exit $failed

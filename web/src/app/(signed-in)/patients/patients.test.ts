@@ -66,6 +66,23 @@ describe('registering', () => {
     expect(await redirectOf(register(first, form(PAT)))).toBe('/patients/x9?new');
   });
 
+  it('looks again after a lost answer, because the record may have been made', async () => {
+    const made: object[] = [];
+    gateway = await gatewayWith({
+      'GET /api/v1/patients': () => pageOf(made),
+      'POST /api/v1/patients': () => {
+        made.push({ id: 'x9', fullName: 'Pat Jones', mrn: 'P-9' });
+        return { status: 503 };
+      },
+    });
+
+    const lost = await register(null, form(PAT));
+    expect(lost).toMatchObject({ values: PAT, problem: { status: 503 } });
+
+    expect(await register(lost, form(PAT))).toMatchObject({ alike: made });
+    expect(made).toHaveLength(1);
+  });
+
   it('keeps what was typed when the service refuses, or can not be asked', async () => {
     gateway = await gatewayWith({
       'GET /api/v1/patients': pageOf([]),

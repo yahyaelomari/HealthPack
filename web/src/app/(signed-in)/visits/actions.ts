@@ -121,6 +121,7 @@ export async function cancelTest(id: string, form: FormData): Promise<Problem | 
 
 export async function prescribe(encounterId: string, form: FormData): Promise<PrescribeAnswer> {
   let interactions: Interaction[] = [];
+  const overrideDrugs = form.getAll('overrideDrugs').map(String);
   const answer = await answerTo(
     pharmacy()
       .POST('/api/v1/prescriptions', {
@@ -132,6 +133,7 @@ export async function prescribe(encounterId: string, form: FormData): Promise<Pr
           daysSupply: Number(form.get('daysSupply')),
           refills: Number(form.get('refills')),
           overrideReason: text(form, 'overrideReason') || null,
+          ...(overrideDrugs.length > 0 && { overrideDrugs }),
         },
       })
       .then((reply) => {
@@ -177,7 +179,7 @@ export async function finishVisit(id: string): Promise<Problem | null> {
     // The visit is what counts. If this fails, the day's list still offers "Mark as done"
     await answerTo(scheduling().POST('/api/v1/appointments/{id}/complete', { params: { path: { id: appointmentId } } }));
   }
-  return redirect('/');
+  return redirect('/today');
 }
 
 export async function cancelVisit(id: string, form: FormData): Promise<Problem | null> {
@@ -193,9 +195,10 @@ export async function cancelVisit(id: string, form: FormData): Promise<Problem |
 
 /** The page loads the visit again, so it shows what the service saved. */
 function shownAgain(answer: Answer<unknown>): Problem | null {
-  if (!answer.ok) {
-    return answer.problem;
+  // Also after an outage: what was sent may have been saved, and only the answer got lost. Whoever sees it there doesn't
+  // send it a second time
+  if (answer.ok || answer.problem.status >= 500) {
+    revalidatePath('/visits', 'layout');
   }
-  revalidatePath('/visits', 'layout');
-  return null;
+  return answer.ok ? null : answer.problem;
 }

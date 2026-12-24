@@ -4,8 +4,10 @@ import com.yahyaelomari.healthpack.chat.domain.Caller;
 import com.yahyaelomari.healthpack.chat.repository.ChatRoomRepository;
 import java.security.Principal;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.PathContainer;
@@ -38,6 +40,9 @@ public class FrameRules implements ChannelInterceptor {
             StompHeaderAccessor.STOMP_ID_HEADER,
             StompHeaderAccessor.STOMP_DESTINATION_HEADER,
             StompHeaderAccessor.STOMP_RECEIPT_HEADER);
+
+    /** On one connection. The web app needs three, and each one is a queue in RabbitMQ. */
+    private static final int MOST_SUBSCRIPTIONS = 20;
 
     private static final String MY_ERRORS = "/user/queue/errors";
     private static final String MY_ALERTS = "/user/queue/alerts";
@@ -85,10 +90,7 @@ public class FrameRules implements ChannelInterceptor {
         StompHeaderAccessor frame = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
         if (frame == null || !isAllowed(frame.getUser(), message)) {
             if (frame != null) {
-                live.error(
-                        frame.getSessionId(),
-                        new ErrorFrame(
-                                HttpStatus.FORBIDDEN.value(), "This isn't allowed here", frame.getDestination(), null));
+                refuse(frame, HttpStatus.FORBIDDEN, "This isn't allowed here");
             }
             return null; // which drops it
         }
@@ -98,9 +100,32 @@ public class FrameRules implements ChannelInterceptor {
                     .forEach(frame::removeNativeHeader);
         }
         if (frame.getCommand() == StompCommand.SUBSCRIBE) {
+            if (!takesPlace(frame)) {
+                refuse(
+                        frame,
+                        HttpStatus.TOO_MANY_REQUESTS,
+                        "A connection has at most " + MOST_SUBSCRIPTIONS + " subscriptions, each with an id");
+                return null;
+            }
             useOwnTopic(frame);
+        } else if (frame.getCommand() == StompCommand.UNSUBSCRIBE && frame.getSubscriptionId() != null) {
+            Subscriptions.of(frame).ids().remove(frame.getSubscriptionId());
         }
         return message;
+    }
+
+    private void refuse(StompHeaderAccessor frame, HttpStatus status, String detail) {
+        live.error(frame.getSessionId(), new ErrorFrame(status.value(), detail, frame.getDestination(), null));
+    }
+
+    /** The frames of a connection come here one after another, so nothing changes between the look and the add. */
+    private static boolean takesPlace(StompHeaderAccessor subscription) {
+        String id = subscription.getSubscriptionId();
+        if (id == null) {
+            return false; // nobody could count it
+        }
+        Set<String> taken = Subscriptions.of(subscription).ids();
+        return taken.contains(id) || (taken.size() < MOST_SUBSCRIPTIONS && taken.add(id));
     }
 
     private boolean isAllowed(Principal user, Message<?> message) {
@@ -143,5 +168,14 @@ public class FrameRules implements ChannelInterceptor {
 
     private static Caller callerOf(StompHeaderAccessor frame) {
         return LiveLogin.callerOf(frame.getUser());
+    }
+
+    /** What a connection listens to. It is kept with the connection, so it is gone together with it. */
+    private record Subscriptions(Set<String> ids) {
+
+        private static Subscriptions of(StompHeaderAccessor frame) {
+            return (Subscriptions) Objects.requireNonNull(frame.getSessionAttributes())
+                    .computeIfAbsent("subscriptions", _ -> new Subscriptions(ConcurrentHashMap.newKeySet()));
+        }
     }
 }

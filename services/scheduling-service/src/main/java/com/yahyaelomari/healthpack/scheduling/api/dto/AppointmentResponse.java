@@ -22,4 +22,13 @@ public record AppointmentResponse(
         /** Echo this back in {@code If-Match} when rescheduling. */
         long version
 ) {
+
+    /**
+     * For an administrator, who plans when somebody comes and doesn't need to know why. What a patient or practitioner
+     * wrote there is about the patient's health.
+     */
+    public AppointmentResponse withoutReasons() {
+        return new AppointmentResponse(
+                id, practitionerId, patientId, slotStart, slotEnd, status, null, null, createdAt, updatedAt, version);
+    }
 }

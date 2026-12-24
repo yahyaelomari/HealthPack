@@ -14,7 +14,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.yahyaelomari.healthpack.billing.api.dto.AnswerClaimRequest;
 import com.yahyaelomari.healthpack.billing.api.dto.SubmitClaimRequest;
+import com.yahyaelomari.healthpack.billing.domain.ClaimDecision;
 import com.yahyaelomari.healthpack.billing.domain.InvoiceStatus;
 import com.yahyaelomari.healthpack.billing.domain.PaymentStatus;
 import com.yahyaelomari.healthpack.billing.service.ClaimService;
@@ -126,6 +128,29 @@ class PaymentApiTest extends AbstractPaymentTest {
                 .andExpect(jsonPath("$.detail").value(containsString("nothing to pay")));
     }
 
+    /** The insurer pays the rest. No card can pay less than half a euro. */
+    @Test
+    void aRestThatIsTooSmallForACardIsExplained() throws Exception {
+        UUID invoice = issuedAndCoveredExceptFor(49);
+
+        start(invoice)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("too small to pay by card")))
+                .andExpect(jsonPath("$.detail").value(containsString("ask the clinic")));
+        assertThat(payments.count()).isZero();
+        assertThat(STRIPE.requests()).isEmpty();
+
+        start(issuedAndCoveredExceptFor(50)).andExpect(status().isOk());
+    }
+
+    private UUID issuedAndCoveredExceptFor(long cents) {
+        UUID invoice = issued();
+        UUID claim =
+                claims.submit(invoice, new SubmitClaimRequest("Invented Insurance", "M-1")).id();
+        claims.answer(claim, new AnswerClaimRequest(ClaimDecision.ACCEPTED, VISIT_CENTS - cents, null));
+        return invoice;
+    }
+
     @Test
     void aStripeThatIsDownOrRefusesIsExplained() throws Exception {
         UUID invoice = issued();
@@ -203,6 +228,22 @@ class PaymentApiTest extends AbstractPaymentTest {
 
         assertThat(seenEvents()).isZero();
         assertThat(payments.findAll()).extracting("status").containsExactly(PaymentStatus.WAITING);
+    }
+
+    /**
+     * Another system of the clinic can use the same Stripe account, for example to save a card for later. Such a page
+     * has no amount and no currency, and any answer but a 200 makes Stripe send its event again for days.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "\"their-id\"", "\"22222222-2222-4222-8222-222222222222\""})
+    void aPageThatIsNotOursIsPassedOverWhateverItLacks(String reference) throws Exception {
+        String event = """
+                {"id": "evt_1", "object": "event", "type": "checkout.session.completed", "api_version": "2024-06-20",
+                 "data": {"object": {"id": "cs_theirs", "object": "checkout.session", "client_reference_id": %s}}}""".formatted(reference);
+
+        webhook(event).andExpect(status().isOk());
+
+        assertThat(facts()).isEmpty();
     }
 
     @Test

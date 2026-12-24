@@ -36,19 +36,52 @@ class CircuitBreakerClientInterceptor implements ClientInterceptor {
                             .withDescription(breaker.getName() + " did not answer lately, so it is not asked right now")
                             .asException();
                 }
-                long started = breaker.getCurrentTimestamp();
-                delegate()
-                        .start(
-                                new SimpleForwardingClientCallListener<>(listener) {
-                                    @Override
-                                    public void onClose(Status status, Metadata trailers) {
-                                        learnFrom(status, breaker, breaker.getCurrentTimestamp() - started);
-                                        super.onClose(status, trailers);
-                                    }
-                                },
-                                headers);
+                try {
+                    delegate().start(new Learning<>(listener, breaker), headers);
+                } catch (RuntimeException e) {
+                    // Such as no token from Keycloak. Nobody was asked, and nobody will ever tell us how it ended
+                    breaker.releasePermission();
+                    throw e;
+                }
             }
         };
+    }
+
+    /**
+     * Tells the breaker how a call went, once, and as soon as that is known: when the answer begins. An answer of the
+     * assistant is written for minutes. If only its end counted, three of them would take all trial calls, and
+     * everybody else would be refused until they are done.
+     */
+    private static final class Learning<A> extends SimpleForwardingClientCallListener<A> {
+
+        private final CircuitBreaker breaker;
+        private final long started;
+        private boolean known; // gRPC calls a listener from one thread at a time
+
+        private Learning(ClientCall.Listener<A> listener, CircuitBreaker breaker) {
+            super(listener);
+            this.breaker = breaker;
+            this.started = breaker.getCurrentTimestamp();
+        }
+
+        @Override
+        public void onHeaders(Metadata headers) {
+            learn(Status.OK);
+            super.onHeaders(headers);
+        }
+
+        @Override
+        public void onClose(Status status, Metadata trailers) {
+            learn(status);
+            super.onClose(status, trailers);
+        }
+
+        private void learn(Status status) {
+            if (!known) {
+                known = true;
+                learnFrom(status, breaker, breaker.getCurrentTimestamp() - started);
+            }
+        }
     }
 
     /** Only an outage counts against a service. NOT_FOUND or INVALID_ARGUMENT is an answer too. */
