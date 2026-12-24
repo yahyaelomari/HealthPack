@@ -8,6 +8,7 @@ import com.yahyaelomari.healthpack.proto.patient.PatientLookupServiceGrpc;
 import java.time.Duration;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.grpc.client.GrpcChannelFactory;
 import org.springframework.stereotype.Component;
@@ -33,5 +34,11 @@ public class PatientClient {
                 .filter(GetPatientResponse::getFound)
                 .map(patient -> patient.getClosed() ? PatientState.CLOSED : PatientState.ACTIVE)
                 .orElse(PatientState.MISSING);
+    }
+
+    /** They left or died. Otherwise they would count as active until the entry is too old. */
+    @CacheEvict(cacheNames = "patient-state")
+    public void forget(UUID patientId) {
+        // The annotation does it
     }
 }
