@@ -1,0 +1,10 @@
+# What has to run before there is an application context, so it can't be an auto-configuration
+org.springframework.boot.EnvironmentPostProcessor=\
+com.yahyaelomari.healthpack.common.vault.VaultLogin,\
+com.yahyaelomari.healthpack.common.vault.VaultSecretsCheck
+
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+com.yahyaelomari.healthpack.common.vault.VaultFailureAnalyzer
+
+org.springframework.boot.autoconfigure.AutoConfigurationImportFilter=\
+com.yahyaelomari.healthpack.common.vault.NoVaultBeans

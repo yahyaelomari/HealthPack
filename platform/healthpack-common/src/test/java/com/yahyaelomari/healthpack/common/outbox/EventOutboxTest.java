@@ -80,7 +80,7 @@ class EventOutboxTest {
     // Started once and never stopped here: Ryuk removes them when the test run ends.
     private static final PostgreSQLContainer<?> POSTGRES =
             new PostgreSQLContainer<>("postgres:17-alpine").withInitScript("outbox.sql");
-    private static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0");
+    private static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0").withStartupAttempts(3);
 
     private static final Set<String> OBSERVED = ConcurrentHashMap.newKeySet();
 
