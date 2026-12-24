@@ -55,8 +55,10 @@ why() { # the last words of every container that isn't well
   local id name state
   compose ps -a --format '{{.ID}} {{.Service}} {{.State}} {{.Health}}' | grep -vE ' running (healthy)?$' | while read -r id name state; do
     echo "--- $name: $state"
-    docker logs "$id" 2>&1 | grep -E 'ERROR|FATAL|Description:|Caused by|Action:|Exception' -A 2 | tail -12 | cut -c1-400
+    docker logs "$id" 2>&1 | grep -E 'ERROR|FATAL|Description:|Caused by|Action:|Exception' -A 2 | tail -12 | cut -c1-400 || true
   done
+  echo "--- the slowest, because maybe nothing is broken and it only took too long"
+  compose logs --no-log-prefix 2>&1 | grep -oE 'Started [A-Za-z]+ in [0-9.]+ seconds' | sort -t' ' -k4 -rn | head -5 || true
 }
 
 started=$SECONDS

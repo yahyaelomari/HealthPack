@@ -29,7 +29,9 @@ x-service: &service
       - exec 3<>/dev/tcp/127.0.0.1/$$SERVER_PORT; printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3; grep -q '"UP"' <&3
     interval: 15s
     timeout: 5s
-    start_period: 120s
+    # All of them start at once, and with four cores the last ones need more than three minutes. A service that is ready
+    # sooner counts as healthy at once, so this only decides when one that isn't is given up
+    start_period: 300s
     retries: 4
   depends_on:
     postgres: { condition: service_healthy }
