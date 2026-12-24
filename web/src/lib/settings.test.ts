@@ -13,6 +13,15 @@ describe('the settings', () => {
     expect(settings()).toMatchObject({ appUrl: 'https://care.example.com', clientId: 'healthpack-web' });
   });
 
+  it('make it a demo only when they say exactly that', () => {
+    vi.stubEnv('SESSION_SECRET', 'a'.repeat(32));
+    expect(settings().demo).toBe(false);
+    vi.stubEnv('DEMO', 'false');
+    expect(settings().demo).toBe(false);
+    vi.stubEnv('DEMO', 'true');
+    expect(settings().demo).toBe(true);
+  });
+
   it('refuse a short session secret', () => {
     vi.stubEnv('SESSION_SECRET', 'a'.repeat(31));
 

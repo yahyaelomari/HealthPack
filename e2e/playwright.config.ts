@@ -5,7 +5,7 @@ import { defineConfig } from '@playwright/test';
  * itself. Only a browser that was told about it opens the pages.
  */
 export default defineConfig({
-  testDir: 'flows',
+  testDir: process.env['FLOWS'] ?? 'flows',
   outputDir: process.env['RESULTS'] ?? '../.factory/e2e/failed',
   reporter: './reporter.ts',
   // Each flow has people of its own, so they don't meet

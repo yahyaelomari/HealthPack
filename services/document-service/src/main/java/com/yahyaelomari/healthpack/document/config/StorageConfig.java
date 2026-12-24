@@ -26,6 +26,8 @@ public class StorageConfig {
                 .region(Region.of(storage.region()))
                 .credentialsProvider(login(storage))
                 .forcePathStyle(storage.pathStyleAccess())
+                // A file in one piece. Amazon's own way, in signed pieces, is refused by Cloudflare R2
+                .serviceConfiguration(s3 -> s3.chunkedEncodingEnabled(false))
                 .overrideConfiguration(
                         limits -> limits.apiCallAttemptTimeout(ONE_TRY).apiCallTimeout(ALL_TRIES))
                 .build();

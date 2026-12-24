@@ -1,0 +1,17 @@
+# On top of compose.yaml when the settings say DEMO=true. Emails and text messages never leave this server: with logins
+# that everybody knows, anybody could make HealthPack write to any address, in the name of whoever runs it.
+services:
+  mail:   # what was sent, for an SSH tunnel
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    mem_limit: 128m
+    networks: [edge, inside]
+    ports: ["127.0.0.1:${MAILBOX_PORT:-8025}:8025"]
+  notification-service:
+    environment:
+      MAIL_HOST: mail
+      MAIL_PORT: 1025
+      MAIL_SECURE: "false"
+      TWILIO_ACCOUNT_SID: ""
+      TWILIO_AUTH_TOKEN: ""
+      TWILIO_FROM: ""

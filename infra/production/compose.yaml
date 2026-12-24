@@ -93,6 +93,7 @@ services:
       KEYCLOAK_ISSUER_URI: https://id.${DOMAIN}/realms/healthpack
       CLINIC_TIME_ZONE: ${CLINIC_TIME_ZONE}
       SESSION_SECRET: ${SESSION_SECRET}
+      DEMO: ${DEMO:-false}
     networks: [edge, inside]
 
   edge-gateway:

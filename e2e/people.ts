@@ -5,6 +5,8 @@ import { test as base, type Browser, expect, type Page } from '@playwright/test'
 export interface Login {
   id: string;
   username: string;
+  /** Only when it isn't the one that all people of this run have. */
+  password?: string;
 }
 
 interface Logins {
@@ -79,10 +81,10 @@ async function openBrowser(browser: Browser): Promise<Visitor> {
   return { page, broken };
 }
 
-async function logIn(page: Page, { username }: Login): Promise<void> {
+async function logIn(page: Page, { username, password = logins.password }: Login): Promise<void> {
   await page.goto('/');
   await page.getByLabel('Username or email').fill(username);
-  await page.getByLabel('Password', { exact: true }).fill(logins.password);
+  await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign In' }).click();
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
 }

@@ -7,7 +7,7 @@ scripts/images.sh        # the images of the code as it is now
 scripts/e2e.sh           # starts everything, runs the flows, removes everything
 ```
 
-It needs 10 GB of free memory and about six minutes. Half of that is the start. CI does the same for every pull request, and publishes the images from `main` only after it.
+It needs 10 GB of free memory and about ten minutes. Most of that is starting: once at the beginning, and once more when the demo starts over. CI does the same for every pull request, and publishes the images from `main` only after it.
 
 ## The flows
 
@@ -21,13 +21,15 @@ It needs 10 GB of free memory and about six minutes. Half of that is the start. 
 | 6 Chat | A patient and a practitioner write to each other live |
 | 6 The assistant | It answers only while the patient allows it. This setup has no keys for it, so then it says that it isn't available |
 | 7 A death, a closed record | The coming appointments are cancelled, and no visit can be started, not even by typing its address |
+| 8 The demo | The public logins of [free-server.md](free-server.md) have something to look at, and a visitor can't change their password |
 
 ## How it works
 
 1. `scripts/production.sh try keep` starts the same files as on a real server, with the images from `scripts/images.sh`, a mailbox and a storage. See [deployment.md](deployment.md).
 2. The script makes users in Keycloak: administrators, a pharmacist, patients and practitioners. Everything else happens in the web app. The administrator of each flow registers the patient and the practitioner, and says which login is theirs.
 3. Playwright runs in a container on the network of the setup, where `healthpack.test` leads to Caddy. The browser finds the two public addresses and the storage of the documents, and nothing else. So a page that needs an internal address fails here, as it would for a visitor.
-4. The setup is removed, also after an error.
+4. The setup is a demo from the beginning, so the flows run next to its invented people. At the end the demo starts over, everything the flows made has to be gone, and flow 8 visits what is left.
+5. The setup is removed, also after an error.
 
 Three flows run at the same time. Each one has people of its own, so they don't meet, and all of them can run again in the same setup. Nothing is tried a second time: a flow that only works sometimes is a finding too.
 

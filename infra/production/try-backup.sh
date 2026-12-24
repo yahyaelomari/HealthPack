@@ -38,7 +38,10 @@ cat "$demo"/V*.sql ../demo/patient.sql | sql patient
 for _ in $(seq 30); do storage mc alias set here http://localhost:9000 try-storage try-storage-secret > /dev/null 2>&1 && break; sleep 0.5; done
 storage mc mb --quiet here/backups > /dev/null
 before=$(patients)
+no_demo() { grep "there are $before patients on this server" <<< "$(./demo.sh 2>&1)"; }
 
+check "a server with patients can't become a demo" no_demo
+check "and still has them" is "$before" "$(patients)"
 check "a backup is taken" ./backup.sh take "$here"
 file=$(ls "$here"/backups/*.backup); key=$here/backup-private.asc
 check "its copy in the storage is complete" is "$(stat -c %s "$file")" "$(storage mc stat --json "here/backups/$(basename "$file")" | jq .size)"

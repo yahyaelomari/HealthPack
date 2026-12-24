@@ -20,6 +20,7 @@ CLINIC_TIME_ZONE=Europe/Paris
 HTTP_PORT=127.0.0.1:18080
 HTTPS_PORT=127.0.0.1:18443
 KEYCLOAK_ADMIN_PORT=18581
+MAILBOX_PORT=18025
 CADDY_TLS=tls /certificate/certificate.pem /certificate/key.pem
 REALM=./$here/realm
 SIGNING=./$here/signing

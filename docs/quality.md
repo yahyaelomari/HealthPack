@@ -42,6 +42,8 @@ SonarQube on `localhost:9100` is for agents; GitHub can't reach it, so CI uses S
 
 0 clean, 1 findings, **2 a tool failed**. Never read 2 as clean. OSV-Scanner taught us this: given bare pom files it can't resolve the modules and reports zero vulnerabilities, so `quality.sh` feeds it a resolved SBOM and refuses an SBOM that is suspiciously small.
 
+`TOOL FAILED` for Semgrep with an empty error file mostly means that it couldn't fetch its rules from semgrep.dev. Some routers don't find that name. `SCAN_DNS=1.1.1.1` in front of the command, or of `git commit`, makes the scans ask another name server.
+
 ## A finding you think is wrong
 
 Workers don't silence findings; they report them. When Yahya agrees it is a false positive, add the narrowest exclusion, with the reason next to it, in `quality/spotbugs-exclude.xml` or the Semgrep rule's `paths`.

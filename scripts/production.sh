@@ -4,6 +4,7 @@
 #   scripts/production.sh settings <domain> <your email>   writes the settings and invents every password
 #   scripts/production.sh up <version>                     starts or updates it. <version> is a tag of the images
 #   scripts/production.sh admin <login> <email> <first name> <last name>   makes the first administrator
+#   scripts/production.sh demo                             invented people and public logins, or everything back to them
 #   scripts/production.sh compose <...>                    any docker compose command for it, such as: logs -f web
 #   scripts/production.sh backup                           one encrypted copy of every database, here and in the storage
 #   scripts/production.sh check-backup <file> <key>        restores it into a throwaway database and looks inside
@@ -80,6 +81,10 @@ BACKUP_SECRET_KEY=
 # Optional: true starts Grafana, which keeps an eye on everything and sends its alerts to CONTACT. Takes 2 GB of memory
 OBSERVABILITY=false
 
+# Optional: true makes this a demo with invented people, whose logins everybody may know (docs/free-server.md). Never on
+# a server for real patients
+DEMO=false
+
 # Optional: paying online. docs/billing.md says what to set up in Stripe
 STRIPE_API_KEY=
 STRIPE_WEBHOOK_SECRET=
@@ -116,6 +121,7 @@ END
 
 # Vault is used as soon as vault/setup.sh has run: docs/vault.md
 compose_arguments="-f compose.yaml"; [[ ! -d generated/vault ]] || compose_arguments+=" -f vault.compose.yaml"
+if grep -qs '^DEMO=true' generated/settings; then compose_arguments+=" -f demo.compose.yaml"; fi
 compose_arguments+=" --env-file generated/settings"
 if grep -qs '^OBSERVABILITY=true' generated/settings; then compose_arguments+=" --profile observability"; fi
 # shellcheck disable=SC2086   # these are several arguments
@@ -140,7 +146,8 @@ case "${1:-}" in
     echo "Then: scripts/production.sh up latest" ;;
   up)
     [[ -n "${2:-}" ]] || { echo "usage: scripts/production.sh up <version>" >&2; exit 2; }
-    empty=$(grep -E '^(S3_ENDPOINT|S3_ACCESS_KEY|S3_SECRET_KEY|MAIL_HOST)=$' generated/settings || true)
+    needed='S3_ENDPOINT|S3_ACCESS_KEY|S3_SECRET_KEY'; [[ "$(setting DEMO)" == true ]] || needed+='|MAIL_HOST'
+    empty=$(grep -E "^($needed)=\$" generated/settings || true)
     [[ -z "$empty" ]] || { echo "production: still empty in generated/settings:" $empty >&2; exit 1; }
     before=$(setting VERSION); VERSION=$(commit_of "$2"); export VERSION
     compose pull -q
@@ -153,6 +160,12 @@ case "${1:-}" in
     password=$(COMPOSE_ARGUMENTS="$compose_arguments" ./admin.sh "${@:2}")
     echo "$2 can log in at https://$(setting DOMAIN) and on Keycloak's own pages. The first password is $password"
     echo "Each of the two asks for a new one. Then delete first-admin: docs/deployment.md says where" ;;
+  demo)
+    [[ "$(setting DEMO)" == true ]] ||
+      { echo "production: a demo throws everything away. If this server is only for that, write DEMO=true in generated/settings and run up again" >&2; exit 1; }
+    COMPOSE_ARGUMENTS="$compose_arguments" ./demo.sh
+    echo "https://$(setting DOMAIN) is ready for pat.jones (a patient), dr.doe (a doctor) and sam.lee (a pharmacist)."
+    echo "Their password is healthpack-demo" ;;
   compose) shift; compose "$@" ;;
   backup) COMPOSE_ARGUMENTS="$compose_arguments" ./backup.sh take generated ;;
   check-backup) ./backup.sh check "$(from_caller "${2:?which file?}")" "$(from_caller "${3:?the private key is missing}")" ;;

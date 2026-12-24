@@ -8,6 +8,7 @@ import styles from './layout.module.css';
 
 export default async function SignedIn({ children }: Readonly<{ children: ReactNode }>) {
   const who = await me();
+  const { chatUrl, demo } = settings();
   return (
     <>
       <a className={styles.skip} href="#content">
@@ -23,7 +24,12 @@ export default async function SignedIn({ children }: Readonly<{ children: ReactN
           </form>
         </div>
       </header>
-      {who.ok && who.data.practitionerId && <LabAlerts address={settings().chatUrl} />}
+      {demo && (
+        <p className={styles.demo} role="note">
+          This is a demo with invented people. Others can read what you write here, and every night it starts over.
+        </p>
+      )}
+      {who.ok && who.data.practitionerId && <LabAlerts address={chatUrl} />}
       <main id="content" className={styles.content}>
         {who.ok ? children : <ProblemNote problem={who.problem} />}
       </main>
