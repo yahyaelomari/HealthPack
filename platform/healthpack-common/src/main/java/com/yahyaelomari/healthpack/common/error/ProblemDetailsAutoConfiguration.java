@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -27,8 +28,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 /**
  * Error answers every REST service gives the same way: a {@link ProblemException}, a request that
- * fails validation, an unknown sort field, a broken query string, and Spring's own errors (wrong method,
- * unreadable JSON).
+ * fails validation, an unknown sort field, a broken query string, two changes at the same moment, and Spring's own
+ * errors (wrong method, unreadable JSON).
  * It comes last, so a handler in the service itself wins.
  */
 @AutoConfiguration
@@ -67,6 +68,13 @@ public class ProblemDetailsAutoConfiguration {
         ProblemDetail handleUnreadableParameters(InvalidParameterException ex) {
             return ProblemDetail.forStatusAndDetail(
                     HttpStatusCode.valueOf(ex.getErrorCode()), "The request parameters can't be read");
+        }
+
+        /** Nobody did anything wrong: two requests changed the same thing, and the second one works after a look at it. */
+        @ExceptionHandler(OptimisticLockingFailureException.class)
+        ProblemDetail handleTwoAtOnce(OptimisticLockingFailureException ex) {
+            return ProblemDetail.forStatusAndDetail(
+                    HttpStatus.CONFLICT, "This was changed by someone else in the meantime. Please look at it again");
         }
 
         /** A bug, or something that broke. The caller learns only that; the log line has the correlation ID. */

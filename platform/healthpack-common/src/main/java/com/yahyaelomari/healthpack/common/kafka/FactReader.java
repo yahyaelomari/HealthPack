@@ -1,6 +1,7 @@
 package com.yahyaelomari.healthpack.common.kafka;
 
 import com.yahyaelomari.healthpack.common.correlation.CorrelationId;
+import java.util.Map;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -19,9 +20,15 @@ public class FactReader {
      * already handled.
      */
     public void read(ConsumerRecord<String, String> message, String type, Consumer<Fact> action) {
+        read(message, Map.of(type, action));
+    }
+
+    /** The same for a listener that several types of facts matter to: each has an action of its own. */
+    public void read(ConsumerRecord<String, String> message, Map<String, Consumer<Fact>> actions) {
         try {
             Fact fact = Fact.read(message.value());
-            if (!fact.type().equals(type)) {
+            Consumer<Fact> action = actions.get(fact.type());
+            if (action == null) {
                 return;
             }
             try (MDC.MDCCloseable _ = CorrelationId.open(CorrelationId.acceptOrCreate(fact.correlationId()))) {
