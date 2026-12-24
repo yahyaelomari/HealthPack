@@ -54,7 +54,8 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 | Practitioner | ✅ Find a patient, read the whole record, and start a visit without an appointment | 55 |
 | Practitioner | ✅ A dangerous lab result, live on any page, and the report behind it | 55 |
 | Pharmacist | ✅ Hand out: find the patient, see what is ready, hand it out | 73 |
-| Administrator | ✅ Find a patient | 29 |
+| Practitioner | ✅ Record a death: the coming appointments are cancelled, and nobody gets a message about them | 55 |
+| Administrator | ✅ Find a patient, close their record or open it again | 29 |
 | Administrator | ✅ Billing: check a draft, add what was done, issue it or make it void, ask an insurer, and see the payments that need a person | 75 |
 | Administrator | ✅ Register patients and practitioners, working hours, login links | 55 |
 | Administrator | ✅ Audit log: who changed what, whether the log itself was changed, and one patient’s history as a file | 76 |

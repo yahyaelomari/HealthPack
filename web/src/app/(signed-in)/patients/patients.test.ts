@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EMPTY, requestOf, valuesIn, valuesOf } from '@/lib/patient-form';
 import { gatewayWith, pageOf, redirectOf } from '../../../../test/gateway';
-import { change, register } from './actions';
+import { change, recordDeath, register, setActive } from './actions';
 
 let gateway: Awaited<ReturnType<typeof gatewayWith>>;
 vi.mock('next/headers', () => ({ cookies: async () => gateway.cookies }));
@@ -92,5 +92,32 @@ describe('changing details', () => {
     gateway = await gatewayWith({ 'PUT /api/v1/patients/x1': { status: 409, body: { detail: 'changed meanwhile' } } });
 
     expect(await change('x1', 4, null, form(PAT))).toMatchObject({ values: PAT, problem: { detail: 'changed meanwhile' } });
+  });
+});
+
+describe('the record itself', () => {
+  it('is closed and opened again', async () => {
+    gateway = await gatewayWith({
+      'POST /api/v1/patients/x1/deactivate': { body: { id: 'x1' } },
+      'POST /api/v1/patients/x1/reactivate': { status: 409, body: { detail: 'only an inactive patient can be reactivated' } },
+    });
+
+    expect(await setActive('x1', false)).toBeNull();
+    expect(await setActive('x1', true)).toMatchObject({ detail: 'only an inactive patient can be reactivated' });
+    expect(gateway.asked()).toEqual(['POST /api/v1/patients/x1/deactivate', 'POST /api/v1/patients/x1/reactivate']);
+  });
+
+  it('takes the day somebody died, and says when the service refuses it', async () => {
+    gateway = await gatewayWith({
+      'POST /api/v1/patients/x1/record-death': (body) =>
+        body.includes('1900') ? { status: 400, body: { detail: 'before the birth' } } : { body: { id: 'x1' } },
+    });
+
+    expect(await recordDeath('x1', null, form({ dateOfDeath: '2026-12-20' }))).toEqual({ recorded: true, problem: null });
+    expect(await recordDeath('x1', null, form({ dateOfDeath: '1900-01-01' }))).toMatchObject({
+      recorded: false,
+      problem: { detail: 'before the birth' },
+    });
+    expect(bodies()).toEqual([{ dateOfDeath: '2026-12-20' }, { dateOfDeath: '1900-01-01' }]);
   });
 });

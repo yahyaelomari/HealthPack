@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { Problem } from '@/lib/answer';
+import type { Answer, Problem } from '@/lib/answer';
 import { answerTo, patients } from '@/lib/gateway';
 import { type PatientValues, requestOf, valuesIn } from '@/lib/patient-form';
 import type { PatientSummary } from '@/lib/practice';
@@ -53,4 +53,38 @@ export async function change(id: string, version: number, _before: Sent | null, 
   }
   revalidatePath('/', 'layout');
   return { values, saved: true };
+}
+
+/** Closes a record that nobody uses any more, or opens it again. Nothing in it is lost. */
+export async function setActive(id: string, active: boolean): Promise<Problem | null> {
+  const params = { params: { path: { id } } };
+  const answer = await answerTo(
+    active
+      ? patients().POST('/api/v1/patients/{id}/reactivate', params)
+      : patients().POST('/api/v1/patients/{id}/deactivate', params),
+  );
+  return after(answer);
+}
+
+export interface Recorded {
+  recorded: boolean;
+  problem: Problem | null;
+}
+
+/** The coming appointments are then cancelled by scheduling-service, which hears of it through Kafka. */
+export async function recordDeath(id: string, _before: Recorded | null, form: FormData): Promise<Recorded> {
+  const dateOfDeath = String(form.get('dateOfDeath'));
+  const answer = await answerTo(
+    patients().POST('/api/v1/patients/{id}/record-death', { params: { path: { id } }, body: { dateOfDeath } }),
+  );
+  const problem = after(answer);
+  return { recorded: !problem, problem };
+}
+
+function after(answer: Answer<unknown>): Problem | null {
+  if (!answer.ok) {
+    return answer.problem;
+  }
+  revalidatePath('/', 'layout');
+  return null;
 }

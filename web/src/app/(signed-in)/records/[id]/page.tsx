@@ -5,6 +5,9 @@ import { LiveRecord } from '@/components/live-record';
 import { PatientRecordView } from '@/components/patient-record';
 import { ProblemNote } from '@/components/problem-note';
 import { recordOf } from '@/lib/record';
+import { settings } from '@/lib/settings';
+import { clinicTimes } from '@/lib/times';
+import { RecordDeath } from './record-death';
 
 export const metadata: Metadata = { title: 'Record' };
 
@@ -31,6 +34,11 @@ export default async function Record({ params }: PageProps<'/records/[id]'>) {
       </p>
       <LiveRecord patientId={id} />
       <PatientRecordView record={answer.data} valuesAt={`/records/${id}/values`} visitsAt="/visits" />
+      <RecordDeath
+        id={id}
+        name={`${firstName} ${lastName}`}
+        today={clinicTimes(settings().clinicTimeZone).isoDay(new Date())}
+      />
     </>
   );
 }
