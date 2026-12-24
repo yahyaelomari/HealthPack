@@ -5,7 +5,13 @@
   cursor: pointer;
 }
 
-.closed form {
+/* Red is for what can't be taken back. */
+.harmless summary {
+  color: var(--teal-dark);
+}
+
+.closed form,
+.fields {
   display: grid;
   justify-items: start;
   gap: 0.6rem;
@@ -13,15 +19,41 @@
   padding: 1rem 0;
 }
 
-.closed label {
+.closed label,
+.fields label,
+.fields legend {
   font-weight: 600;
 }
 
-.closed textarea {
+.closed textarea,
+.closed input,
+.fields textarea,
+.fields input:not([type='radio']) {
   width: 100%;
   padding: 0.6rem 0.75rem;
   background: var(--paper);
   border: 1px solid var(--muted);
   border-radius: var(--radius);
   resize: vertical;
+}
+
+.closed input,
+.fields input:not([type='radio']) {
+  min-height: 2.75rem;
+}
+
+.fields fieldset {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fields legend {
+  padding: 0;
+}
+
+.fields fieldset label {
+  font-weight: 400;
 }

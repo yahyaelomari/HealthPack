@@ -7,6 +7,7 @@ import { Tabs } from '@/components/tabs';
 import { type InvoiceStatus, invoicesIn, isLate, stateInWords } from '@/lib/invoices';
 import { inWords } from '@/lib/money';
 import { pageNumber } from '@/lib/pages';
+import { type Payment, stuckPayments } from '@/lib/payments';
 import { settings } from '@/lib/settings';
 import { clinicTimes } from '@/lib/times';
 import styles from './billing.module.css';
@@ -36,12 +37,13 @@ const hrefOf = (status: InvoiceStatus) => `/billing?status=${status}`;
 export default async function Billing({ searchParams }: PageProps<'/billing'>) {
   const { status, page } = await searchParams;
   const shown = STATES.find((one) => one.status === status) ?? TO_CHECK;
-  const answer = await invoicesIn(shown.status, pageNumber(page));
+  const [answer, stuck] = await Promise.all([invoicesIn(shown.status, pageNumber(page)), stuckPayments()]);
   const times = clinicTimes(settings().clinicTimeZone);
   const today = times.isoDay(new Date());
   return (
     <>
       <h1>Billing</h1>
+      {stuck.ok && stuck.data.length > 0 && <Stuck payments={stuck.data} />}
       <Tabs
         label="Invoices by state"
         tabs={STATES.map(({ status: one, label }) => ({ href: hrefOf(one), label }))}
@@ -83,5 +85,22 @@ export default async function Billing({ searchParams }: PageProps<'/billing'>) {
         />
       )}
     </>
+  );
+}
+
+/** Nobody would open a paid or old invoice to find out, so these come first. */
+function Stuck({ payments }: Readonly<{ payments: Payment[] }>) {
+  return (
+    <section className={styles.stuck} aria-labelledby="stuck">
+      <h2 id="stuck">Payments that need you</h2>
+      <p>HealthPack couldn’t find out how these ended. Please look them up in Stripe.</p>
+      <ul>
+        {payments.map(({ id, invoiceId, amount }) => (
+          <li key={id}>
+            <Link href={`/billing/${invoiceId}`}>A payment of {inWords(amount)}</Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

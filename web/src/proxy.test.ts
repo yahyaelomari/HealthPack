@@ -62,7 +62,7 @@ describe('with a login', () => {
     expect(renew).not.toHaveBeenCalled();
     const policy = first.headers.get('content-security-policy') ?? '';
     expect(policy).toMatch(/script-src 'self' 'nonce-[\w+/=]{20,}' 'strict-dynamic';/);
-    expect(policy).toContain("form-action 'self' http://localhost:8580;");
+    expect(policy).toContain("form-action 'self' http://localhost:8580 https://checkout.stripe.com;");
     expect(policy).not.toBe(second.headers.get('content-security-policy'));
   });
 

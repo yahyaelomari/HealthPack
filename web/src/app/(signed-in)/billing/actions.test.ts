@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { gatewayWith } from '../../../../test/gateway';
-import { addLine, issue, markVoid, removeLine } from './actions';
+import { addLine, answerClaim, issue, markVoid, removeLine, submitClaim } from './actions';
 
 let gateway: Awaited<ReturnType<typeof gatewayWith>>;
 vi.mock('next/headers', () => ({ cookies: async () => gateway.cookies }));
@@ -44,6 +44,24 @@ describe('an administrator', () => {
     ]);
     expect(received()).toEqual([{ code: 'LAB-DRAW', quantity: 2 }, null, null, { reason: 'Charged twice' }]);
     expect(revalidatePath).toHaveBeenCalledTimes(4);
+  });
+
+  it('asks an insurer to pay and enters the answer', async () => {
+    gateway = await gatewayWith({
+      'POST /api/v1/invoices/i1/claims': DONE,
+      'POST /api/v1/claims/c1/answer': DONE,
+      'POST /api/v1/claims/c2/answer': DONE,
+    });
+
+    await submitClaim('i1', null, form({ insurer: ' Example Care ', memberNumber: ' M-1 ' }));
+    await answerClaim('c1', null, form({ decision: 'ACCEPTED', covered: '60.5', reason: ' ' }));
+    await answerClaim('c2', null, form({ decision: 'DENIED', covered: '60.5', reason: 'Not insured' }));
+
+    expect(received()).toEqual([
+      { insurer: 'Example Care', memberNumber: 'M-1' },
+      { decision: 'ACCEPTED', coveredCents: 6050, reason: null },
+      { decision: 'DENIED', coveredCents: null, reason: 'Not insured' },
+    ]);
   });
 
   it("gets the service's own words when it refuses, and the page stays as it is", async () => {

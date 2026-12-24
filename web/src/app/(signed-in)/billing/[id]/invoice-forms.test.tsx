@@ -15,6 +15,7 @@ const invoice = {
     { id: 'l2', code: 'LAB', description: 'Blood test', quantity: 2, unitPrice: euros(1250), total: euros(2500) },
   ],
   total: euros(8500),
+  covered: euros(0),
 };
 const refused = { status: 409, detail: 'It was issued already', correlationId: null };
 
@@ -29,6 +30,13 @@ describe('the lines of an invoice', () => {
     expect(screen.getByRole('row', { name: 'Blood test 2 × €12.50 €25.00' })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: 'Total €85.00' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Change' })).not.toBeInTheDocument();
+  });
+
+  it('show what an insurer pays, and what is left', () => {
+    render(<InvoiceLines invoice={{ ...invoice, covered: euros(6000) }} />);
+
+    expect(screen.getByRole('row', { name: 'Paid by an insurer €60.00' })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'Patient’s share €25.00' })).toBeInTheDocument();
   });
 
   it('can be removed one by one', async () => {

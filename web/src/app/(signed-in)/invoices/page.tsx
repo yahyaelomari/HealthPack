@@ -44,7 +44,7 @@ export default async function Invoices({ searchParams }: PageProps<'/invoices'>)
                 </p>
               </div>
               <div className={styles.end}>
-                <span className={styles.amount}>{inWords(one.total)}</span>
+                <span className={styles.amount}>{inWords(one.status === 'ISSUED' ? one.amountDue : one.total)}</span>
                 <Link className={button.quiet} href={`/invoices/${one.id}`} aria-label={`Look at invoice ${one.number}`}>
                   Look at it
                 </Link>

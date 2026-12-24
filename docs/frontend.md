@@ -42,7 +42,7 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 | Patient | ✅ Lab results: a report, and one value over time with its normal range | 73 |
 | Patient | ✅ Prescriptions: what is ready at the pharmacy, refills left | 73 |
 | Patient | ✅ Documents | 29 |
-| Patient | ✅ Invoices. Paying them comes with item 70 | 75 |
+| Patient | ✅ Invoices, paid by card on a page of Stripe | 75 |
 | Patient | ✅ Settings, Messages: by email, text or on this device, and quiet hours | 30 |
 | Patient | ✅ Settings, Privacy: whether the AI assistant may read the record | 76 |
 | Patient | The whole record on one page | 55 |
@@ -53,7 +53,7 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 | Practitioner | ✅ A dangerous lab result, live on any page, and the report behind it | 55 |
 | Pharmacist | ✅ Hand out: find the patient, see what is ready, hand it out | 73 |
 | Administrator | ✅ Find a patient | 29 |
-| Administrator | ✅ Billing: check a draft, add what was done, issue it or make it void | 75 |
+| Administrator | ✅ Billing: check a draft, add what was done, issue it or make it void, ask an insurer, and see the payments that need a person | 75 |
 | Administrator | ✅ Register patients and practitioners, working hours, login links | 55 |
 | Administrator | ✅ Audit log: who changed what, whether the log itself was changed, and one patient’s history as a file | 76 |
 

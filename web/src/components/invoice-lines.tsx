@@ -1,14 +1,18 @@
 import type { ReactNode } from 'react';
 import type { Invoice, InvoiceLine } from '@/lib/invoices';
-import { inWords } from '@/lib/money';
+import { inWords, type Money } from '@/lib/money';
 import styles from './invoice-lines.module.css';
 import table from './table.module.css';
 
 /** What an invoice charges for. `actionFor` adds a column with what can be done with a line. */
 export function InvoiceLines({
-  invoice: { lines, total },
+  invoice: { lines, total, covered },
   actionFor,
-}: Readonly<{ invoice: Pick<Invoice, 'lines' | 'total'>; actionFor?: (line: InvoiceLine) => ReactNode }>) {
+}: Readonly<{ invoice: Pick<Invoice, 'lines' | 'total' | 'covered'>; actionFor?: (line: InvoiceLine) => ReactNode }>) {
+  const sums: [string, Money][] = [['Total', total]];
+  if (covered.cents > 0) {
+    sums.push(['Paid by an insurer', covered], ['Patient’s share', { ...total, cents: total.cents - covered.cents }]);
+  }
   return (
     <div className={table.scroll}>
       <table className={`${table.table} ${styles.lines}`}>
@@ -34,13 +38,15 @@ export function InvoiceLines({
           ))}
         </tbody>
         <tfoot>
-          <tr>
-            <th scope="row" colSpan={2}>
-              Total
-            </th>
-            <td>{inWords(total)}</td>
-            {actionFor && <td />}
-          </tr>
+          {sums.map(([name, amount]) => (
+            <tr key={name}>
+              <th scope="row" colSpan={2}>
+                {name}
+              </th>
+              <td>{inWords(amount)}</td>
+              {actionFor && <td />}
+            </tr>
+          ))}
         </tfoot>
       </table>
     </div>
