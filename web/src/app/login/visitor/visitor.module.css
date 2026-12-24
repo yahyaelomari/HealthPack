@@ -1,0 +1,48 @@
+.page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+}
+
+.password {
+  padding: 0.15rem 0.5rem;
+  background: var(--teal-pale);
+  border-radius: 6px;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.logins {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.enter {
+  margin-top: auto;
+  padding: 0.6rem 1rem;
+  background: var(--teal);
+  color: var(--paper);
+  border-radius: 999px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.enter:hover {
+  background: var(--teal-dark);
+}

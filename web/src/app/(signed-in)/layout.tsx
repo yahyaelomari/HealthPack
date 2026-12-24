@@ -26,7 +26,7 @@ export default async function SignedIn({ children }: Readonly<{ children: ReactN
       </header>
       {demo && (
         <p className={styles.demo} role="note">
-          This is a demo with invented people. Others can read what you write here, and every night it starts over.
+          This is a demo with invented people. Others can read what you write here, and all of it is thrown away regularly.
         </p>
       )}
       {who.ok && who.data.practitionerId && <LabAlerts address={chatUrl} />}

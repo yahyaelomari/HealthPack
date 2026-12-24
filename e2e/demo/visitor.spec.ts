@@ -19,9 +19,24 @@ test('8 The demo: each login has something to look at', async ({ enter }) => {
   await expect(counter.getByRole('main')).toContainText('amlodipine 5 MG Oral Tablet');
 });
 
+test('8 The demo: a visitor who knows nothing finds a login', async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.goto('/results');
+  const password = await page.getByText('healthpack-demo', { exact: true }).innerText();
+  await page.getByRole('link', { name: 'Log in as pat.jones' }).click();
+
+  await expect(page.getByLabel('Username or email')).toHaveValue('pat.jones');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign In' }).click();
+
+  await expect(page, 'the page that the visitor wanted').toHaveURL(/\/results$/);
+  await expect(page.getByRole('note')).toContainText('This is a demo with invented people');
+  await page.close();
+});
+
 test('8 The demo: a visitor can’t lock out the others with wrong passwords', async ({ browser, enter }) => {
   const page = await browser.newPage();
-  await page.goto('/');
+  await page.goto('/login');
   // A clinic's server blocks the login after five
   for (let attempt = 1; attempt <= 6; attempt++) {
     await page.getByLabel('Username or email').fill('sam.lee');

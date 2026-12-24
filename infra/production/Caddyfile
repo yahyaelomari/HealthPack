@@ -1,41 +1,14 @@
 # Certificates come from Let's Encrypt by themselves. CADDY_TLS is only set for a try on one's own computer.
-(secure) {
-	{$CADDY_TLS}
-	encode zstd gzip
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options nosniff
-		-Server
-	}
-}
+import routes.caddy
 
 {$DOMAIN} {
-	import secure
-
-	# The browser talks to the web app. Only these go straight to the gateway: the live connection, what Stripe
-	# sends, and what the computers of a laboratory ask for and send
-	@gateway path /ws/chat /ws/chat/* /api/v1/webhooks/stripe /api/v1/lab-orders/waiting /api/v1/lab-results/hl7
-	handle @gateway {
-		reverse_proxy edge-gateway:8500
-	}
-	# The web app would answer with its login page, and a program can't use that
-	handle /api/* {
-		respond 404
-	}
-	handle {
-		reverse_proxy web:3030
-	}
+	{$CADDY_TLS}
+	import headers
+	import site
 }
 
 id.{$DOMAIN} {
-	import secure
-
-	# The login, and what its pages need. Not the administration pages: those are for an SSH tunnel
-	@login path /realms/healthpack/* /resources/*
-	handle @login {
-		reverse_proxy keycloak:8080
-	}
-	handle {
-		respond 404
-	}
+	{$CADDY_TLS}
+	import headers
+	import login
 }

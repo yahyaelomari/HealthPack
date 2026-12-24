@@ -4,7 +4,7 @@ One server, one Compose file, HTTPS by itself. `infra/production/` holds the set
 
 > No server runs it yet. `scripts/images.sh` and then `scripts/production.sh try` start the same files on your own computer, check them from outside and remove them again. That takes about seven minutes and 8 GB of free memory.
 
-To show it to people without paying for a server or a domain, with invented patients: [free-server.md](free-server.md).
+To show it to people without paying for a server or a domain, with invented patients: [own-computer.md](own-computer.md) or [free-server.md](free-server.md).
 
 ## What you need
 

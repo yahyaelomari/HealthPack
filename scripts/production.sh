@@ -9,7 +9,7 @@
 #   scripts/production.sh backup                           one encrypted copy of every database, here and in the storage
 #   scripts/production.sh check-backup <file> <key>        restores it into a throwaway database and looks inside
 #   scripts/production.sh restore <file> <key>             replaces the databases of this server with it
-#   scripts/production.sh try [keep] [vault]               runs all of it here, with images from scripts/images.sh,
+#   scripts/production.sh try [keep] [vault] [demo]        runs all of it here, with images from scripts/images.sh,
 #                                                          checks it and removes it again
 #   scripts/production.sh try-backup                       takes a backup here, destroys data, and restores it
 set -euo pipefail

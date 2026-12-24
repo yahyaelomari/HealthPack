@@ -1,0 +1,23 @@
+# On top of compose.yaml and demo.compose.yaml for scripts/computer.sh: HealthPack on one's own computer, which visitors
+# reach through Tailscale. The documents stay here too.
+services:
+  caddy:
+    # Only Tailscale, on this computer, can reach these
+    ports: !override ["127.0.0.1:18600:8080", "127.0.0.1:18601:8081", "127.0.0.1:18602:8082"]
+    volumes:
+      - ./computer.caddy:/etc/caddy/Caddyfile:ro,z
+      - ./generated/computer/certificate:/certificate:ro,z
+    networks:
+      edge: { aliases: !override ["${DOMAIN}"] }
+  storage:
+    image: bitnamilegacy/minio:latest
+    restart: "${RESTART:-unless-stopped}"
+    mem_limit: 512m
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+    volumes: [storage-data:/bitnami/minio/data]
+    networks: [inside]
+
+volumes:
+  storage-data:

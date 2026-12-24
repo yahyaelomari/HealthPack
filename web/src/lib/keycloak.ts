@@ -37,7 +37,11 @@ function callbackUrl(): string {
   return `${settings().appUrl}/login/callback`;
 }
 
-export async function startLogin(returnTo: string): Promise<{ url: URL; pending: PendingLogin }> {
+/** With a username, Keycloak's page has it filled in already. */
+export async function startLogin(
+  returnTo: string,
+  username?: string,
+): Promise<{ url: URL; pending: PendingLogin }> {
   const pending: PendingLogin = {
     verifier: oidc.randomPKCECodeVerifier(),
     state: oidc.randomState(),
@@ -51,6 +55,7 @@ export async function startLogin(returnTo: string): Promise<{ url: URL; pending:
     code_challenge_method: 'S256',
     state: pending.state,
     nonce: pending.nonce,
+    ...(username && { login_hint: username }),
   });
   return { url, pending };
 }

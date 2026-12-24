@@ -40,6 +40,16 @@ describe('without a login', () => {
     );
   });
 
+  it('shows the visitors of a demo the logins first', async () => {
+    vi.stubEnv('DEMO', 'true');
+
+    expect((await open('/results', null)).headers.get('location')).toBe(
+      'http://localhost:3030/login/visitor?returnTo=%2Fresults',
+    );
+
+    vi.unstubAllEnvs();
+  });
+
   it("doesn't promise to repeat a form", async () => {
     expect((await open('/book', null, 'POST')).headers.get('location')).toBe('http://localhost:3030/login');
   });
