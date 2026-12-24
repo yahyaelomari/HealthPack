@@ -28,7 +28,8 @@ for a in "$@"; do case "$a" in
 esac; done
 
 out=.factory/quality; mkdir -p "$out"
-dock() { docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e SEMGREP_SEND_METRICS=off -v "$PWD:/src:ro" -w /src "$@"; }
+# SCAN_DNS=1.1.1.1 helps when the router doesn't find semgrep.dev, where the rules come from
+dock() { docker run --rm ${SCAN_DNS:+--dns "$SCAN_DNS"} --user "$(id -u):$(id -g)" -e HOME=/tmp -e SEMGREP_SEND_METRICS=off -v "$PWD:/src:ro" -w /src "$@"; }
 
 if [[ $mode == test-rules ]]; then
   dock "$SEMGREP_IMAGE" semgrep --test --metrics=off quality/semgrep; exit $?
