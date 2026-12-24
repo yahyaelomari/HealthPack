@@ -42,6 +42,7 @@ public class DocumentMaker {
         DocumentJob job = jobs.accept(command);
         if (job.isComplete()) {
             log.info("Document job {} was already complete", job.getId());
+            removeOtherFilesOf(job.getId()); // the first time may have stopped just before that
             return;
         }
         DocumentContent content = contents.of(job);
@@ -72,7 +73,11 @@ public class DocumentMaker {
         } catch (DataIntegrityViolationException | OptimisticLockingFailureException e) {
             log.info("Document job {} was completed by another copy of this service", jobId);
         }
-        // Also what an earlier try left behind when it stopped halfway
+        removeOtherFilesOf(jobId);
+    }
+
+    /** What another copy of the service made at the same time, or an earlier try that stopped halfway. */
+    private void removeOtherFilesOf(UUID jobId) {
         store.deleteAllExcept(jobs.storedKeyOf(jobId), jobId + "/");
     }
 

@@ -17,6 +17,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,13 @@ public class PdfRenderer {
     private static final int NORMAL = 400;
     private static final int BOLD = 700;
 
+    /**
+     * What XML can't hold, and the page is read as XML. Word, for example, puts such a character on the clipboard for a
+     * line break, and one in a dosage would mean that this document can never be made.
+     */
+    private static final Pattern NOT_IN_XML =
+            Pattern.compile("[^\\t\\n\\r\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]");
+
     private final ITemplateEngine templates;
     private final ClinicProperties clinic;
     private final Clock clock;
@@ -48,7 +56,8 @@ public class PdfRenderer {
         model.setVariable("practitioner", practitioner);
         model.setVariable("content", content);
         model.setVariable("issuedAt", clock.instant());
-        return toPdf(templates.process("pdf/" + type.getTemplate(), model));
+        String page = templates.process("pdf/" + type.getTemplate(), model);
+        return toPdf(NOT_IN_XML.matcher(page).replaceAll(" "));
     }
 
     /** Whatever the page asks for from elsewhere is refused, so no text in it can make this service fetch an address. */

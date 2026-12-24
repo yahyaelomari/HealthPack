@@ -113,6 +113,24 @@ class DocumentMakerTest extends AbstractIntegrationTest {
         assertThat(filesOf(job)).containsExactly(document.getObjectKey());
     }
 
+    /** The service stopped after the document was saved and before it had cleaned up. Then the command comes again. */
+    @Test
+    void whatAnEarlierTryLeftBehindIsRemovedWhenTheCommandComesAgain() {
+        when(patients.nameOf(PATIENT)).thenReturn(NAME);
+        RenderPdf command = command(PATIENT);
+        maker.make(command);
+        DocumentJob job = jobs.findByIdempotencyKey(command.idempotencyKey()).orElseThrow();
+        s3.putObject(
+                request -> request.bucket(BUCKET).key(job.getId() + "/of-an-earlier-try.pdf"),
+                RequestBody.fromString("an older version"));
+
+        maker.make(command);
+
+        assertThat(filesOf(job))
+                .containsExactly(
+                        documents.findByJobId(job.getId()).orElseThrow().getObjectKey());
+    }
+
     @Test
     void twoCopiesOfTheServiceAtTheSameMomentLeaveOneDocumentAndOneFile() throws Exception {
         RenderPdf command = command(PATIENT);
