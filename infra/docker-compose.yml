@@ -126,11 +126,18 @@ services:
       - "3000:3000"   # Grafana
       - "4317:4317"   # OTLP gRPC
       - "4318:4318"   # OTLP HTTP
+    environment:
+      ALERT_EMAIL: on-call@healthpack.example
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: mailpit:1025
+      GF_SMTP_FROM_ADDRESS: alerts@healthpack.example
     volumes:
       - observability-data:/data
       # The dashboard "HealthPack", from infra/grafana
       - ./grafana:/otel-lgtm/healthpack:ro
       - ./grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/healthpack.yaml:ro
+      # The alerts. Their emails land in Mailpit
+      - ./grafana/alerts.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/healthpack.yaml:ro
 
 volumes:
   postgres-data:
