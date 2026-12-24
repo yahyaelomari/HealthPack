@@ -6,6 +6,8 @@
 
 The gateway has the same for each route, and a time limit for the first byte of an answer. A browser gets a 503 or a 504 with a text that can be shown.
 
+Spring Cloud's breaker brings a second guard along, a bulkhead that lets only 25 calls through at once. It is switched off. The 26th call failed although the service was fine, and those failures opened the breaker for everybody. A [load test](../load-tests.md) found it.
+
 **What counts as a failure.** Only an outage: `UNAVAILABLE`, `DEADLINE_EXCEEDED`, no connection. A `NOT_FOUND` or a 503 that a service gave on purpose is an answer.
 
 **Consequences.**

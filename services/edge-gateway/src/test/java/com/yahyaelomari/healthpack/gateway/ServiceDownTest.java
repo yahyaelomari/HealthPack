@@ -14,6 +14,11 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +36,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import reactor.netty.http.client.HttpClient;
+import reactor.netty.transport.NameResolverProvider;
 
 /** What a caller sees, and what a service gets to feel, when that service is down, broken or slow. */
 @SpringBootTest(
@@ -40,6 +47,8 @@ import org.springframework.test.web.reactive.server.WebTestClient;
             "AUDIT_RESPONSE_TIMEOUT_MS=5000",
             "healthpack.circuit-breaker.quiet-time=300ms",
             "BILLING_SERVICE_URI=http://localhost:1", // nobody listens there
+            "RATE_LIMIT_PER_SECOND=1000", // a Redis of development may run here, and this is not about the limit
+            "RATE_LIMIT_BURST=1000",
         })
 @AutoConfigureMetrics
 @AutoConfigureWebTestClient
@@ -47,10 +56,11 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 class ServiceDownTest {
 
     private static final int ENOUGH_CALLS = 10;
+    private static final int MANY_PEOPLE = 100;
     private static final String PATIENT = "/api/v1/patients/123";
 
     private static final WireMockServer SERVICE =
-            new WireMockServer(WireMockConfiguration.options().dynamicPort());
+            new WireMockServer(WireMockConfiguration.options().dynamicPort().containerThreads(MANY_PEOPLE + 20));
 
     @Autowired
     private WebTestClient caller;
@@ -60,6 +70,9 @@ class ServiceDownTest {
 
     @Autowired
     private MeterRegistry meters;
+
+    @Autowired
+    private HttpClient toTheServices;
 
     @DynamicPropertySource
     static void services(DynamicPropertyRegistry properties) {
@@ -130,6 +143,19 @@ class ServiceDownTest {
     }
 
     @Test
+    void manyPeopleAtTheSameMomentAreNoOutage() throws Exception {
+        SERVICE.stubFor(get(anyUrl()).willReturn(aResponse().withFixedDelay(200)));
+
+        List<Future<Integer>> answers;
+        try (ExecutorService people = Executors.newFixedThreadPool(MANY_PEOPLE)) {
+            answers = people.invokeAll(Collections.nCopies(MANY_PEOPLE, () -> statusOf(PATIENT)));
+        }
+
+        assertThat(answers).extracting(Future::get).containsOnly(200);
+        assertThat(open("patient-service")).isZero();
+    }
+
+    @Test
     void anErrorThatAServiceAnswersWithIsPassedOnAndIsNoOutage() {
         SERVICE.stubFor(get(anyUrl()).willReturn(aResponse().withStatus(503).withBody("its own words")));
         ask(2 * ENOUGH_CALLS);
@@ -142,6 +168,14 @@ class ServiceDownTest {
                 .expectBody(String.class)
                 .isEqualTo("its own words");
         assertThat(open("patient-service")).isZero();
+    }
+
+    @Test
+    void theGatewayTakesTurnsBetweenTheCopiesOfAServiceAndSoonFindsNewOnes() {
+        NameResolverProvider addresses = toTheServices.configuration().getNameResolverProvider();
+
+        assertThat(addresses.isRoundRobinSelection()).isTrue();
+        assertThat(addresses.cacheMaxTimeToLive()).isEqualTo(Duration.ofSeconds(5));
     }
 
     private void ask(int times) {
