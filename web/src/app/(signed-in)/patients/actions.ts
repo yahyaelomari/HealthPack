@@ -34,7 +34,8 @@ export async function register(before: Sent | null, form: FormData): Promise<Sen
   }
   const answer = await answerTo(patients().POST('/api/v1/patients', { body: requestOf(values) }));
   if (!answer.ok) {
-    return { values, asked, problem: answer.problem };
+    // Without "asked", so the next try looks again. When only the answer got lost, it finds the record that was made
+    return { values, problem: answer.problem };
   }
   redirect(`/patients/${answer.data.id}?new`);
 }

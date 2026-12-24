@@ -47,6 +47,11 @@ function toLogin(request: NextRequest): NextResponse {
   if (request.headers.get('accept') === 'text/event-stream') {
     return new NextResponse(null, { status: 401 });
   }
+  // A button on an open page. It couldn't follow a redirect to Keycloak either. Without a login the gateway refuses what
+  // it asks for, and the page then says that the login has ended, with everything still there that was typed
+  if (request.method === 'POST' && request.headers.has('next-action')) {
+    return carryOn(request);
+  }
   const { appUrl } = settings();
   const login = new URL(`${appUrl}/login`);
   // A form can't be sent again after the login, so only a page is worth returning to.

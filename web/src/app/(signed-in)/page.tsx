@@ -1,29 +1,27 @@
-import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { NotLinked } from '@/components/not-linked';
 import { ProblemNote } from '@/components/problem-note';
-import { me } from '@/lib/me';
-import { AdminHome } from './admin-home';
-import { PatientHome } from './patient-home';
-import { PharmacyCounter } from './pharmacy-counter';
-import { PractitionerDay } from './practitioner-day';
+import { type Me, me } from '@/lib/me';
 
-export const metadata: Metadata = { title: 'Home' };
-
-/** Each role starts with what it needs most: the next appointment, today's list, the counter of the pharmacy, or a patient. */
-export default async function Home({ searchParams }: PageProps<'/'>) {
-  const [who, { day }] = await Promise.all([me(), searchParams]);
+/** Leads everybody to what they need most. Whoever works here and is a patient too begins with the work. */
+export default async function Start() {
+  const who = await me();
   if (!who.ok) {
     return <ProblemNote problem={who.problem} />;
   }
-  const { patientId, practitionerId, roles } = who.data;
-  if (patientId) {
-    return <PatientHome patientId={patientId} />;
-  }
+  const first = firstPageOf(who.data);
+  return first ? redirect(first) : <NotLinked roles={who.data.roles} />;
+}
+
+function firstPageOf({ patientId, practitionerId, roles }: Me): string | null {
   if (practitionerId) {
-    return <PractitionerDay practitionerId={practitionerId} day={day} />;
+    return '/today';
   }
   if (roles.includes('PHARMACIST')) {
-    return <PharmacyCounter />;
+    return '/counter';
   }
-  return roles.includes('ADMIN') ? <AdminHome /> : <NotLinked roles={roles} />;
+  if (roles.includes('ADMIN')) {
+    return '/patients';
+  }
+  return patientId && '/home';
 }

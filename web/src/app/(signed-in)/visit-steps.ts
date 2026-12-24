@@ -16,6 +16,6 @@ export async function takeStep(id: string, step: Step): Promise<Problem | null> 
   if (!answer.ok) {
     return answer.problem;
   }
-  revalidatePath('/');
+  revalidatePath('/today');
   return null;
 }

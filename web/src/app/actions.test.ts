@@ -191,7 +191,7 @@ describe("the steps of a practitioner's day", () => {
     });
 
     expect(await takeStep('a1', 'confirm')).toBeNull();
-    expect(revalidatePath).toHaveBeenCalledWith('/');
+    expect(revalidatePath).toHaveBeenCalledWith('/today');
     expect(await takeStep('a1', 'complete')).toMatchObject({ detail: 'Not confirmed yet' });
   });
 });

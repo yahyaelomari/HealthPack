@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { answerTo, audit } from '@/lib/gateway';
+import { answerTo, audit, patiently } from '@/lib/gateway';
 import { settings } from '@/lib/settings';
 
 /** Passes the file on while it is being written, so a long history doesn't fill the memory here either. */
@@ -12,6 +12,7 @@ export async function GET(
     audit().GET('/api/v1/audit/patients/{patientId}/export', {
       params: { path: { patientId: id } },
       parseAs: 'stream',
+      fetch: patiently,
     }),
   );
   if (!answer.ok) {

@@ -179,7 +179,7 @@ export async function finishVisit(id: string): Promise<Problem | null> {
     // The visit is what counts. If this fails, the day's list still offers "Mark as done"
     await answerTo(scheduling().POST('/api/v1/appointments/{id}/complete', { params: { path: { id: appointmentId } } }));
   }
-  return redirect('/');
+  return redirect('/today');
 }
 
 export async function cancelVisit(id: string, form: FormData): Promise<Problem | null> {
@@ -195,9 +195,10 @@ export async function cancelVisit(id: string, form: FormData): Promise<Problem |
 
 /** The page loads the visit again, so it shows what the service saved. */
 function shownAgain(answer: Answer<unknown>): Problem | null {
-  if (!answer.ok) {
-    return answer.problem;
+  // Also after an outage: what was sent may have been saved, and only the answer got lost. Whoever sees it there doesn't
+  // send it a second time
+  if (answer.ok || answer.problem.status >= 500) {
+    revalidatePath('/visits', 'layout');
   }
-  revalidatePath('/visits', 'layout');
-  return null;
+  return answer.ok ? null : answer.problem;
 }

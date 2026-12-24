@@ -26,7 +26,7 @@ export default async function NewVisit({ searchParams }: PageProps<'/visits/new'
   return typeof patient === 'string' ? (
     <Start of={{ patientId: patient }} patientId={patient} reason={null} />
   ) : (
-    redirect('/')
+    redirect('/today')
   );
 }
 

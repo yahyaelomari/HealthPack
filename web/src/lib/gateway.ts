@@ -17,6 +17,8 @@ import { readSession } from './session';
 import { settings } from './settings';
 
 const MILLISECONDS_TO_ANSWER = 10_000;
+/** As long as the gateway waits for audit-service, and a moment more, so that its answer arrives and not our own. */
+const MILLISECONDS_FOR_THE_WHOLE_LOG = 125_000;
 
 /** What openapi-fetch gives back: one of the two bodies, and the response they came in. */
 interface Reply<T> {
@@ -25,17 +27,30 @@ interface Reply<T> {
   response: Response;
 }
 
-/** Calls the gateway as the person who is logged in. Nothing is cached: these are patient records. */
-export async function asCaller(request: Request): Promise<Response> {
+/** Calls the gateway as the person who is logged in. */
+export function asCaller(request: Request): Promise<Response> {
+  return send(request, AbortSignal.timeout(MILLISECONDS_TO_ANSWER));
+}
+
+/** The same for what reads the whole audit log, which only grows. Once the answer begins, it may take as long as it needs. */
+export async function patiently(request: Request): Promise<Response> {
+  const tooLate = new AbortController();
+  const timer = setTimeout(() => tooLate.abort(), MILLISECONDS_FOR_THE_WHOLE_LOG);
+  try {
+    return await send(request, tooLate.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Nothing is cached: these are patient records. */
+async function send(request: Request, signal: AbortSignal): Promise<Response> {
   const session = await readSession(await cookies());
   const headers = new Headers(request.headers);
   if (session) {
     headers.set('Authorization', `Bearer ${session.accessToken}`);
   }
-  return fetch(new Request(request, { headers }), {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(MILLISECONDS_TO_ANSWER),
-  });
+  return fetch(new Request(request, { headers }), { cache: 'no-store', signal });
 }
 
 function options(): ClientOptions {

@@ -15,7 +15,7 @@ interface Entry {
 }
 
 const PAGES: Entry[] = [
-  { href: '/', label: 'Home', role: 'PATIENT' },
+  { href: '/home', label: 'Home', role: 'PATIENT' },
   { href: '/book', label: 'Book', role: 'PATIENT' },
   { href: '/appointments', label: 'Appointments', role: 'PATIENT' },
   { href: '/record', label: 'Record', role: 'PATIENT' },
@@ -25,11 +25,11 @@ const PAGES: Entry[] = [
   { href: '/chat', label: 'Chat', role: 'PATIENT' },
   { href: '/invoices', label: 'Invoices', role: 'PATIENT' },
   { href: '/messages', label: 'Settings', role: 'PATIENT', also: '/privacy' },
-  { href: '/', label: 'Today', role: 'PRACTITIONER', also: '/visits' },
+  { href: '/today', label: 'Today', role: 'PRACTITIONER', also: '/visits' },
   { href: '/records', label: 'Patients', role: 'PRACTITIONER' },
   { href: '/chat', label: 'Chat', role: 'PRACTITIONER' },
-  { href: '/', label: 'Hand out', role: 'PHARMACIST' },
-  { href: '/', label: 'Patients', role: 'ADMIN', also: '/patients' },
+  { href: '/counter', label: 'Hand out', role: 'PHARMACIST' },
+  { href: '/patients', label: 'Patients', role: 'ADMIN' },
   { href: '/practitioners', label: 'Practitioners', role: 'ADMIN' },
   { href: '/billing', label: 'Billing', role: 'ADMIN' },
   { href: '/audit', label: 'Audit log', role: 'ADMIN' },
@@ -43,7 +43,9 @@ export function Navigation({ roles }: Readonly<{ roles: Role[] }>) {
   const path = usePathname();
   const list = useId();
   const [open, setOpen] = useState(false);
-  const pages = PAGES.filter((page) => roles.includes(page.role));
+  const mine = PAGES.filter((page) => roles.includes(page.role));
+  // Somebody who works here and is a patient too has one chat, not two
+  const pages = mine.filter(({ href }, at) => mine.findIndex((page) => page.href === href) === at);
   const current = pages.find(({ href, also }) => isOpen(path, href) || (also !== undefined && isOpen(path, also)));
   return (
     <nav className={pages.length > FEW ? styles.many : styles.few} aria-label="Main">
@@ -58,7 +60,7 @@ export function Navigation({ roles }: Readonly<{ roles: Role[] }>) {
       </button>
       <ul id={list} className={styles.list} data-open={open}>
         {pages.map((page) => (
-          <li key={page.label}>
+          <li key={page.href}>
             <Link href={page.href} aria-current={page === current ? 'page' : undefined} onClick={() => setOpen(false)}>
               {page.label}
             </Link>
@@ -70,5 +72,5 @@ export function Navigation({ roles }: Readonly<{ roles: Role[] }>) {
 }
 
 function isOpen(path: string, href: string): boolean {
-  return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
+  return path === href || path.startsWith(`${href}/`);
 }

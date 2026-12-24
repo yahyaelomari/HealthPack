@@ -5,12 +5,14 @@ import { verySoon } from '../times';
 test('2 A visit: from the appointment to the patient’s record', async ({ enter }) => {
   // It waits until the appointment begins, because a visit can't be started before
   test.setTimeout(12 * 60_000);
-  const practitioner = await newPractitioner(enter, verySoon());
+  const { hours, on } = verySoon();
+  const practitioner = await newPractitioner(enter, hours);
   const patient = await newPatient(enter, 'Clara');
   const patientsPage = await enter(patient.login);
   await book(patientsPage, practitioner, 'A sore throat');
 
   const page = await enter(practitioner.login);
+  await page.goto(`/today?day=${on}`); // shortly before midnight, that is tomorrow
   const row = page.getByRole('row').filter({ hasText: patient.name });
   await test.step('the practitioner confirms the appointment', async () => {
     await row.getByRole('button', { name: 'Confirm' }).click();
