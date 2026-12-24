@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The whole production setup on this computer, checked from outside like a visitor would see it, then removed. Uses
-# ports of its own and no data of the development setup. Called by scripts/production.sh try [keep] [vault].
+# ports of its own and no data of the development setup. Called by scripts/production.sh try [keep] [vault] [demo].
 set -euo pipefail
 cd "$(dirname "$0")"
 source ../../quality/images.env
 domain=healthpack.test; project=healthpack-try; here=generated/try; failed=0
-files=(-f compose.yaml -f try.compose.yaml); keep=""; vault=""
-for word in "$@"; do case "$word" in keep) keep=1 ;; vault) vault=1 ;; *) echo "try: what is $word?" >&2; exit 2 ;; esac; done
+files=(-f compose.yaml -f try.compose.yaml); keep=""; vault=""; demo=false
+for word in "$@"; do case "$word" in keep) keep=1 ;; vault) vault=1 ;; demo) demo=true ;; *) echo "try: what is $word?" >&2; exit 2 ;; esac; done
 [[ ! -e "$here" ]] || rm -r "$here"
 mkdir -p generated
 chmod 700 generated
@@ -16,6 +16,7 @@ chmod 700 generated
 cat >> "$here/settings" <<END
 IMAGES=healthpack
 VERSION=local
+DEMO=$demo
 CLINIC_TIME_ZONE=Europe/Paris
 HTTP_PORT=127.0.0.1:18080
 HTTPS_PORT=127.0.0.1:18443
@@ -102,7 +103,7 @@ password=$(COMPOSE_ARGUMENTS="-p $project ${files[*]} --env-file $here/settings"
 page=$(visit "$domain" "$password" "$(openssl rand -hex 12)" <<'END'
 get() { curl -s -m 20 --cacert /ca.pem -b /tmp/jar -c /tmp/jar -L "$@"; }
 form() { grep -o 'action="[^"]*"' | head -1 | cut -d'"' -f2 | sed 's/&amp;/\&/g'; }
-login=$(get "https://$1/" | form)
+login=$(get "https://$1/login" | form)
 choose=$(get --data-urlencode username=try.admin --data-urlencode "password=$2" "$login" | form)
 get -d "password-new=$3" -d "password-confirm=$3" "$choose" -w '\nat %{url_effective} %{http_code}\n'
 END

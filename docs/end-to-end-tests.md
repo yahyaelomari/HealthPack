@@ -25,7 +25,7 @@ It needs 10 GB of free memory and about ten minutes. Most of that is starting: o
 
 ## How it works
 
-1. `scripts/production.sh try keep` starts the same files as on a real server, with the images from `scripts/images.sh`, a mailbox and a storage. See [deployment.md](deployment.md).
+1. `scripts/production.sh try keep demo` starts the same files as on a real server, with the images from `scripts/images.sh`, a mailbox and a storage. See [deployment.md](deployment.md).
 2. The script makes users in Keycloak: administrators, a pharmacist, patients and practitioners. Everything else happens in the web app. The administrator of each flow registers the patient and the practitioner, and says which login is theirs.
 3. Playwright runs in a container on the network of the setup, where `healthpack.test` leads to Caddy. The browser finds the two public addresses and the storage of the documents, and nothing else. So a page that needs an internal address fails here, as it would for a visitor.
 4. The setup is a demo from the beginning, so the flows run next to its invented people. At the end the demo starts over, everything the flows made has to be gone, and flow 8 visits what is left.
@@ -46,7 +46,7 @@ cd e2e && npx playwright show-trace --host localhost ../.factory/e2e/failed/<flo
 Look at the pictures first, then at the log of a service: `docker logs healthpack-try-<service>-1`. For that the setup has to stay:
 
 ```bash
-scripts/production.sh try keep             # once
+scripts/production.sh try keep demo        # once
 scripts/e2e.sh --running                   # as often as you like, all flows
 scripts/e2e.sh --running booking           # or one, by a part of its file name
 docker compose -p healthpack-try down -v   # at the end

@@ -4,7 +4,7 @@
 #
 #   scripts/e2e.sh                    starts the setup as a demo, runs every flow, puts the demo back to its beginning,
 #                                     tries it like a visitor, and removes the setup again
-#   scripts/e2e.sh --running [flow]   uses a setup that is up already (scripts/production.sh try keep), for writing
+#   scripts/e2e.sh --running [flow]   uses a setup that is up already (scripts/production.sh try keep demo), for writing
 #                                     tests. With a flow, such as "booking", only that one
 #
 # Needs the images of scripts/images.sh and 10 GB of free memory. What failed is in .factory/e2e/failed/
@@ -24,9 +24,9 @@ if [[ -z "$running" ]]; then
   free=$(awk '/MemAvailable/ {print int($2 / 1048576)}' /proc/meminfo)
   (( free >= 10 )) || { echo "e2e: this needs 10 GB of free memory, and there are $free" >&2; exit 2; }
   trap remove EXIT
-  scripts/production.sh try keep
+  scripts/production.sh try keep demo
 fi
-[[ -n "$(containers)" ]] || { echo "e2e: no setup is up. scripts/production.sh try keep starts it" >&2; exit 2; }
+[[ -n "$(containers)" ]] || { echo "e2e: no setup is up. scripts/production.sh try keep demo starts it" >&2; exit 2; }
 
 # The people of this run. Keycloak has the logins, so its own command line makes them. The services know nobody yet:
 # registering them is part of the flows
