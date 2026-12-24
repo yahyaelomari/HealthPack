@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
 import org.apache.kafka.common.serialization.StringSerializer;
@@ -37,6 +38,8 @@ import tools.jackson.databind.json.JsonMapper;
         properties = {
             "spring.kafka.listener.auto-startup=true",
             "spring.kafka.consumer.properties.metadata.max.age.ms=500", // how often it looks for the topics
+            "healthpack.scheduled-jobs.enabled=true", // one of them reads again after a withdrawal
+            "healthpack.ai.read-again-interval=500ms",
         })
 @DirtiesContext // otherwise it goes on reading next to the tests that follow
 @ExtendWith(OutputCaptureExtension.class)
@@ -112,6 +115,22 @@ class ListenersTest extends AbstractIntegrationTest {
             assertThat(stored.questionsOf(patient)).isZero();
             assertThat(stored.piecesOf(patient)).containsExactly("Potassium was normal.");
         });
+    }
+
+    /** Only the first patient needs Voyage again. The erasure of the second one must not wait for that. */
+    @Test
+    void anErasureNeverWaitsForTheDocumentsOfSomebodyElse() throws IOException {
+        OtherServices.document(patient, "Potassium was normal.");
+        UUID other = OtherServices.patient();
+        stored.question(other, "How was my potassium?", Instant.now());
+        VOYAGE.failsWith(Collections.nCopies(100, 401).toArray(Integer[]::new));
+
+        send("healthpack.consents", consent(1));
+        send("healthpack.consents", consent(1).replace(patient.toString(), other.toString()));
+
+        await().atMost(LONG_ENOUGH)
+                .untilAsserted(() -> assertThat(stored.questionsOf(other)).isZero());
+        assertThat(stored.piecesOf(patient)).isEmpty();
     }
 
     @Test

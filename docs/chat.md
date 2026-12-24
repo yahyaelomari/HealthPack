@@ -66,16 +66,19 @@ What arrives in a room has a `kind`:
 
 An error has the `status` and the `detail` that the REST API would give, and the `clientId` if it was about a message. It doesn't end the connection. A frame over 16 KB does.
 
+A connection has at most 20 subscriptions, each with an `id` of its own. One more gets the error 429, and `UNSUBSCRIBE` makes room again. Each subscription is a queue in RabbitMQ, which also carries the notices and the PDF jobs.
+
 What an app has to take care of:
 - **Subscribe first, then load the history.** The other way round, a message in between is missed.
 - **The same `clientId` when it sends a message again.** Then the message is there once, however often it was sent.
 - **A heartbeat every 10 seconds.** After 30 seconds without a sign of life somebody counts as away.
 - **A new ticket after half an hour.** The connection then ends with the code 4000, and the app connects again.
+- **Not again by itself after the code 4001.** A login may have ten connections to one copy of the service, and one more ends the oldest with this code. If that one came back by itself, it would end the next one, and the tabs would push each other out for ever. So it waits until somebody looks at that tab again.
 - **The text is plain text**, and must never be shown as HTML.
 
 ## Whoever isn't connected
 
-If the reader has no open connection, notification-service writes to them that a message waits, and not what it says. That happens once until they have read it, not once per message. After a day the notice is no longer sent.
+If the reader has no open connection, notification-service writes to them that a message waits, and not what it says. That doesn't happen once per message: each room gives at most one notice for every 24 hours, counted from the first message they haven't read, and only when a new message comes. So a notice that got lost doesn't silence the room for ever. A notice that couldn't be sent within a day is dropped.
 
 When a phone loses its network without a goodbye, its owner counts as connected for up to 30 more seconds. A message in this time causes no notice. The next one does.
 
@@ -112,4 +115,5 @@ Start identity, patient, scheduling and chat-service, and run `scripts/demo-data
 |---|---|
 | `CHAT_ALLOWED_ORIGINS` | `http://localhost:3030`, where the web app runs. Several with commas |
 | `CHAT_MESSAGES_PER_MINUTE` | `30` for each login |
+| `CHAT_CONNECTIONS_PER_LOGIN` | `10` for each login on one copy of the service. A practitioner needs two for a tab with a chat |
 | `RABBITMQ_STOMP_PORT` | `61613`. RabbitMQ needs the plugin `rabbitmq_stomp` |

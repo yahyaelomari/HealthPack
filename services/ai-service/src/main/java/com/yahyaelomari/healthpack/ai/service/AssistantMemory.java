@@ -4,6 +4,7 @@ import com.yahyaelomari.healthpack.ai.domain.Piece;
 import com.yahyaelomari.healthpack.ai.repository.DocumentPieces;
 import com.yahyaelomari.healthpack.ai.repository.PatientLock;
 import com.yahyaelomari.healthpack.ai.repository.QuestionLog;
+import com.yahyaelomari.healthpack.ai.repository.ReadAgainList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ public class AssistantMemory {
     private final PatientLock lock;
     private final DocumentPieces pieces;
     private final QuestionLog questions;
+    private final ReadAgainList readAgain;
 
     @Transactional(readOnly = true)
     public boolean knows(UUID documentId) {
@@ -43,5 +45,15 @@ public class AssistantMemory {
         lock.hold(patientId);
         pieces.deleteAllOf(patientId);
         questions.deleteAllOf(patientId);
+    }
+
+    /**
+     * The same after a withdrawal, which can be an old one. If the patient has allowed it again since, their documents
+     * have to be read once more, and {@link ReadAgainJob} finds that out.
+     */
+    @Transactional
+    public void eraseAndReadAgain(UUID patientId) {
+        erase(patientId);
+        readAgain.add(patientId);
     }
 }

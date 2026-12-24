@@ -19,6 +19,7 @@ interface Alert {
  */
 export function LabAlerts({ address }: Readonly<{ address: string }>) {
   const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [loggedOut, setLoggedOut] = useState(false);
 
   useEffect(() => {
     const put = (alert: Alert) =>
@@ -38,7 +39,7 @@ export function LabAlerts({ address }: Readonly<{ address: string }>) {
           );
         },
       },
-      onState: () => undefined,
+      onState: (state) => setLoggedOut(state === 'logged-out'),
     });
     return () => connection.close();
   }, [address]);
@@ -47,6 +48,11 @@ export function LabAlerts({ address }: Readonly<{ address: string }>) {
   // Always there, because screen readers only announce what changes inside
   return (
     <div role="alert" className={styles.alerts}>
+      {loggedOut && (
+        <p className={styles.alert}>
+          Your login has ended, so dangerous lab results don’t show up here. Load the page again to log in.
+        </p>
+      )}
       {alerts.map(({ labOrderId, dangerous }) => (
         <section key={labOrderId} className={styles.alert}>
           <div>

@@ -231,6 +231,9 @@ function stateInWords(state: LiveState, online: boolean | null, name: string): s
   if (state === 'logged-out') {
     return 'Your login has ended. Load the page again to log in.';
   }
+  if (state === 'elsewhere') {
+    return 'You have this open in too many places. Come back to this page to go on here.';
+  }
   if (state === 'connecting') {
     return 'Connecting…';
   }

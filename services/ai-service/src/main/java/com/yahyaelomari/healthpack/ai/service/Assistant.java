@@ -32,9 +32,9 @@ import org.springframework.stereotype.Service;
 /**
  * Answers a question from the patient's own documents.
  *
- * <p>The row of the question is written before the consent is checked, and the answer can only be saved to that row. When
- * the patient takes the consent back at any moment after the check, the row is erased, and the answer has nowhere to go.
- * So nothing is left behind, however the two meet.
+ * <p>The row of the question is written before the consent is checked, and the answer can only be saved to that row. The
+ * consent is checked again right before that. When the patient takes it back at any moment after the last check, the fact
+ * about it erases the row, with the answer or before it arrives. So nothing is left behind, however the two meet.
  */
 @Slf4j
 @Service
@@ -93,7 +93,9 @@ public class Assistant {
                 .orElseThrow(() -> new UnavailableException("Patient " + question.patientId() + " is unknown"));
         String text = identifiers.removeFrom(question.text());
         Answer answer = write(question, text, identifiers, listener);
-        if (!questions.finish(question, text, answer, clock.instant())) {
+        // Once more, because writing takes a while, and the fact that erases the row can be late
+        if (!consents.allowsAssistant(question.patientId())
+                || !questions.finish(question, text, answer, clock.instant())) {
             throw new ConsentNeededException(question.patientId());
         }
         return answer;

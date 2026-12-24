@@ -4,8 +4,9 @@
 
 **Decision.** ai-service keeps the documents of patients who allow it in pieces, without names, and lets Claude answer only from the pieces that fit the question.
 
-- **Consent is asked before every use and never kept.** Once before a document is read, once more after its pieces are saved, and once for each question. No answer from identity-service counts as a no.
+- **Consent is asked before every use and never kept.** Once before a document is read, once more after its pieces are saved, and twice for each question: before anything is done with it, and before its answer is saved. No answer from identity-service counts as a no.
 - **The second look closes a race.** New documents and withdrawals come through two Kafka topics, so they have no order between them. A document could be saved just after everything about the patient was erased. Whoever saves pieces therefore looks again, and erases them when the consent is gone. If the service stops in between, Kafka brings the document again, and the first look erases them.
+- **An erasure waits for nobody.** It needs only our own database. When a withdrawal is read late, the patient may have allowed the assistant again, and then their documents have to be read once more. That can wait for Voyage, so the erasure only leaves a note about it, and a job does the reading.
 - **An answer has nowhere to go after a withdrawal.** The row of a question is written before the consent is checked, without any text. The answer can only be saved to that row. A withdrawal deletes the row, so an answer that was still being written is lost.
 - **Names and other identifiers are taken out before anything leaves or is saved,** in documents, questions and the conversation before them. [The page about the assistant](../ai-assistant.md) says what this can miss.
 - **Every statement has a source.** Each piece goes to Claude as a document with citations switched on. Claude's API gives the exact words back, and ai-service knows from which document and page they come. When the search finds nothing, the answer is a fixed sentence and no model is asked.

@@ -7,7 +7,6 @@ import com.yahyaelomari.healthpack.chat.repository.ChatMessageRepository;
 import com.yahyaelomari.healthpack.common.outbox.Outbox;
 import java.time.Duration;
 import java.util.Map;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -29,17 +28,19 @@ public class ReaderNotices {
     /** @param message the reader isn't connected, so they don't see it now */
     public void waiting(ChatRoom room, ChatMessage message) {
         Side reader = room.readerOf(message.getSender());
-        // Named after the first unread one, all messages until they read have the same key, and notification-service
-        // takes a key once. So a person gets one notice and not ten
-        UUID firstUnread = messages.findFirstByRoomIdAndSenderNotAndSentAtAfterOrderBySentAt(
+        // notification-service takes a key once. It is named after the first unread message, so all messages until they
+        // read have the same one, and a person gets one notice and not ten. It changes after each whole day, because a
+        // notice can get lost, and then they would never hear of this room again
+        ChatMessage firstUnread = messages.findFirstByRoomIdAndSenderNotAndSentAtAfterOrderBySentAt(
                         room.getId(), reader, room.readUntil(reader))
-                .orElse(message)
-                .getId();
+                .orElse(message);
+        long days =
+                Duration.between(firstUnread.getSentAt(), message.getSentAt()).toDays();
         outbox.add(
                 QUEUE,
                 "chat-message",
                 new SendNotification(
-                        "chat-message:" + room.getId() + ":" + firstUnread,
+                        "chat-message:" + room.getId() + ":" + firstUnread.getId() + ":" + days,
                         reader,
                         reader == Side.PATIENT ? room.getPatientId() : room.getPractitionerId(),
                         "CHAT_MESSAGE",

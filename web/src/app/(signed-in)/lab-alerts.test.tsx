@@ -62,6 +62,16 @@ it('shows the same report once, and hides it when it was seen', async () => {
   expect(screen.getByRole('link', { name: 'Open the report' })).toHaveAttribute('href', '/results/o2');
 });
 
+it('says that nothing arrives any more when the login has ended', async () => {
+  render(<LabAlerts address="ws://localhost/ws/chat" />);
+  await act(async () => wishes.onState('elsewhere'));
+  expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+
+  await act(async () => wishes.onState('logged-out'));
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Your login has ended');
+});
+
 it('closes the connection when it goes away', () => {
   render(<LabAlerts address="ws://localhost/ws/chat" />).unmount();
 

@@ -1,7 +1,7 @@
 import { Client, ReconnectionTimeMode } from '@stomp/stompjs';
 import type { Answer } from './answer';
 
-export type LiveState = 'connecting' | 'live' | 'logged-out';
+export type LiveState = 'connecting' | 'live' | 'elsewhere' | 'logged-out';
 
 export interface Live {
   /** False when there is no connection right now. Then nothing was sent. */
@@ -21,8 +21,14 @@ interface Wishes {
 
 const HEARTBEAT = 10_000;
 const LONGEST_WAIT = 30_000;
+/** This login has opened too many connections, and this one was the oldest. */
+const OPENED_ELSEWHERE = 4001;
 
-/** Keeps a live connection open until it is closed: after half an hour and after every loss it connects again. */
+/**
+ * Keeps a live connection open until it is closed: after half an hour and after every loss it connects again. Only when
+ * it had to go because of other tabs, it waits until somebody comes back to this one. By itself it would end the next
+ * tab, which would come back too, and so on for ever.
+ */
 export function goLive({ address, ticket, listen, onState }: Wishes): Live {
   const client = new Client({
     heartbeatIncoming: HEARTBEAT,
@@ -53,8 +59,27 @@ export function goLive({ address, ticket, listen, onState }: Wishes): Live {
     );
     onState('live');
   };
-  client.onWebSocketClose = () => {
-    if (client.active) {
+  const comeBack = () => {
+    if (!document.hidden) {
+      stopWaiting();
+      onState('connecting');
+      client.activate();
+    }
+  };
+  const stopWaiting = () => {
+    document.removeEventListener('visibilitychange', comeBack);
+    window.removeEventListener('focus', comeBack);
+  };
+  client.onWebSocketClose = (end?: CloseEvent) => {
+    if (!client.active) {
+      return;
+    }
+    if (end?.code === OPENED_ELSEWHERE) {
+      void client.deactivate();
+      document.addEventListener('visibilitychange', comeBack);
+      window.addEventListener('focus', comeBack);
+      onState('elsewhere');
+    } else {
       onState('connecting');
     }
   };
@@ -70,6 +95,9 @@ export function goLive({ address, ticket, listen, onState }: Wishes): Live {
       });
       return true;
     },
-    close: () => void client.deactivate(),
+    close: () => {
+      stopWaiting();
+      void client.deactivate();
+    },
   };
 }

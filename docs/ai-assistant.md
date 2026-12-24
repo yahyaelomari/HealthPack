@@ -24,13 +24,15 @@ sequenceDiagram
 
 A document that comes again replaces its pieces. `consent.granted` reads all documents that were there before. `consent.withdrawn` erases every piece, and every question with its answer.
 
-When something is down, Kafka brings the fact again. A document that can never be read, for example a damaged one, is skipped with its ID in the log, because it would hold up all the others.
+An erasure waits for nothing but the database of ai-service, so it also happens while Voyage or another service is down. In the same transaction it notes that this patient has to be read again, because they may have allowed it again in the meantime. A job goes through these notes every minute. For a patient who still doesn't allow it, that ends at once. When something is down, it tries that patient again after 10 minutes and goes on with the next one.
+
+When something is down while a new document or a new consent is read, Kafka brings the fact again. A document that can never be read, for example a damaged one, is skipped with its ID in the log, because it would hold up all the others.
 
 ## Answering a question
 
 chat-service calls `AiAssistantService.Ask` and gets the text while it is written.
 
-1. Is it allowed? Asked for each question, right now.
+1. Is it allowed? Asked for each question, right now, and again before the answer is saved. If nobody knows at that moment, there is no answer.
 2. Is there a question left for today? 30 for each patient. Another try of the same question isn't counted again.
 3. Names go out of the question and of what was said before.
 4. Voyage turns the question into a vector, and PostgreSQL finds the 8 closest pieces of this patient. If none is close enough, the answer is a fixed sentence.
@@ -44,7 +46,7 @@ chat-service calls `AiAssistantService.Ask` and gets the text while it is writte
 | `INVALID_ARGUMENT` | A malformed ID, or a question that is empty or has more than 2000 characters |
 | `UNAVAILABLE` | Something is down, no key is set, Claude refused or stopped early, or it took more than 110 seconds |
 
-An answer counts only when it is complete. When the patient leaves, the call to Claude is cancelled too.
+An answer counts only when it is complete. When the patient leaves the chat, it is still written to its end, and they get a notice that it is there. Only when chat-service itself stops waiting, the call to Claude is cancelled.
 
 `GET /api/v1/ai/questions?patientId=` shows a patient what they asked in the last 30 days. After that it is deleted. Nobody else can see it, no practitioner and no administrator.
 
@@ -76,6 +78,7 @@ Anthropic keeps what `claude-opus-5-6` is asked for up to 30 days, to find misus
 | `AI_MODEL`, `AI_EFFORT` | `claude-opus-5-6`, `medium` | Which model answers, and how much it thinks first |
 | `AI_QUESTIONS_PER_DAY` | 30 | For each patient |
 | `AI_LEAST_SIMILARITY` | 0.3 | How close a piece has to be, from -1 to 1. A guess so far |
+| `AI_READ_AGAIN_INTERVAL` | `1m` | How often the job looks for patients to read again after a withdrawal |
 
 Metrics: `healthpack.ai.tokens` by kind (`input`, `cache-read`, `cache-write`, `output`) and `healthpack.ai.first-word`, the time until something appears. If `cache-read` stays at 0, Claude's cache doesn't work, and every question pays for the instructions again.
 
