@@ -24,3 +24,4 @@ One page per decision that would be expensive to change: what the problem was, w
 | 18 | [A payment is saved step by step, and undone with a refund](0018-payment-saga.md) |
 | 19 | [A service that doesn't answer is left alone for a moment](0019-leave-a-failing-service-alone.md) |
 | 20 | [A service gets its secrets by proving who it is](0020-secrets-from-vault.md) |
+| 21 | [The preview keeps what a visitor does in their own browser](0021-the-preview-keeps-nothing.md) |

@@ -88,6 +88,19 @@ jobs:
       - name: Check
         run: npm run check
 
+      - name: The preview in a real browser
+        working-directory: .
+        run: scripts/preview-test.sh
+
+      - name: Keep the pictures and recordings of what failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: .factory/e2e/preview
+          if-no-files-found: ignore
+          include-hidden-files: true
+
   # A backup nobody has restored is only a hope: takes one, destroys data, puts it back
   backups:
     runs-on: ubuntu-latest
