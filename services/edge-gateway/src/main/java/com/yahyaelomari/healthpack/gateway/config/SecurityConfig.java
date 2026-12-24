@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.gateway.config;
 
+import com.yahyaelomari.healthpack.common.security.Roles;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -43,7 +44,9 @@ public class SecurityConfig {
             ServerHttpSecurity http, ReactiveJwtAuthenticationConverterAdapter jwtAuthenticationConverter) {
         return http
                 .authorizeExchange(exchanges -> exchanges
-                        .pathMatchers("/actuator/health/**").permitAll()
+                        // The same rule for these pages as in every other service (ServiceSecurity)
+                        .pathMatchers("/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+                        .pathMatchers("/actuator/**").hasRole(Roles.ADMIN)
                         // A browser can't send a token with a WebSocket. chat-service lets nobody in without a ticket
                         .pathMatchers(HttpMethod.GET, "/ws/chat").permitAll()
                         // Stripe has no login here. It signs what it sends, and billing-service checks that
