@@ -43,6 +43,8 @@ The patient pays on a page of Stripe, so the number of a card never reaches Heal
 
 When the money is there, document-service is asked for a receipt and notification-service for a message to the patient. If the invoice can't take the money, for example because it was paid twice, it goes back by itself. [ADR 18](adr/0018-payment-saga.md) explains how that survives a crash at any point. Payments that need a person: `GET /api/v1/payments?status=FAILED`.
 
+Stripe refuses card payments below 0.50 EUR. If an insurer leaves less than that, paying answers 409 and tells the patient to ask the clinic, who can make the invoice void. The limit is `SMALLEST_CARD_PAYMENT`, in cents, because other currencies have other limits.
+
 **To set it up:** `STRIPE_API_KEY` (a test key) and `STRIPE_WEBHOOK_SECRET`. In Stripe, create an event destination with the payload style "snapshot", for `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.expired`. Without the key everything else works, and paying answers 503.
 
 ## Insurers
@@ -61,6 +63,6 @@ Invoices are numbered `2026-000001`, `2026-000002` and so on, from 1 in each yea
 
 ## Money
 
-Amounts are whole cents with a currency, never a `double`: there, 0.1 + 0.2 isn't 0.3. An invoice has one currency for all its lines. A line copies its text and price from the price list, so a new price changes no invoice. The total isn't stored but computed from the lines, in `Invoice.getTotal()`.
+Amounts are whole cents with a currency, never a `double`: there, 0.1 + 0.2 isn't 0.3. An invoice has one currency for all its lines. It comes from `BILLING_CURRENCY`, and the price list has to be in the same one. If they differ, the service doesn't start and says what to change, because otherwise no visit would get an invoice. A line copies its text and price from the price list, so a new price changes no invoice. The total isn't stored but computed from the lines, in `Invoice.getTotal()`.
 
 The prices are invented. They have codes of their own, such as `VISIT-AMB`, because the usual CPT codes belong to the American Medical Association. `GET /api/v1/invoices/prices` lists them.

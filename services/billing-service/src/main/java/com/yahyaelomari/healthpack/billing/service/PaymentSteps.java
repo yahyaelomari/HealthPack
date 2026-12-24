@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.billing.service;
 
+import com.yahyaelomari.healthpack.billing.config.BillingProperties;
 import com.yahyaelomari.healthpack.billing.domain.ClaimStatus;
 import com.yahyaelomari.healthpack.billing.domain.Invoice;
 import com.yahyaelomari.healthpack.billing.domain.InvoiceStatus;
@@ -17,6 +18,7 @@ import com.yahyaelomari.healthpack.billing.stripe.CheckoutSession.State;
 import com.yahyaelomari.healthpack.billing.stripe.RefundState;
 import com.yahyaelomari.healthpack.billing.stripe.StripeEvent;
 import com.yahyaelomari.healthpack.common.error.StatusConflictException;
+import jakarta.annotation.Nullable;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -48,6 +50,7 @@ class PaymentSteps {
     private final SeenStripeEvents seen;
     private final InvoiceFacts facts;
     private final PaymentMessages messages;
+    private final BillingProperties settings;
     private final Clock clock;
 
     /** Starts a payment, or finds the one that is open already. */
@@ -81,25 +84,33 @@ class PaymentSteps {
         change(id, (_, payment) -> payment.opened(session.id(), session.url()));
     }
 
-    /** The same event a second time changes nothing, not even after years. */
+    /** @param used the key that Stripe answered with an error of its own, and would again */
+    public void takeNewKey(UUID id, String used) {
+        change(id, (_, payment) -> payment.takeNewKey(used));
+    }
+
+    /**
+     * The same event a second time changes nothing, not even after years. Stripe's account can also have pages that
+     * another system made. They can lack things that ours always have, so nothing else is read before that is clear.
+     */
     public void take(StripeEvent event) {
-        if (seen.isFirst(event.id(), event.type())) {
-            learn(event.session());
+        Optional<UUID> id = ourPayment(event.paymentId());
+        if (id.isEmpty()) {
+            log.warn("Stripe's event {} isn't about a payment of ours", event.id());
+        } else if (seen.isFirst(event.id(), event.type())) {
+            learn(id.get(), event.session().get());
         }
     }
 
     /**
-     * Stripe told us how it stands with a payment page: in an event, or because we asked. It is the truth, whatever we
+     * Stripe told us how it stands with a page of ours: in an event, or because we asked. It is the truth, whatever we
      * thought before. Money can also arrive for a payment that we had given up.
      */
-    public void learn(CheckoutSession session) {
-        Optional<UUID> id = ourPayment(session);
-        if (id.isEmpty()) {
-            log.warn("Stripe's page {} doesn't belong to a payment of ours", session.id());
-        } else if (session.state() == State.PAID) {
-            change(id.get(), (invoice, payment) -> moneyArrived(invoice, payment, session));
+    public void learn(UUID id, CheckoutSession session) {
+        if (session.state() == State.PAID) {
+            change(id, (invoice, payment) -> moneyArrived(invoice, payment, session));
         } else if (session.state() == State.EXPIRED) {
-            change(id.get(), (_, payment) -> payment.expire());
+            change(id, (_, payment) -> payment.expire(session.id()));
         }
     }
 
@@ -139,6 +150,10 @@ class PaymentSteps {
         if (hasOpenClaim(invoice)) {
             throw new StatusConflictException("We are waiting for the insurer's answer about invoice "
                     + invoice.getNumber() + ". It can be paid once we know what is left to pay");
+        }
+        if (invoice.getAmountDue().cents() < settings.smallestCardPayment()) {
+            throw new StatusConflictException("What is left of invoice " + invoice.getNumber()
+                    + " is too small to pay by card. Please ask the clinic how to pay it");
         }
         return new Payment(invoice.getId(), invoice.getAmountDue(), clock.instant());
     }
@@ -196,12 +211,9 @@ class PaymentSteps {
         step.accept(invoice, payments.findById(id).orElseThrow());
     }
 
-    /** Stripe's account can have pages that somebody else made, for example another copy of the clinic's system. */
-    private Optional<UUID> ourPayment(CheckoutSession session) {
+    private Optional<UUID> ourPayment(@Nullable String paymentId) {
         try {
-            return Optional.ofNullable(session.paymentId())
-                    .map(UUID::fromString)
-                    .filter(payments::existsById);
+            return Optional.ofNullable(paymentId).map(UUID::fromString).filter(payments::existsById);
         } catch (IllegalArgumentException _) {
             return Optional.empty();
         }

@@ -19,9 +19,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Answers the few requests that we send to Stripe, over real HTTP, so that the tests use Stripe's own library. It behaves
- * as Stripe's documentation says: a key it knows gets the first answer again, and only an open page can be closed.
+ * as Stripe's documentation says: a key it knows gets the first answer again, also when that was an error of Stripe's
+ * own, only an open page can be closed, and no money goes back twice.
  */
 public final class FakeStripe {
+
+    /** In cents. */
+    private static final long SMALLEST_PAYMENT = 50;
 
     /** One request as it arrived. */
     public record Request(String method, String path, String key, Map<String, String> form) {}
@@ -36,8 +40,11 @@ public final class FakeStripe {
     private final List<Map<String, Object>> refunds = new ArrayList<>();
 
     private int errorStatus;
+    private boolean breaksAfterwards;
+    private Runnable meanwhile;
     private boolean losesNextAnswer;
     private boolean paidWhileClosing;
+    private boolean refundedWhileLooking;
     private String refundStatus;
 
     public FakeStripe() {
@@ -63,8 +70,11 @@ public final class FakeStripe {
         pages.clear();
         refunds.clear();
         errorStatus = 0;
+        breaksAfterwards = false;
+        meanwhile = () -> {};
         losesNextAnswer = false;
         paidWhileClosing = false;
+        refundedWhileLooking = false;
         refundStatus = "succeeded";
     }
 
@@ -80,6 +90,21 @@ public final class FakeStripe {
     /** Does what the next request asks for, but the connection breaks before the answer. */
     public synchronized void losesTheNextAnswer() {
         losesNextAnswer = true;
+    }
+
+    /** Does what the next request with a key asks for, but answers with an error, and keeps to that. */
+    public synchronized void breaksAfterTheNextRequest() {
+        breaksAfterwards = true;
+    }
+
+    /** Something else happens while the answer to the next request is on its way. */
+    public synchronized void beforeTheNextAnswer(Runnable event) {
+        meanwhile = event;
+    }
+
+    /** Somebody sends the money back by hand between our look at the refunds and our own one. */
+    public synchronized void somebodyRefundsWhileWeLook() {
+        refundedWhileLooking = true;
     }
 
     /** Somebody pays between our look at the page and our request to close it. */
@@ -153,6 +178,7 @@ public final class FakeStripe {
                                     ? exchange.getRequestURI().getRawQuery()
                                     : form));
             Answer answer = answerTo(request);
+            whatHappensMeanwhile().run();
             if (answer == null) {
                 return; // closes the connection without an answer
             }
@@ -166,14 +192,28 @@ public final class FakeStripe {
         }
     }
 
+    private synchronized Runnable whatHappensMeanwhile() {
+        Runnable event = meanwhile;
+        meanwhile = () -> {};
+        return event;
+    }
+
     private synchronized Answer answerTo(Request request) {
         requests.add(request);
         if (errorStatus != 0) {
+            // Too many requests or a wrong key come before the work, and Stripe forgets them. Its own errors it keeps
+            if (errorStatus >= 500 && request.key() != null) {
+                answersByKey.putIfAbsent(request.key(), error(errorStatus));
+            }
             return error(errorStatus);
         }
         Answer answer = request.key() == null ? work(request) : answersByKey.get(request.key());
         if (answer == null) {
             answer = work(request);
+            if (breaksAfterwards) {
+                breaksAfterwards = false;
+                answer = error(500);
+            }
             // A copy, as it is now: the same key gets the first answer, also when the page has changed since
             answersByKey.put(request.key(), new Answer(answer.status(), new HashMap<>(answer.body())));
         }
@@ -200,12 +240,16 @@ public final class FakeStripe {
     }
 
     private Answer open(Map<String, String> form) {
+        long amount = Long.parseLong(form.get("line_items[0][price_data][unit_amount]"));
+        if (amount < SMALLEST_PAYMENT) {
+            return error(400, "amount_too_small");
+        }
         String id = "cs_test_" + (pages.size() + 1);
         Map<String, Object> page = new HashMap<>();
         page.put("id", id);
         page.put("object", "checkout.session");
         page.put("client_reference_id", form.get("client_reference_id"));
-        page.put("amount_total", Long.valueOf(form.get("line_items[0][price_data][unit_amount]")));
+        page.put("amount_total", amount);
         page.put("currency", form.get("line_items[0][price_data][currency]"));
         page.put("status", "open");
         page.put("payment_status", "unpaid");
@@ -229,11 +273,25 @@ public final class FakeStripe {
 
     private Answer refund(Request request) {
         String money = request.form().get("payment_intent");
+        if (refundedWhileLooking) {
+            refundedWhileLooking = false;
+            sendBack(money);
+        }
+        if ("pi_disputed".equals(money)) {
+            return error(400, "charge_disputed");
+        }
+        if (refunds.stream().anyMatch(refund -> money.equals(refund.get("payment_intent")))) {
+            return error(400, "charge_already_refunded");
+        }
+        return new Answer(200, sendBack(money));
+    }
+
+    private Map<String, Object> sendBack(String money) {
         Map<String, Object> refund =
                 new HashMap<>(Map.of("id", "re_" + (refunds.size() + 1), "object", "refund", "payment_intent", money));
         refund.put("status", refundStatus);
         refunds.add(refund);
-        return new Answer(200, refund);
+        return refund;
     }
 
     private Answer refundsOf(Request request) {
@@ -245,8 +303,12 @@ public final class FakeStripe {
     }
 
     private static Answer error(int status) {
+        return error(status, "invented");
+    }
+
+    private static Answer error(int status, String code) {
         String type = status < 500 ? "invalid_request_error" : "api_error";
-        return new Answer(status, Map.of("error", Map.of("type", type, "message", "invented")));
+        return new Answer(status, Map.of("error", Map.of("type", type, "code", code, "message", "invented")));
     }
 
     private static Map<String, String> decoded(String form) {

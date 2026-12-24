@@ -9,13 +9,11 @@ import java.util.Locale;
  * What we need to know of one of Stripe's payment pages. The rest stays there: Stripe also knows the name and the e-mail
  * address that the patient typed in.
  *
- * @param paymentId our ID, which we gave Stripe. Null or anything else if somebody else made the page
  * @param url null once the page is closed
  * @param paymentIntentId Stripe's ID of the money, null until somebody paid
  */
 public record CheckoutSession(
         String id,
-        @Nullable String paymentId,
         @Nullable String url,
         State state,
         Money amount,
@@ -33,7 +31,6 @@ public record CheckoutSession(
     static CheckoutSession of(Session session) {
         return new CheckoutSession(
                 session.getId(),
-                session.getClientReferenceId(),
                 session.getUrl(),
                 stateOf(session),
                 new Money(session.getAmountTotal(), session.getCurrency().toUpperCase(Locale.ROOT)),

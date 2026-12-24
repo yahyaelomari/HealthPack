@@ -2,15 +2,18 @@ package com.yahyaelomari.healthpack.billing.service;
 
 import com.yahyaelomari.healthpack.billing.api.dto.PaymentPageResponse;
 import com.yahyaelomari.healthpack.billing.domain.PaymentStatus;
+import com.yahyaelomari.healthpack.billing.exception.StripeFailedException;
 import com.yahyaelomari.healthpack.billing.exception.StripeRefusedException;
 import com.yahyaelomari.healthpack.billing.exception.StripeUnavailableException;
 import com.yahyaelomari.healthpack.billing.stripe.CheckoutSession;
 import com.yahyaelomari.healthpack.billing.stripe.RefundState;
 import com.yahyaelomari.healthpack.billing.stripe.StripeEvent;
 import com.yahyaelomari.healthpack.billing.stripe.StripeGateway;
+import com.yahyaelomari.healthpack.common.error.StatusConflictException;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,15 +41,21 @@ public class PaymentSaga {
     public PaymentPageResponse start(UUID invoiceId) {
         stripe.requireSetUp();
         PaymentState payment = steps.begin(invoiceId);
-        if (payment.status() == PaymentStatus.WAITING) {
-            return new PaymentPageResponse(payment.id(), payment.pageUrl());
+        if (payment.status() == PaymentStatus.STARTED) {
+            try {
+                open(payment);
+            } catch (StripeRefusedException e) {
+                steps.refused(payment.id(), payment.status());
+                throw e;
+            }
+            // Another request can have been quicker, with another key and so with another page. Only the page that is
+            // saved is ever shown, or the patient could pay on both
+            payment = steps.find(payment.id());
         }
-        try {
-            return new PaymentPageResponse(payment.id(), open(payment).url());
-        } catch (StripeRefusedException e) {
-            steps.refused(payment.id(), payment.status());
-            throw e;
+        if (payment.status() != PaymentStatus.WAITING) {
+            throw new StatusConflictException("This payment has just ended. Please try again");
         }
+        return new PaymentPageResponse(payment.id(), payment.pageUrl());
     }
 
     /** Something happened at Stripe. It gets its answer at once: if money has to go back, the job sends it. */
@@ -96,8 +105,10 @@ public class PaymentSaga {
         if (payment.startedAt().plus(SAFE_TO_ASK_AGAIN).isBefore(clock.instant())) {
             throw new StripeRefusedException(null);
         }
-        CheckoutSession page =
-                stripe.open(payment.id(), payment.invoiceId(), payment.invoiceNumber(), payment.amount());
+        CheckoutSession page = withKey(
+                payment,
+                key -> stripe.open(
+                        key, payment.id(), payment.invoiceId(), payment.invoiceNumber(), payment.amount()));
         steps.opened(payment.id(), page);
         return page;
     }
@@ -105,7 +116,7 @@ public class PaymentSaga {
     private CheckoutSession close(PaymentState payment) {
         String page = payment.status() == PaymentStatus.STARTED ? open(payment).id() : payment.sessionId();
         CheckoutSession closed = stripe.close(page);
-        steps.learn(closed);
+        steps.learn(payment.id(), closed);
         return closed;
     }
 
@@ -117,7 +128,20 @@ public class PaymentSaga {
     }
 
     private void sendBack(PaymentState payment) {
-        RefundState state = stripe.refund(payment.id(), payment.paymentIntentId());
+        RefundState state = withKey(payment, key -> stripe.refund(key, payment.paymentIntentId()));
         steps.refunded(payment.id(), state);
+    }
+
+    /**
+     * After an error of Stripe's own the next try gets a new key. That is safe: nobody has seen a page that Stripe may
+     * have made all the same, and it never sends back more than was paid. After no answer at all the key stays.
+     */
+    private <T> T withKey(PaymentState payment, Function<String, T> request) {
+        try {
+            return request.apply(payment.key());
+        } catch (StripeFailedException e) {
+            steps.takeNewKey(payment.id(), payment.key());
+            throw e;
+        }
     }
 }

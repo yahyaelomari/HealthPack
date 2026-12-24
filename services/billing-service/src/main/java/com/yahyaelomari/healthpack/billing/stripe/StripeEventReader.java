@@ -42,8 +42,9 @@ public class StripeEventReader {
         try {
             // "Unsafe" means that Stripe may write events in another version of its API than this library knows. The
             // safe way would drop such an event without a word
-            Session session = (Session) event.getDataObjectDeserializer().deserializeUnsafe();
-            return Optional.of(new StripeEvent(event.getId(), event.getType(), CheckoutSession.of(session)));
+            Session page = (Session) event.getDataObjectDeserializer().deserializeUnsafe();
+            return Optional.of(new StripeEvent(
+                    event.getId(), event.getType(), page.getClientReferenceId(), () -> CheckoutSession.of(page)));
         } catch (EventDataObjectDeserializationException e) {
             throw new IllegalStateException("Stripe's event " + event.getId() + " can't be read", e);
         }
