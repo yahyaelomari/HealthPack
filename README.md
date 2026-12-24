@@ -111,11 +111,11 @@ a dead-letter queue matter.
 | `scheduling-service` | 8503 | 9503 | Availability, slots, appointments | ✅ M3 |
 | `clinical-service` | 8504 | 9504 | Encounters, observations, conditions, timeline | ✅ M6 |
 | `lab-service` | 8505 | 9505 | Lab orders, HL7 v2 ingestion, critical values ([docs](docs/lab-results.md)) | ✅ M7 |
-| `pharmacy-service` | 8506 | — | Prescriptions, interaction checks ([docs](docs/prescriptions.md)) | ✅ M7 |
+| `pharmacy-service` | 8506 | 9506 | Prescriptions, interaction checks ([docs](docs/prescriptions.md)) | ✅ M7 |
 | `billing-service` | 8507 | — | Invoices, Stripe payments, insurance claims ([docs](docs/billing.md)) | ✅ M10 |
 | `terminology-service` | 8508 | 9508 | ICD-10, RxNorm, LOINC lookups, drug interactions ([docs](docs/terminology.md)) | ✅ M7 |
 | `bff-graphql` | 8509 | — | GraphQL for the frontend ([docs](docs/graphql.md)) | ✅ M8 |
-| `document-service` | 8510 | — | PDF rendering, signing, storage | ✅ M5 |
+| `document-service` | 8510 | 9510 | PDF rendering, signing, storage ([docs](docs/documents.md)) | ✅ M5 |
 | `notification-service` | 8511 | — | Email, web push, SMS | ✅ M4 |
 | `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | ✅ M6 |
 | `chat-service` | 8513 | — | WebSocket chat and AI streaming ([docs](docs/chat.md)) | ✅ M9 |

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Lab report</title>
+    <meta name="subject" content="What the laboratory measured"/>
+    <style th:replace="~{pdf/layout :: style}"></style>
+</head>
+<body>
+<div th:replace="~{pdf/layout :: letterhead}">Clinic</div>
+<h1>Lab report</h1>
+<p>These are the results of one laboratory test. Your practitioner can tell you what they mean for you.</p>
+<table>
+    <tr>
+        <th>Patient</th>
+        <td th:text="${patient.fullName}">Pat Jones</td>
+    </tr>
+    <tr>
+        <th>Patient number</th>
+        <td th:text="${patient.mrn}">P-2026-000001</td>
+    </tr>
+    <tr>
+        <th>Test</th>
+        <td th:text="${content.test}">Basic metabolic panel</td>
+    </tr>
+    <tr>
+        <th>Ordered by</th>
+        <td th:text="${practitioner}">Dr. Jamie Doe</td>
+    </tr>
+    <tr>
+        <th>Reported</th>
+        <td th:text="|${#temporals.format(content.reported, 'd MMMM yyyy, HH:mm')} (${content.timeZone})|">12 January 2099, 11:00</td>
+    </tr>
+</table>
+<table class="list">
+    <thead>
+    <tr>
+        <th style="width: 28%">Measured</th>
+        <th style="width: 17%">Result</th>
+        <th style="width: 17%">Normal range</th>
+        <th style="width: 17%">Compared</th>
+        <th style="width: 21%">Time</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="value : ${content.values}">
+        <td th:text="${value.name}">Potassium</td>
+        <td th:text="|${value.value} ${value.unit}|" th:class="${value.outside} ? 'outside'">6.9 mmol/L</td>
+        <td th:text="${value.normal} ?: 'Not given'">3.5 to 5.1</td>
+        <td th:text="${value.inWords}" th:class="${value.outside} ? 'outside'">Far above normal</td>
+        <td th:text="${value.measuredAt} ? ${#temporals.format(value.measuredAt.atZone(content.timeZone), 'd MMM yyyy, HH:mm')} : 'Not given'">12 Jan 2099, 09:30</td>
+    </tr>
+    </tbody>
+</table>
+<p class="issued" th:text="|This document was made on ${#temporals.format(issuedAt.atZone(content.timeZone), 'd MMMM yyyy, HH:mm')}|">This document was made on 1 January 2099</p>
+</body>
+</html>

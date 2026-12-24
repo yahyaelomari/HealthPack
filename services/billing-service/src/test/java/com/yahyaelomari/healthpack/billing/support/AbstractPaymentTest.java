@@ -120,6 +120,7 @@ public abstract class AbstractPaymentTest extends AbstractIntegrationTest {
         UUID id = draft();
         invoiceService.issue(id);
         jdbc.sql("DELETE FROM outbox_event").update();
+        jdbc.sql("DELETE FROM outbox_message").update();
         return id;
     }
 

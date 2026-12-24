@@ -86,4 +86,4 @@ The key is looked up first, so a repeated request gets its first answer although
 
 Kafka gets the facts `prescription.issued`, `prescription.dispensed` and `prescription.cancelled` on `healthpack.prescriptions`. They name the prescription, the patient, the practitioner and the visit, but not the drug, because a drug tells what someone suffers from. Who handed something out is the `actor` of its fact, and ends up in the audit log.
 
-Not built yet: a signed PDF of the prescription.
+The patient also gets the prescription as a PDF, see [documents.md](documents.md).

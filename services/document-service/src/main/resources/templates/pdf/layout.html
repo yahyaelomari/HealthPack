@@ -20,6 +20,14 @@
         tr { page-break-inside: avoid; }
         th, td { padding: 2.6mm 0; border-bottom: 0.3mm solid #d5dfdc; text-align: left; vertical-align: top; }
         th { width: 42mm; font-weight: bold; color: #51655f; }
+        /* A table with a head: one row for each thing. The head comes again on every page */
+        .list { font-size: 10pt; }
+        .list th { width: auto; }
+        .list th, .list td { padding: 1.8mm 3mm 1.8mm 0; word-wrap: break-word; }
+        .list thead th { border-bottom: 0.5mm solid #51655f; }
+        .list .number { padding-right: 0; text-align: right; }
+        .sum td { font-weight: bold; }
+        .outside { font-weight: bold; color: #a3261d; }
         .letterhead { margin: 0 0 14mm; padding: 0 0 5mm; border-bottom: 0.8mm solid #0f6b5c; }
         .letterhead .name { margin: 0; font-size: 14pt; font-weight: bold; color: #0f6b5c; }
         .letterhead .contact { margin: 0; font-size: 9.5pt; color: #51655f; }

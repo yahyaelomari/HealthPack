@@ -8,6 +8,7 @@ import com.yahyaelomari.healthpack.document.config.ClinicProperties;
 import com.yahyaelomari.healthpack.document.domain.DocumentContent;
 import com.yahyaelomari.healthpack.document.domain.DocumentType;
 import com.yahyaelomari.healthpack.document.domain.PatientName;
+import jakarta.annotation.Nullable;
 import java.awt.color.ColorSpace;
 import java.awt.color.ICC_Profile;
 import java.io.ByteArrayOutputStream;
@@ -16,7 +17,6 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.Locale;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
@@ -39,13 +39,16 @@ public class PdfRenderer {
     private final ClinicProperties clinic;
     private final Clock clock;
 
-    public byte[] render(DocumentType type, PatientName patient, DocumentContent content) {
-        Map<String, Object> model = Map.of(
-                "clinic", clinic,
-                "patient", patient,
-                "content", content,
-                "issuedAt", clock.instant());
-        return toPdf(templates.process("pdf/" + type.getTemplate(), new Context(Locale.ENGLISH, model)));
+    /** @param practitioner the name of who ordered or prescribed what is in it, if the content only has their ID */
+    public byte[] render(
+            DocumentType type, PatientName patient, @Nullable String practitioner, DocumentContent content) {
+        Context model = new Context(Locale.ENGLISH);
+        model.setVariable("clinic", clinic);
+        model.setVariable("patient", patient);
+        model.setVariable("practitioner", practitioner);
+        model.setVariable("content", content);
+        model.setVariable("issuedAt", clock.instant());
+        return toPdf(templates.process("pdf/" + type.getTemplate(), model));
     }
 
     /** Whatever the page asks for from elsewhere is refused, so no text in it can make this service fetch an address. */

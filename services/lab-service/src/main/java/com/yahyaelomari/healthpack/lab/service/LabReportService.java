@@ -12,6 +12,7 @@ import com.yahyaelomari.healthpack.lab.domain.LabResult;
 import com.yahyaelomari.healthpack.lab.domain.OrderStatus;
 import com.yahyaelomari.healthpack.lab.event.CriticalValues;
 import com.yahyaelomari.healthpack.lab.event.LabOrderFacts;
+import com.yahyaelomari.healthpack.lab.event.LabReportPdf;
 import com.yahyaelomari.healthpack.lab.hl7.LabMessages;
 import com.yahyaelomari.healthpack.lab.hl7.LabReport;
 import com.yahyaelomari.healthpack.lab.hl7.LabReport.ReportedOrder;
@@ -49,6 +50,7 @@ public class LabReportService {
     private final CriticalLimits criticalLimits;
     private final LabOrderFacts facts;
     private final CriticalValues criticalValues;
+    private final LabReportPdf pdf;
     private final TransactionOperations transaction;
 
     /**
@@ -97,6 +99,7 @@ public class LabReportService {
                 .map(value -> resultOf(order, value, tests.get(value.code()), limitOf(value, limits)))
                 .toList());
         facts.finalized(order);
+        pdf.request(order, saved);
         saved.stream().filter(LabResult::isCritical).forEach(result -> criticalValues.found(order, result));
     }
 

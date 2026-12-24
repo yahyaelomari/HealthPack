@@ -4,6 +4,7 @@ import com.yahyaelomari.healthpack.pharmacy.domain.Prescription;
 import com.yahyaelomari.healthpack.pharmacy.domain.PrescriptionStatus;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -34,4 +35,13 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, UUID
             SELECT max(p.supplyUntil) FROM Prescription p
             WHERE p.patientId = :patientId AND p.code = :code AND p.status = PrescriptionStatus.COMPLETED""")
     Optional<Instant> findEndOfSupply(UUID patientId, String code);
+
+    /** What each of these patients takes at the moment, the newest first. The same rule as for one patient above. */
+    @Query("""
+            SELECT p FROM Prescription p
+            WHERE p.patientId IN :patientIds
+              AND (p.status = PrescriptionStatus.ACTIVE
+                   OR (p.status = PrescriptionStatus.COMPLETED AND p.supplyUntil > :now))
+            ORDER BY p.issuedAt DESC, p.id DESC""")
+    List<Prescription> findCurrent(Collection<UUID> patientIds, Instant now);
 }

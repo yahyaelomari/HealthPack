@@ -10,6 +10,7 @@ import com.yahyaelomari.healthpack.billing.domain.InvoiceStatus;
 import com.yahyaelomari.healthpack.billing.domain.PaymentStatus;
 import com.yahyaelomari.healthpack.billing.domain.Price;
 import com.yahyaelomari.healthpack.billing.event.InvoiceFacts;
+import com.yahyaelomari.healthpack.billing.event.InvoicePdf;
 import com.yahyaelomari.healthpack.billing.exception.InvoiceNotFoundException;
 import com.yahyaelomari.healthpack.billing.exception.UnknownPriceException;
 import com.yahyaelomari.healthpack.billing.mapper.InvoiceMapper;
@@ -54,6 +55,7 @@ public class InvoiceService {
     private final PaymentSaga saga;
     private final TransactionOperations transaction;
     private final InvoiceFacts facts;
+    private final InvoicePdf pdf;
     private final InvoiceMapper mapper;
     private final BillingProperties settings;
     private final Clock clock;
@@ -110,6 +112,7 @@ public class InvoiceService {
         // When the invoice refuses, everything is rolled back, and the number with it
         invoice.issue(numbers.next(today.getYear()), today, today.plusDays(settings.paymentDays()));
         facts.issued(invoice);
+        pdf.request(invoice);
         return save(invoice);
     }
 

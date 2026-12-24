@@ -2,12 +2,15 @@ package com.yahyaelomari.healthpack.document.storage;
 
 import com.yahyaelomari.healthpack.document.config.StorageProperties;
 import java.util.HexFormat;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.BucketAlreadyOwnedByYouException;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.utils.BinaryUtils;
@@ -33,6 +36,20 @@ public class DocumentStore {
         } catch (NoSuchBucketException e) {
             createBucket(); // a new installation
             s3.putObject(request, RequestBody.fromBytes(pdf));
+        }
+    }
+
+    /**
+     * @return empty when the storage says that it has no such file
+     * @throws SdkException when the storage doesn't answer, which says nothing about the file
+     */
+    public Optional<byte[]> find(String key) {
+        try {
+            return Optional.of(s3.getObjectAsBytes(
+                            request -> request.bucket(storage.bucket()).key(key))
+                    .asByteArray());
+        } catch (NoSuchKeyException | NoSuchBucketException e) {
+            return Optional.empty();
         }
     }
 

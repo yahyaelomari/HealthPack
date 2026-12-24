@@ -14,6 +14,7 @@ import com.yahyaelomari.healthpack.document.domain.StoredDocument;
 import com.yahyaelomari.healthpack.document.event.RenderPdf;
 import com.yahyaelomari.healthpack.document.exception.ImpossibleDocumentException;
 import com.yahyaelomari.healthpack.document.grpc.PatientClient;
+import com.yahyaelomari.healthpack.document.grpc.PractitionerClient;
 import com.yahyaelomari.healthpack.document.repository.DocumentJobRepository;
 import com.yahyaelomari.healthpack.document.repository.StoredDocumentRepository;
 import com.yahyaelomari.healthpack.document.support.AbstractIntegrationTest;
@@ -21,6 +22,7 @@ import com.yahyaelomari.healthpack.document.support.SigningKey;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.security.MessageDigest;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +33,8 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -66,6 +70,9 @@ class DocumentMakerTest extends AbstractIntegrationTest {
 
     @MockitoBean
     private PatientClient patients;
+
+    @MockitoBean
+    private PractitionerClient practitioners;
 
     @DynamicPropertySource
     static void signingKey(DynamicPropertyRegistry properties) throws IOException, InterruptedException {
@@ -157,6 +164,58 @@ class DocumentMakerTest extends AbstractIntegrationTest {
                         .orElseThrow()
                         .getStatus())
                 .isEqualTo(JobStatus.PENDING);
+        assertThat(documents.count()).isZero();
+    }
+
+    @Test
+    void aPrescriptionThatNobodyWroteIsNotPrinted() {
+        when(patients.nameOf(PATIENT)).thenReturn(NAME);
+        when(practitioners.nameOf(any())).thenReturn(Optional.empty());
+        UUID nobody = UUID.randomUUID();
+        RenderPdf command = new RenderPdf(
+                "prescription:" + UUID.randomUUID(),
+                DocumentType.PRESCRIPTION,
+                PATIENT,
+                Map.of(
+                        "practitionerId", nobody.toString(),
+                        "drug", "A drug",
+                        "dosage", "Once a day",
+                        "quantity", 7,
+                        "daysSupply", 7,
+                        "refills", 0,
+                        "issuedAt", "2099-01-11T14:20:00Z",
+                        "timeZone", "Europe/Paris"));
+
+        assertThatThrownBy(() -> maker.make(command))
+                .isInstanceOf(ImpossibleDocumentException.class)
+                .hasMessageContaining(nobody.toString());
+
+        assertThat(documents.count()).isZero();
+    }
+
+    /** Better no invoice than one with €0.00 on it. */
+    @ParameterizedTest
+    @CsvSource(
+            value = {"totalCents, null", "totalCents, 65.5", "currency, EURO", "dueOn, null", "lines, null"},
+            nullValues = "null")
+    void anInvoiceThatLacksSomethingIsNotMadeUp(String field, String value) {
+        when(patients.nameOf(PATIENT)).thenReturn(NAME);
+        Map<String, Object> content = new HashMap<>(Map.of(
+                "number", "2099-000001",
+                "issuedOn", "2099-01-12",
+                "dueOn", "2099-02-11",
+                "currency", "EUR",
+                "lines", List.of(Map.of("description", "Visit", "quantity", 1, "unitCents", 6500, "totalCents", 6500)),
+                "totalCents", 6500,
+                "timeZone", "Europe/Paris"));
+        content.remove(field);
+        if (value != null) {
+            content.put(field, "totalCents".equals(field) ? Double.valueOf(value) : value);
+        }
+        RenderPdf command = new RenderPdf("invoice:" + UUID.randomUUID(), DocumentType.INVOICE, PATIENT, content);
+
+        assertThatThrownBy(() -> maker.make(command)).isInstanceOf(ImpossibleDocumentException.class);
+
         assertThat(documents.count()).isZero();
     }
 

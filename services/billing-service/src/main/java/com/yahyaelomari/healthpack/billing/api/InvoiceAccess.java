@@ -12,9 +12,8 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Component;
 
 /**
- * An administrator opens every invoice, and a patient their own ones. PatientAccess in healthpack-common doesn't fit:
- * it lets everyone in who works at the clinic. A practitioner who is a patient here too, with the same login, could then
- * see what others have to pay.
+ * An administrator opens every invoice, and a patient their own ones as soon as they are issued. PatientAccess in
+ * healthpack-common doesn't fit: it doesn't say which of the two somebody is, and only one of them sees a draft.
  */
 @Component
 @RequiredArgsConstructor

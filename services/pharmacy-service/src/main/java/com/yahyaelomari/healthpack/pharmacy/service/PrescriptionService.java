@@ -14,6 +14,7 @@ import com.yahyaelomari.healthpack.pharmacy.domain.Prescription;
 import com.yahyaelomari.healthpack.pharmacy.domain.PrescriptionStatus;
 import com.yahyaelomari.healthpack.pharmacy.domain.Severity;
 import com.yahyaelomari.healthpack.pharmacy.event.PrescriptionFacts;
+import com.yahyaelomari.healthpack.pharmacy.event.PrescriptionPdf;
 import com.yahyaelomari.healthpack.pharmacy.exception.AlreadyPrescribedException;
 import com.yahyaelomari.healthpack.pharmacy.exception.ContraindicatedException;
 import com.yahyaelomari.healthpack.pharmacy.exception.PrescriptionNotFoundException;
@@ -60,6 +61,7 @@ public class PrescriptionService {
     private final CodeLookup codes;
     private final InteractionClient interactions;
     private final PrescriptionFacts facts;
+    private final PrescriptionPdf pdf;
     private final TransactionOperations transaction;
     private final Clock clock;
 
@@ -136,6 +138,7 @@ public class PrescriptionService {
         }
         Prescription issued = prescriptions.saveAndFlush(prescription);
         facts.issued(issued);
+        pdf.request(issued);
         return Optional.of(mapper.toIssued(issued, warnings));
     }
 

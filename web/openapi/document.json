@@ -184,7 +184,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "APPOINTMENT_CONFIRMATION" ]
+            "enum" : [ "APPOINTMENT_CONFIRMATION", "LAB_REPORT", "PRESCRIPTION", "INVOICE", "RECEIPT" ]
           },
           "pageCount" : {
             "type" : "integer",
@@ -250,7 +250,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "APPOINTMENT_CONFIRMATION" ]
+            "enum" : [ "APPOINTMENT_CONFIRMATION", "LAB_REPORT", "PRESCRIPTION", "INVOICE", "RECEIPT" ]
           },
           "patientId" : {
             "type" : "string",

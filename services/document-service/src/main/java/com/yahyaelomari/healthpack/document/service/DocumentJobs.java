@@ -4,6 +4,7 @@ import com.yahyaelomari.healthpack.common.correlation.CorrelationId;
 import com.yahyaelomari.healthpack.document.domain.DocumentJob;
 import com.yahyaelomari.healthpack.document.domain.PdfFile;
 import com.yahyaelomari.healthpack.document.domain.StoredDocument;
+import com.yahyaelomari.healthpack.document.event.DocumentFacts;
 import com.yahyaelomari.healthpack.document.event.RenderPdf;
 import com.yahyaelomari.healthpack.document.repository.DocumentJobRepository;
 import com.yahyaelomari.healthpack.document.repository.StoredDocumentRepository;
@@ -20,6 +21,7 @@ public class DocumentJobs {
 
     private final DocumentJobRepository jobs;
     private final StoredDocumentRepository documents;
+    private final DocumentFacts facts;
 
     /** @return a new job, or the one that an earlier copy of the command has started */
     public DocumentJob accept(RenderPdf command) {
@@ -36,8 +38,9 @@ public class DocumentJobs {
     /** Fails when another copy of the service has completed the same job in the meantime. */
     public void complete(UUID jobId, PdfFile file) {
         DocumentJob job = jobs.findById(jobId).orElseThrow();
-        documents.saveAndFlush(new StoredDocument(job, file));
+        StoredDocument document = documents.saveAndFlush(new StoredDocument(job, file));
         job.complete();
+        facts.stored(document);
     }
 
     /** One try didn't work. Another one follows. */

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Invoice</title>
+    <meta name="subject" content="What has to be paid for a visit"/>
+    <style th:replace="~{pdf/layout :: style}"></style>
+</head>
+<body>
+<div th:replace="~{pdf/layout :: letterhead}">Clinic</div>
+<h1 th:text="|Invoice ${content.number}|">Invoice 2099-000001</h1>
+<table>
+    <tr>
+        <th>Patient</th>
+        <td th:text="${patient.fullName}">Pat Jones</td>
+    </tr>
+    <tr>
+        <th>Patient number</th>
+        <td th:text="${patient.mrn}">P-2026-000001</td>
+    </tr>
+    <tr>
+        <th>Issued on</th>
+        <td th:text="${#temporals.format(content.issuedOn, 'd MMMM yyyy')}">12 January 2099</td>
+    </tr>
+    <tr>
+        <th>Please pay by</th>
+        <td th:text="${#temporals.format(content.dueOn, 'd MMMM yyyy')}">11 February 2099</td>
+    </tr>
+</table>
+<table class="list">
+    <thead th:replace="~{pdf/invoice-lines :: head}"></thead>
+    <tbody>
+    <tr th:replace="~{pdf/invoice-lines :: lines}"></tr>
+    <tr th:replace="~{pdf/invoice-lines :: sum('Total', ${content.totalCents})}"></tr>
+    </tbody>
+</table>
+<p>You can pay online in HealthPack. It also shows whether something changed since this invoice was issued, for example because an insurer paid a part of it.</p>
+<p class="issued" th:text="|This document was made on ${#temporals.format(issuedAt.atZone(content.timeZone), 'd MMMM yyyy, HH:mm')}|">This document was made on 1 January 2099</p>
+</body>
+</html>

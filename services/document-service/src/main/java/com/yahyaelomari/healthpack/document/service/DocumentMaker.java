@@ -7,12 +7,11 @@ import com.yahyaelomari.healthpack.document.domain.PdfFile;
 import com.yahyaelomari.healthpack.document.event.RenderPdf;
 import com.yahyaelomari.healthpack.document.exception.ImpossibleDocumentException;
 import com.yahyaelomari.healthpack.document.grpc.PatientClient;
+import com.yahyaelomari.healthpack.document.grpc.PractitionerClient;
 import com.yahyaelomari.healthpack.document.storage.DocumentStore;
+import jakarta.annotation.Nullable;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +34,7 @@ public class DocumentMaker {
 
     private final DocumentJobs jobs;
     private final PatientClient patients;
+    private final PractitionerClient practitioners;
     private final PdfRenderer renderer;
     private final PdfSigner signer;
     private final DocumentStore store;
@@ -46,10 +46,22 @@ public class DocumentMaker {
             log.info("Document job {} was already complete", job.getId());
             return;
         }
+        DocumentContent content = contentOf(job);
         PatientName patient = patients.nameOf(job.getPatientId())
                 .orElseThrow(() -> new ImpossibleDocumentException("No patient found with id " + job.getPatientId()));
-        byte[] pdf = renderer.render(job.getType(), patient, contentOf(job));
+        byte[] pdf = renderer.render(job.getType(), patient, nameOf(content.practitionerId()), content);
         save(job.getId(), signer.isOn() ? signer.sign(pdf) : pdf);
+    }
+
+    @Nullable
+    private String nameOf(@Nullable UUID practitionerId) {
+        if (practitionerId == null) {
+            return null;
+        }
+        return practitioners
+                .nameOf(practitionerId)
+                .orElseThrow(
+                        () -> new ImpossibleDocumentException("No practitioner found with id " + practitionerId));
     }
 
     private DocumentContent contentOf(DocumentJob job) {
@@ -62,7 +74,7 @@ public class DocumentMaker {
     }
 
     private void save(UUID jobId, byte[] pdf) {
-        String sha256 = sha256(pdf);
+        String sha256 = PdfFile.fingerprintOf(pdf);
         // The fingerprint is in the name, so two versions of one document can never overwrite each other
         String key = jobId + "/" + sha256 + ".pdf";
         store.put(key, pdf, sha256);
@@ -80,14 +92,6 @@ public class DocumentMaker {
             return document.getNumberOfPages();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
-        }
-    }
-
-    private static String sha256(byte[] pdf) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pdf));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e); // every Java has it
         }
     }
 }
