@@ -65,8 +65,13 @@ public class Appointment {
     @Column(name = "status", nullable = false, length = 16)
     private AppointmentStatus status;
 
+    /** Why the patient comes. */
     @Column(name = "reason", length = 500)
     private String reason;
+
+    /** Why it was cancelled. Null unless it was. */
+    @Column(name = "cancel_reason", length = 500)
+    private String cancelReason;
 
     /** When to remind the patient. Null once that has happened, or when no reminder is needed. */
     @Column(name = "remind_at")
@@ -108,7 +113,7 @@ public class Appointment {
             throw new StatusConflictException("a " + status + " appointment cannot be cancelled");
         }
         this.status = AppointmentStatus.CANCELLED;
-        this.reason = reason;
+        this.cancelReason = reason;
         this.remindAt = null;
     }
 

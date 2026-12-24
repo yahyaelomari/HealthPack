@@ -53,6 +53,17 @@ class AppointmentTest {
                 Arguments.of("move a cancelled one", cancelled, MOVE));
     }
 
+    @Test
+    void cancellingKeepsWhatThePatientCameFor() {
+        Appointment appointment = requested();
+
+        appointment.cancel("no longer needed");
+
+        assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.CANCELLED);
+        assertThat(appointment.getReason()).isEqualTo("check-up");
+        assertThat(appointment.getCancelReason()).isEqualTo("no longer needed");
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("changesThatComeTooLate")
     void aChangeTheStatusDoesNotAllowIsRefusedAndLeavesItAsItWas(
@@ -71,6 +82,7 @@ class AppointmentTest {
                 .patientId(UUID.randomUUID())
                 .slotStart(NINE)
                 .slotEnd(NINE.plusSeconds(1800))
+                .reason("check-up")
                 .build();
     }
 }

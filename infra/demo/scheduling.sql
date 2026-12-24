@@ -43,14 +43,15 @@ plan (number, practitioner, patient, ahead, starts, status, reason) AS (
            (11, 3, 6, 1, time '10:00', 'REQUESTED', 'Vaccination'),
            (12, 4, 8, 3, time '16:00', 'CONFIRMED', 'Skin check')
 )
-INSERT INTO appointment (id, practitioner_id, patient_id, slot_start, slot_end, status, reason)
+INSERT INTO appointment (id, practitioner_id, patient_id, slot_start, slot_end, status, reason, cancel_reason)
 SELECT ('dddddddd-0000-4000-8000-' || lpad(plan.number::text, 12, '0'))::uuid,
        ('cccccccc-0000-4000-8000-' || lpad(plan.practitioner::text, 12, '0'))::uuid,
        ('bbbbbbbb-0000-4000-8000-' || lpad(plan.patient::text, 12, '0'))::uuid,
        (calendar.day + plan.starts) AT TIME ZONE 'UTC',
        (calendar.day + plan.starts) AT TIME ZONE 'UTC' + interval '30 minutes',
        plan.status,
-       plan.reason
+       plan.reason,
+       CASE plan.status WHEN 'CANCELLED' THEN 'The trip is off' END
 FROM plan
 JOIN calendar USING (ahead)
 ON CONFLICT DO NOTHING;

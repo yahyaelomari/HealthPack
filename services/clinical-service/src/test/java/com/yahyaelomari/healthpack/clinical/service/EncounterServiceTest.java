@@ -114,6 +114,16 @@ class EncounterServiceTest {
     }
 
     @Test
+    void cancellingKeepsWhatThePatientCameFor() {
+        Encounter encounter = newEncounter();
+
+        encounter.cancel("patient left");
+
+        assertThat(encounter.getReason()).isEqualTo("check-up");
+        assertThat(encounter.getCancelReason()).isEqualTo("patient left");
+    }
+
+    @Test
     void cancelThrowsWhenTheEncounterIsAlreadyFinished() {
         UUID id = UUID.randomUUID();
         Encounter encounter = newEncounter();
@@ -140,6 +150,7 @@ class EncounterServiceTest {
                 .practitionerId(UUID.randomUUID())
                 .type(EncounterType.AMBULATORY)
                 .startedAt(Instant.now().minusSeconds(600))
+                .reason("check-up")
                 .build();
     }
 }

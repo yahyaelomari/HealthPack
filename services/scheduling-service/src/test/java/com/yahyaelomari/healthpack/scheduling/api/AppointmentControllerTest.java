@@ -155,6 +155,6 @@ class AppointmentControllerTest {
     private AppointmentResponse sampleResponse(UUID id) {
         return new AppointmentResponse(id, UUID.randomUUID(), UUID.randomUUID(),
                 Instant.parse("2099-01-01T10:00:00Z"), Instant.parse("2099-01-01T10:30:00Z"),
-                AppointmentStatus.REQUESTED, "check-up", Instant.now(), Instant.now(), 0L);
+                AppointmentStatus.REQUESTED, "check-up", null, Instant.now(), Instant.now(), 0L);
     }
 }

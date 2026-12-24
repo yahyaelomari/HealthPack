@@ -75,7 +75,7 @@ public class EncounterGrpcService extends EncounterLookupServiceGrpc.EncounterLo
         return summary.build();
     }
 
-    private static Timestamp timestamp(Instant time) {
+    static Timestamp timestamp(Instant time) {
         return Timestamp.newBuilder()
                 .setSeconds(time.getEpochSecond())
                 .setNanos(time.getNano())

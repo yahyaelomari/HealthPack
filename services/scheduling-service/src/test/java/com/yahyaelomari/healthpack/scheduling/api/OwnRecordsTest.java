@@ -126,6 +126,7 @@ class OwnRecordsTest {
                 Instant.parse("2099-01-01T10:30:00Z"),
                 AppointmentStatus.REQUESTED,
                 null,
+                null,
                 Instant.EPOCH,
                 Instant.EPOCH,
                 0);

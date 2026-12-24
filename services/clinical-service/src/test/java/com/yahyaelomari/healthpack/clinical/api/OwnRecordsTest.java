@@ -102,6 +102,7 @@ class OwnRecordsTest {
                 Instant.EPOCH,
                 null,
                 null,
+                null,
                 Instant.EPOCH,
                 Instant.EPOCH,
                 0);

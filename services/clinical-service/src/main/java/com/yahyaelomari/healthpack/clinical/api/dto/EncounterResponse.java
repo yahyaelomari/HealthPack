@@ -18,6 +18,7 @@ public record EncounterResponse(
         Instant startedAt,
         @Nullable Instant endedAt,
         @Nullable String reason,
+        @Nullable String cancelReason,
         Instant createdAt,
         Instant updatedAt,
         long version

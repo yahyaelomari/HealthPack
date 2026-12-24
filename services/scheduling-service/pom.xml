@@ -50,7 +50,7 @@
             <artifactId>mapstruct</artifactId>
         </dependency>
 
-        <!-- gRPC client: calls patient-service when booking -->
+        <!-- gRPC server: practitioners and appointments. gRPC client: does the patient exist, and whose record is it? -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-grpc-server</artifactId>
