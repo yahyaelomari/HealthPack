@@ -21,7 +21,7 @@ It needs 10 GB of free memory and about ten minutes. Most of that is starting: o
 | 6 Chat | A patient and a practitioner write to each other live |
 | 6 The assistant | It answers only while the patient allows it. This setup has no keys for it, so then it says that it isn't available |
 | 7 A death, a closed record | The coming appointments are cancelled, and no visit can be started, not even by typing its address |
-| 8 The demo | The public logins of [free-server.md](free-server.md) have something to look at, and a visitor can't change their password |
+| 8 The demo | The public logins of [free-server.md](free-server.md) are shown to visitors and have something to look at, and a visitor can't change their password |
 
 ## How it works
 

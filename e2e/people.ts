@@ -82,7 +82,8 @@ async function openBrowser(browser: Browser): Promise<Visitor> {
 }
 
 async function logIn(page: Page, { username, password = logins.password }: Login): Promise<void> {
-  await page.goto('/');
+  // Not the start page: a demo shows its public logins there first
+  await page.goto('/login');
   await page.getByLabel('Username or email').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign In' }).click();

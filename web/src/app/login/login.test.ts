@@ -177,3 +177,21 @@ describe('logging out', () => {
     expect(response.cookies.getAll()).toHaveLength(0);
   });
 });
+
+describe('a visitor of a demo', () => {
+  const hint = async (as: string) =>
+    whereTo(await logIn(request(`/login?as=${as}`, new CookieJar()))).searchParams.get('login_hint');
+
+  it('finds the chosen name filled in', async () => {
+    vi.stubEnv('DEMO', 'true');
+
+    expect(await hint('dr.doe')).toBe('dr.doe');
+    expect(await hint('somebody.else')).toBeNull();
+  });
+
+  it('is nobody that a clinic knows', async () => {
+    vi.stubEnv('DEMO', 'false');
+
+    expect(await hint('dr.doe')).toBeNull();
+  });
+});
