@@ -23,6 +23,13 @@
   list-style: none;
 }
 
+/* Four: two by two, and no lonely one below the others */
+@media (min-width: 45rem) {
+  .logins:has(> :nth-child(4)) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .login {
   display: flex;
   flex-direction: column;

@@ -12,7 +12,7 @@ export async function seal(purpose: Purpose, value: JWTPayload, seconds: number)
     .setAudience(purpose)
     .setIssuedAt()
     .setExpirationTime(`${seconds}s`)
-    .encrypt(await key());
+    .encrypt(await secretKey());
 }
 
 /** The value, or null when it is missing, too old, changed, or sealed with another secret. */
@@ -20,7 +20,7 @@ export async function unseal<T>(purpose: Purpose, sealed: string | undefined): P
   if (!sealed) {
     return null;
   }
-  const secret = await key();
+  const secret = await secretKey();
   try {
     const { payload } = await jwtDecrypt(sealed, secret, { audience: purpose });
     return payload as T;
@@ -29,7 +29,8 @@ export async function unseal<T>(purpose: Purpose, sealed: string | undefined): P
   }
 }
 
-async function key(): Promise<Uint8Array> {
+/** Made from SESSION_SECRET. For other things that a browser keeps, but can't read. */
+export async function secretKey(): Promise<Uint8Array> {
   const secret = new TextEncoder().encode(settings().sessionSecret);
   return new Uint8Array(await crypto.subtle.digest('SHA-256', secret));
 }

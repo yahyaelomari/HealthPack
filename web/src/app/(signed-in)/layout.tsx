@@ -4,11 +4,12 @@ import { ProblemNote } from '@/components/problem-note';
 import { me } from '@/lib/me';
 import { settings } from '@/lib/settings';
 import { LabAlerts } from './lab-alerts';
+import { PreviewNote } from './preview-note';
 import styles from './layout.module.css';
 
 export default async function SignedIn({ children }: Readonly<{ children: ReactNode }>) {
   const who = await me();
-  const { chatUrl, demo } = settings();
+  const { chatUrl, demo, preview } = settings();
   return (
     <>
       <a className={styles.skip} href="#content">
@@ -29,7 +30,8 @@ export default async function SignedIn({ children }: Readonly<{ children: ReactN
           This is a demo with invented people. Others can read what you write here, and all of it is thrown away regularly.
         </p>
       )}
-      {who.ok && who.data.practitionerId && <LabAlerts address={chatUrl} />}
+      {preview && <PreviewNote />}
+      {who.ok && who.data.practitionerId && <LabAlerts address={preview ? '' : chatUrl} />}
       <main id="content" className={styles.content}>
         {who.ok ? children : <ProblemNote problem={who.problem} />}
       </main>

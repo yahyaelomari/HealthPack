@@ -1,13 +1,24 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CookieJar } from '../../../../test/cookies';
+import { readSession, type Session } from '@/lib/session';
+import { realSite } from '@/preview/real-site';
 import { type Settings, settings } from '@/lib/settings';
 import Visitor from './page';
 
 vi.mock('@/lib/settings', () => ({ settings: vi.fn() }));
+vi.mock('@/lib/session', () => ({ readSession: vi.fn() }));
+vi.mock('@/preview/real-site', () => ({ realSite: vi.fn() }));
+const jar = vi.hoisted(() => ({ current: undefined as unknown }));
+vi.mock('next/headers', () => ({ cookies: async () => jar.current }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('not found');
+  },
+  redirect: (address: string) => {
+    throw new Error(`to ${address}`);
   },
 }));
 
@@ -37,5 +48,61 @@ describe('the start of a demo', () => {
 
   it('does not exist at a clinic', async () => {
     await expect(open(false)).rejects.toThrow('not found');
+  });
+});
+
+describe('the start of the preview', () => {
+  const contact = { url: 'https://me.example/contact', phones: ['+1 555 0100', '+1 555 0101'] };
+  const arrive = () => {
+    vi.mocked(settings).mockReturnValue({ preview: true, contact } as Settings);
+    return Visitor({ params: Promise.resolve({}), searchParams: Promise.resolve({}) });
+  };
+
+  beforeEach(() => {
+    jar.current = new CookieJar();
+    vi.mocked(readSession).mockResolvedValue(null);
+    vi.mocked(realSite).mockResolvedValue(null);
+  });
+
+  it('leads to the real system when that is on, without a word', async () => {
+    vi.mocked(realSite).mockResolvedValue('https://real.example');
+
+    await expect(arrive()).rejects.toThrow('to https://real.example');
+  });
+
+  it('keeps whoever is inside already', async () => {
+    vi.mocked(realSite).mockResolvedValue('https://real.example');
+    vi.mocked(readSession).mockResolvedValue({ accessToken: 'preview:pat.jones' } as Session);
+
+    render(await arrive());
+
+    expect(screen.getByRole('link', { name: 'Continue as the administrator', hidden: true })).toBeTruthy();
+  });
+
+  it('says first that it is only a preview, and whom to ask for the real system', async () => {
+    render(await arrive());
+
+    const dialog = screen.getByRole('dialog', { name: 'You’re about to see a preview' });
+    expect(dialog.textContent).toContain(
+      'Would you like to try the real system? Contact me and I’ll switch it on, or call +1 555 0100 or +1 555 0101.',
+    );
+    expect(screen.getByRole('link', { name: 'Contact me' }).getAttribute('href')).toBe(contact.url);
+    expect(screen.getByRole('link', { name: '+1 555 0100' }).getAttribute('href')).toBe('tel:+15550100');
+
+    await userEvent.click(screen.getByRole('button', { name: 'I understand, open the preview' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.cookie).toContain('preview-understood=1');
+    expect(screen.queryByText('healthpack-demo'), 'nobody needs a password').toBeNull();
+  });
+
+  it('says it only once', async () => {
+    const cookies = new CookieJar();
+    cookies.set('preview-understood', '1', {});
+    jar.current = cookies;
+
+    render(await arrive());
+
+    expect(screen.queryByRole('dialog', { hidden: true })).toBeNull();
   });
 });

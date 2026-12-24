@@ -23,6 +23,16 @@ export const VISITOR_LOGINS: readonly VisitorLogin[] = [
   },
 ];
 
+/** The preview has one more: there an administrator can't break anything for the others. */
+export const PREVIEW_LOGINS: readonly VisitorLogin[] = [
+  ...VISITOR_LOGINS,
+  {
+    username: 'alex.kim',
+    title: 'The administrator',
+    about: 'Register people, check and issue invoices, and see who changed what.',
+  },
+];
+
 export const VISITOR_PASSWORD = 'healthpack-demo';
 
 export const visitorLogin = (username: string | null): string | undefined =>

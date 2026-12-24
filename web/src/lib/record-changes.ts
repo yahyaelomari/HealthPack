@@ -20,6 +20,10 @@ interface News {
  * it needs the token, and the browser never gets that. Values don't travel here: the page asks for them again.
  */
 export async function changesOf(patientId: string, browserLeft: AbortSignal): Promise<Response> {
+  if (settings().preview) {
+    // Nobody else changes anything there
+    return new Response('event: refused\ndata: -\n\n', { headers: { 'content-type': 'text/event-stream' } });
+  }
   const session = await readSession(await cookies());
   const answer = await fetch(`${settings().gatewayUrl}/graphql`, {
     method: 'POST',

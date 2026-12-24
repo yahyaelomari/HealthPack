@@ -52,8 +52,8 @@ function toLogin(request: NextRequest): NextResponse {
   if (request.method === 'POST' && request.headers.has('next-action')) {
     return carryOn(request);
   }
-  const { appUrl, demo } = settings();
-  const login = new URL(demo ? `${appUrl}/login/visitor` : `${appUrl}/login`);
+  const { appUrl, demo, preview } = settings();
+  const login = new URL(demo || preview ? `${appUrl}/login/visitor` : `${appUrl}/login`);
   // A form can't be sent again after the login, so only a page is worth returning to.
   if (request.method === 'GET') {
     login.searchParams.set('returnTo', request.nextUrl.pathname + request.nextUrl.search);

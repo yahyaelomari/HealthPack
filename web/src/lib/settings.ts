@@ -13,6 +13,12 @@ export interface Settings {
   clinicTimeZone: string;
   /** Invented people, and logins that everybody knows. Every page then says so. */
   demo: boolean;
+  /** No services behind it: src/preview answers in their place, with invented people. */
+  preview: boolean;
+  /** Where the real system is when it is on. The preview sends its visitors there. */
+  realSiteUrl: string;
+  /** Whom to ask for the real system. Not in the repository, because it is public. */
+  contact: { url: string; phones: string[] };
 }
 
 const SHORTEST_SECRET = 32;
@@ -34,6 +40,12 @@ export function settings(): Settings {
     sessionSecret,
     clinicTimeZone: process.env.CLINIC_TIME_ZONE ?? 'UTC',
     demo: process.env.DEMO === 'true',
+    preview: process.env.PREVIEW === 'true',
+    realSiteUrl: withoutSlash(process.env.REAL_SITE_URL ?? ''),
+    contact: {
+      url: process.env.CONTACT_URL ?? '',
+      phones: (process.env.CONTACT_PHONES ?? '').split(',').flatMap((phone) => phone.trim() || []),
+    },
   };
 }
 

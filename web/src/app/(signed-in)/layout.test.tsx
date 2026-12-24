@@ -37,4 +37,15 @@ describe('every page', () => {
     expect(screen.queryByRole('note')).toBeNull();
     expect(screen.getByText('What the page shows')).toBeTruthy();
   });
+
+  it('says in the preview that it is one, and leads out of it', async () => {
+    const contact = { url: 'https://me.example/contact', phones: [] as string[] };
+    vi.mocked(settings).mockReturnValue({ preview: true, contact } as unknown as Settings);
+
+    await page();
+
+    expect(screen.getByRole('complementary').textContent).toContain('Preview Simulated data, only in this browser.');
+    expect(screen.getByRole('link', { name: 'Ask for the real system' }).getAttribute('href')).toBe(contact.url);
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeTruthy();
+  });
 });
