@@ -78,6 +78,7 @@ Two of them side by side show the most, one in a private window: write to each o
 
 - **They can write**, and others see it until the night. Every page says so. If something bad stands there, run `demo` by hand. It takes a few minutes, in which the site is down.
 - **They can't change the logins.** Keycloak normally lets everybody change their own password. In a demo this is off, also for your own login: change that one on Keycloak's administration pages ([deployment.md](deployment.md#steps)).
+- **They can't block the logins.** A clinic's server refuses a login for a while after five wrong passwords. In a demo this is off, also for your own login, so keep the long password that `admin` prints.
 - **They can't send emails or text messages** through it. All of them end in a mailbox on the server: `gcloud compute ssh <server> -- -L 8025:127.0.0.1:8025`, then `http://localhost:8025`.
 - **They would spend your money** if you set `ANTHROPIC_API_KEY`. Leave it empty, and the assistant says that it isn't available. Or set a low monthly limit at Anthropic first.
 - `demo` refuses to run on a server that has patients it didn't bring itself.

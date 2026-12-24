@@ -36,6 +36,10 @@ for client in $(kcadm get clients -r healthpack --fields id,clientId --format cs
   kcadm update "clients/$client" -r healthpack -s enabled=false
 done
 
+# Five wrong passwords block a login for a while, and two visitors at the same moment look like an attack too. That
+# protects a secret password, and these are public: here it would only let one visitor lock out the others
+kcadm update realms/healthpack -s bruteForceProtected=false
+
 person() { # last part of the ID, login, first name, last name, role
   printf '{"id": "aaaaaaaa-0000-4000-8000-00000000000%s", "username": "%s", "email": "%s@example.com", "emailVerified": true,
     "enabled": true, "firstName": "%s", "lastName": "%s", "realmRoles": ["%s"],

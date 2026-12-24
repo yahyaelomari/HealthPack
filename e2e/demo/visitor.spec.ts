@@ -19,6 +19,23 @@ test('8 The demo: each login has something to look at', async ({ enter }) => {
   await expect(counter.getByRole('main')).toContainText('amlodipine 5 MG Oral Tablet');
 });
 
+test('8 The demo: a visitor can’t lock out the others with wrong passwords', async ({ browser, enter }) => {
+  const page = await browser.newPage();
+  await page.goto('/');
+  // A clinic's server blocks the login after five
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    await page.getByLabel('Username or email').fill('sam.lee');
+    await page.getByLabel('Password', { exact: true }).fill(`wrong-${attempt}`);
+    const answer = page.waitForResponse((response) => response.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Sign In' }).click();
+    await answer;
+    await expect(page.getByText('Invalid username or password.')).toBeVisible();
+  }
+  await page.close();
+
+  await enter(known('sam.lee'));
+});
+
 test('8 The demo: a visitor can’t lock out the others with a new password', async ({ enter }) => {
   const page = await enter(known('pat.jones'));
   const realm = 'https://id.healthpack.test/realms/healthpack';
