@@ -11,6 +11,8 @@ export interface Settings {
   sessionSecret: string;
   /** The same setting as the services have: appointments are shown on the clinic's clock. */
   clinicTimeZone: string;
+  /** Invented people, and logins that everybody knows. Every page then says so. */
+  demo: boolean;
 }
 
 const SHORTEST_SECRET = 32;
@@ -31,6 +33,7 @@ export function settings(): Settings {
     clientId: process.env.KEYCLOAK_CLIENT_ID ?? 'healthpack-web',
     sessionSecret,
     clinicTimeZone: process.env.CLINIC_TIME_ZONE ?? 'UTC',
+    demo: process.env.DEMO === 'true',
   };
 }
 

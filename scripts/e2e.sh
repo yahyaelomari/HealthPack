@@ -2,7 +2,8 @@
 # The flows of HealthPack in a real browser, against the whole production setup on this computer.
 # docs/end-to-end-tests.md explains it.
 #
-#   scripts/e2e.sh                    starts the setup, runs every flow, removes the setup again
+#   scripts/e2e.sh                    starts the setup as a demo, runs every flow, puts the demo back to its beginning,
+#                                     tries it like a visitor, and removes the setup again
 #   scripts/e2e.sh --running [flow]   uses a setup that is up already (scripts/production.sh try keep), for writing
 #                                     tests. With a flow, such as "booking", only that one
 #
@@ -12,7 +13,7 @@ cd "$(dirname "$0")/.."
 export DOCKER_HOST="${DOCKER_HOST:-unix:///var/run/docker.sock}"
 project=healthpack-try; here=infra/production/generated/try; out=.factory/e2e
 running=""; [[ "${1:-}" != --running ]] || { running=1; shift; }
-[[ -n "$running" || $# -eq 0 ]] || { sed -n 2,11p "$0"; exit 2; }
+[[ -n "$running" || $# -eq 0 ]] || { sed -n 2,12p "$0"; exit 2; }
 # The version of Playwright decides which browsers it needs, so the image follows it
 image="mcr.microsoft.com/playwright:v$(jq -r '.devDependencies["@playwright/test"]' e2e/package.json)-noble"
 
@@ -62,7 +63,21 @@ fi
 certificate=$(openssl x509 -in "$here/certificate/certificate.pem" -pubkey -noout | openssl pkey -pubin -outform der |
   openssl dgst -sha256 -binary | base64)
 LABORATORY_SECRET=$(sed -n 's/^LABORATORY_CLIENT_SECRET=//p' "$here/settings"); export LABORATORY_SECRET
-"${browser[@]}" --network "${project}_edge" --network "${project}_inside" --shm-size 1g \
-  -v "$PWD/$out:/results:z" -v "$PWD/$here/certificate/certificate.pem:/ca.pem:ro,z" \
-  -e NODE_EXTRA_CA_CERTS=/ca.pem -e CERTIFICATE="$certificate" -e LABORATORY_SECRET \
-  -e PEOPLE=/results/people -e RESULTS=/results/failed "$image" node_modules/.bin/playwright test "$@"
+flows() { # folder in e2e/, what to give to Playwright...
+  "${browser[@]}" --network "${project}_edge" --network "${project}_inside" --shm-size 1g \
+    -v "$PWD/$out:/results:z" -v "$PWD/$here/certificate/certificate.pem:/ca.pem:ro,z" \
+    -e NODE_EXTRA_CA_CERTS=/ca.pem -e CERTIFICATE="$certificate" -e LABORATORY_SECRET \
+    -e PEOPLE=/results/people -e RESULTS=/results/failed -e FLOWS="$1" "$image" node_modules/.bin/playwright test "${@:2}"
+}
+demo() {
+  COMPOSE_ARGUMENTS="-p $project -f compose.yaml -f demo.compose.yaml -f try.compose.yaml --env-file generated/try/settings" \
+    infra/production/demo.sh > "$here/demo.log" 2>&1 || { tail -20 "$here/demo.log"; echo "  FAIL  the demo"; exit 1; }
+}
+patients() { docker exec "$project-postgres-1" psql -U postgres -d patient -Atc 'select count(*) from patient'; }
+
+[[ -z "$running" ]] || { flows flows "$@"; exit; }
+demo; invented=$(patients)
+flows flows
+demo; left=$(patients)
+[[ "$left" == "$invented" ]] || { echo "  FAIL  the demo starts over with $left patients, and began with $invented"; exit 1; }
+flows demo
