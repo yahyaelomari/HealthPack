@@ -78,5 +78,5 @@ On a new server: put `settings` and the `realm` folder into `infra/production/ge
 
 ## Known limits
 
-- One server: when it is down, HealthPack is down. The services can run as several copies, but Kafka, PostgreSQL and RabbitMQ run once here.
+- One server: when it is down, HealthPack is down. The services can run as several copies ([measured](load-tests.md) with five of them), but Kafka, PostgreSQL and RabbitMQ run once here.
 - The settings file holds the passwords in plain text. With [Vault](vault.md), which is optional, each service gets its own secrets from there, and only what PostgreSQL, RabbitMQ, Keycloak, the web app, Grafana and the backups need stays in the file.

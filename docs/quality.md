@@ -13,6 +13,7 @@ Everything is free and runs on this machine. Scanner images are pinned by digest
 | SonarQube Community Build | Maintainability, duplication, coverage, quality gate over time | `scripts/sonar.sh scan`, before the review |
 | OWASP ZAP | The running API: injection, server errors, headers | `scripts/dast.sh <service>`, milestone end |
 | Playwright | The whole system, as people use it in a browser ([docs](end-to-end-tests.md)) | `scripts/images.sh`, then `scripts/e2e.sh`, milestone end |
+| JMeter | Speed, two copies of a service, and 100 people who want the same time ([docs](load-tests.md)) | `scripts/images.sh`, then `scripts/load.sh`, milestone end |
 
 Details of the last run are in `.factory/quality/` and `.factory/dast/<service>/`.
 

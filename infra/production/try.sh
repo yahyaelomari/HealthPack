@@ -116,5 +116,5 @@ check "no service looks for the Grafana that isn't there" refused grep -qE 'obse
 
 docker stats --no-stream --format '{{.MemUsage}}' $(compose ps -q) | awk '{print $1}' | sed 's/GiB/ 1024/;s/MiB/ 1/;s/KiB/ 0.001/' |
   awk '{sum += $1 * $2} END {printf "  memory in use: %.1f GB\n", sum / 1024}'
-[[ -z "$keep" ]] || echo "  still running: docker compose -p $project down -v removes it"
+[[ -z "$keep" ]] || echo "  still running: docker compose -p $project down -v removes it, and then rm -r infra/production/$here its passwords"
 exit $failed

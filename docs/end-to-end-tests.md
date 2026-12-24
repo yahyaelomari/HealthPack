@@ -48,6 +48,7 @@ scripts/production.sh try keep             # once
 scripts/e2e.sh --running                   # as often as you like, all flows
 scripts/e2e.sh --running booking           # or one, by a part of its file name
 docker compose -p healthpack-try down -v   # at the end
+rm -r infra/production/generated/try      # its passwords and keys, or the secret scan finds them
 ```
 
 ## Writing one
