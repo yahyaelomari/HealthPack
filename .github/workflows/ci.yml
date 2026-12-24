@@ -12,7 +12,12 @@ on:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push makes the checks of an older one pointless. But on main a run also publishes, and that must not stop halfway
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# What the token of a job may do, unless the job says more
+permissions:
+  contents: read
 
 jobs:
   build:
