@@ -25,11 +25,19 @@ push_image() {
   return 1
 }
 
+commit=$(git rev-parse --short=12 HEAD)
+# An editor's Java extension compiles into the same target folders, also while Maven packs them, and its unfinished
+# classes would end up in the image. So on a developer's computer this happens in a copy. The first time takes longer
+if [[ -z "${CI:-}" ]]; then
+  copy="${XDG_CACHE_HOME:-$HOME/.cache}/healthpack/images"; mkdir -p "$copy"
+  rsync -a --delete --exclude=/.git --exclude=/.factory --exclude=target/ --exclude=node_modules/ --exclude=.next/ \
+    --exclude='.env' --exclude='.env.*' ./ "$copy/"
+fi
 if [[ -n $modules ]]; then
   use_jdk25
-  ( maven_lock; ./mvnw -B -ntp -q -pl "${modules%,}" -am package -DskipTests )
+  ( maven_lock; cd "${copy:-.}"; ./mvnw -B -ntp -q -T1C -pl "${modules%,}" -am package -DskipTests )
 fi
-commit=$(git rev-parse --short=12 HEAD)
+cd "${copy:-.}"
 for service in "${services[@]}"; do
   source=(-f infra/Dockerfile --build-arg SERVICE="$service" .)
   [[ $service == web ]] && source=(web)
