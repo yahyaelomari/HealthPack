@@ -9,6 +9,10 @@ import ValueOverTime from './values/[code]/page';
 
 let gateway: Awaited<ReturnType<typeof gatewayWith>>;
 vi.mock('next/headers', () => ({ cookies: async () => gateway.cookies }));
+// It has tests of its own. Here it matters whose record it listens to
+vi.mock('@/components/live-record', () => ({
+  LiveRecord: ({ patientId }: { patientId: string }) => <p>Listens to {patientId}</p>,
+}));
 
 afterEach(() => gateway.server.close());
 
@@ -79,6 +83,7 @@ it('shows a practitioner everything on one page, and where to go on', async () =
   expect(part('Drugs taken now').getByText('Not picked up yet, no refills left')).toBeInTheDocument();
   expect(part('Coming up').getByText('Dr Lena Moreau')).toBeInTheDocument();
   expect(part('What happened lately').getByRole('link')).toHaveAttribute('href', '/visits/e1');
+  expect(screen.getByText('Listens to x1')).toBeInTheDocument();
 });
 
 it('shows the patient the same, without what only a practitioner can open', async () => {
@@ -90,6 +95,7 @@ it('shows the patient the same, without what only a practitioner can open', asyn
   expect(part('Lab values').getByRole('link')).toHaveAttribute('href', '/results/values/2823-3');
   expect(part('What happened lately').queryByRole('link')).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Start a visit' })).not.toBeInTheDocument();
+  expect(screen.getByText('Listens to x1')).toBeInTheDocument();
 });
 
 it('shows the rest when one part is missing, and says so when a part is empty', async () => {

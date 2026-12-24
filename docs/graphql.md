@@ -66,6 +66,76 @@ The status is 200 and the field is null. `errors` has the `path` of the field, a
 
 `concepts` is never null in the schema. When it fails, the whole answer is null, so it belongs in a query of its own.
 
+## A page that stays up to date
+
+While a record is open, the page hears that something in it changed, and reads that part again:
+
+```graphql
+subscription($id: ID!) { recordChanged(patientId: $id) }
+```
+
+It is sent like a query, but with the header `Accept: text/event-stream`. The answer doesn't end. It is a stream of [server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events), and this is what arrives when a laboratory report comes in:
+
+```
+:
+
+event:next
+data:{"data":{"recordChanged":"LISTENING"}}
+
+event:next
+data:{"data":{"recordChanged":"LAB_VALUES"}}
+
+event:next
+data:{"data":{"recordChanged":"TIMELINE"}}
+
+:
+
+event:complete
+data:
+
+```
+
+A line with nothing but a colon is a comment. The first one comes at once, so that every proxy on the way knows that the connection works, and then there is one every 15 seconds. It doesn't mean that the page may listen: that is checked afterwards.
+
+The first value is always `LISTENING`. It says that the page is accepted, and that from now on it hears every change or the stream ends. What the page read before this may be old, so this is the moment to read it again. Somebody who may not listen gets only the error. So does a page whose record can't be opened at the moment, because identity-service or patient-service is down, and it should leave on the screen what is there. When another service is down, `LISTENING` arrives as usual and that part is missing in the new answer.
+
+The news never contains a value. The page asks `patient(id)` again, and there are all the checks.
+
+```mermaid
+sequenceDiagram
+    participant S as lab-service
+    participant K as Kafka
+    participant B1 as bff-graphql, copy 1
+    participant B2 as bff-graphql, copy 2
+    participant P as An open page
+    P->>B2: subscription recordChanged, with the user's token
+    B2->>B2: may they see this record?
+    B2-->>P: LISTENING
+    S->>K: lab-result.finalized
+    K->>B1: every fact goes to every copy
+    K->>B2: every fact goes to every copy
+    B1->>B1: nobody here has this record open
+    B2-->>P: LAB_VALUES
+    P->>B1: patient(id) again, on any copy
+```
+
+| Fact | Part |
+|---|---|
+| `appointment.*` | `APPOINTMENTS` |
+| `encounter.*`, `observation.recorded`, `condition.*` | `TIMELINE` |
+| `lab-result.finalized` | `LAB_VALUES`, and two seconds later `TIMELINE`, because clinical-service hears of it at the same moment and has to write it down first |
+| `prescription.*` | `PRESCRIPTIONS` |
+
+**Who may listen:** any practitioner, and patients to their own record. Everybody else gets one `event:next` with `errors`, then `event:complete`. The reasons are the ones above. After `UNAVAILABLE` it makes sense to try again, after `FORBIDDEN`, `NOT_FOUND` and `BAD_REQUEST` it doesn't.
+
+**When it ends:** with the token, after 30 minutes at the latest, when the service stops, and when the same login opens a sixth page (then the oldest one ends). Each time the last event is `event:complete`. A page then connects again, and reads everything again after the new `LISTENING`, because nobody knows what happened in between.
+
+**Kafka:** normally the copies of a service share the facts, and each one is read by one copy. Here every copy reads all of them, because a page can be connected to any copy. It starts at the end and Kafka doesn't remember how far it got. Without Kafka the service works, only the pages stay as they are until somebody reloads them. When Kafka answers for the first time, or after a failure, all pages connect again.
+
+**A slow page** holds up nobody. It has a thread of its own, and what it hasn't read yet waits once for each part. A browser that is gone is noticed at the next comment or the one after.
+
+Two metrics show how it is doing: `healthpack.live.pages`, how many are connected, and `healthpack.live.partitions`, which is 0 when this copy hears nothing from Kafka.
+
 ## Limits
 
 The caller decides how much work a request is, so there are limits:
@@ -100,5 +170,14 @@ Stop lab-service and ask again: `labValues` is null with a reason, and the rest 
 | `GRAPHIQL_ENABLED` | `false`. The page loads its code from the internet |
 | `GRAPHQL_INTROSPECTION_ENABLED` | `true`. **`false` in production**, so that nobody can read out the schema |
 | `<SERVICE>_GRPC_TARGET`, `<SERVICE>_GRPC_DEADLINE` | The port on localhost, and `2s` |
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` |
+| `LIVE_LONGEST`, `LIVE_PAGES_PER_LOGIN`, `LIVE_KEEP_ALIVE` | `30m`, `5`, `15s` |
+| `LIVE_TIMELINE_DELAY` | `2s`, for a laboratory report |
 
-Live values over GraphQL subscriptions don't exist yet.
+To see a change arrive, leave this open and record something for the patient in the web app:
+
+```bash
+curl -N http://localhost:8509/graphql -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -H 'Accept: text/event-stream' \
+  -d '{"query":"subscription { recordChanged(patientId: \"<patient id>\") }"}'
+```

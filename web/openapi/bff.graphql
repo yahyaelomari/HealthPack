@@ -17,6 +17,34 @@ type Query {
     concepts(category: ConceptCategory!, text: String!): [Concept!]!
 }
 
+"""
+News for a page that is open. Ask with "Accept: text/event-stream", and the answer is a stream of server-sent events.
+"""
+type Subscription {
+    """
+    What changed in a record, so that a page reads that part again. For practitioners and the patient. FORBIDDEN,
+    NOT_FOUND and UNAVAILABLE mean the same as for a query, and are the only event then. Everybody else first gets
+    LISTENING. The stream ends when the login does, and after 30 minutes at the latest. Connect again then.
+    """
+    recordChanged(patientId: ID!): RecordPart!
+}
+
+enum RecordPart {
+    """
+    No part, but always the first value, once the caller is accepted: from now on every change is told, or the stream
+    ends. Whatever was read before this may be old, so read it again.
+    """
+    LISTENING
+    "Patient.upcomingAppointments"
+    APPOINTMENTS
+    "Patient.timeline"
+    TIMELINE
+    "Patient.labValues"
+    LAB_VALUES
+    "Patient.prescriptions"
+    PRESCRIPTIONS
+}
+
 "A moment in UTC, such as 2026-01-12T09:00:00Z."
 scalar DateTime
 

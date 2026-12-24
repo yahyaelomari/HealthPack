@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.bff.support;
 
+import com.yahyaelomari.healthpack.bff.BffGraphqlApplication;
 import com.yahyaelomari.healthpack.common.correlation.CorrelationId;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -7,6 +8,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -14,10 +16,12 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -117,6 +121,11 @@ public abstract class AbstractIntegrationTest {
         return subject + "." + String.join(".", roles);
     }
 
+    /** The same login, with a token that ends then. */
+    protected static String until(Instant end, String login) {
+        return login + "." + end.toEpochMilli();
+    }
+
     /** A practitioner, whose login nobody linked. */
     protected static String practitioner() {
         return login("doctor", "PRACTITIONER");
@@ -138,6 +147,28 @@ public abstract class AbstractIntegrationTest {
                 .POST(HttpRequest.BodyPublishers.ofString(
                         JSON.writeValueAsString(Map.of("query", query, "variables", variables))))
                 .build());
+    }
+
+    /** A second copy of the whole service, next to the one that Spring's test support started. */
+    protected static ConfigurableApplicationContext startAnother(List<String> settings) {
+        return new SpringApplicationBuilder(BffGraphqlApplication.class, Tokens.class)
+                .run(settings.toArray(String[]::new));
+    }
+
+    /** Opens the page of a patient, as the web app's server does. */
+    protected EventStream listen(String login, Object patientId) {
+        return EventStream.open(HTTP, listenRequest(address("/graphql"), login, patientId));
+    }
+
+    protected static HttpRequest listenRequest(URI address, String login, Object patientId) {
+        String query = "subscription Changes($id: ID!) { recordChanged(patientId: $id) }";
+        return HttpRequest.newBuilder(address)
+                .header("Content-Type", "application/json")
+                .header("Accept", "text/event-stream")
+                .header("Authorization", "Bearer " + login)
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        JSON.writeValueAsString(Map.of("query", query, "variables", Map.of("id", patientId)))))
+                .build();
     }
 
     protected HttpRequest.Builder request(String login) {
@@ -166,7 +197,10 @@ public abstract class AbstractIntegrationTest {
         }
     }
 
-    /** Reads who somebody is from the token itself: a subject, then roles, with dots between them. */
+    /**
+     * Reads who somebody is from the token itself, with dots between the parts: a subject, then roles, and a number when
+     * the token ends.
+     */
     @TestConfiguration(proxyBeanMethods = false)
     static class Tokens {
 
@@ -174,13 +208,17 @@ public abstract class AbstractIntegrationTest {
         JwtDecoder jwtDecoder() {
             return token -> {
                 String[] parts = token.split("\\.");
-                return Jwt.withTokenValue(token)
+                Jwt.Builder jwt = Jwt.withTokenValue(token)
                         .header("alg", "none")
                         .subject(parts[0])
                         .claim(
                                 "realm_access",
-                                Map.of("roles", Arrays.stream(parts).skip(1).toList()))
-                        .build();
+                                Map.of("roles", Arrays.stream(parts).skip(1).toList()));
+                String last = parts[parts.length - 1];
+                if (last.matches("\\d+")) {
+                    jwt.expiresAt(Instant.ofEpochMilli(Long.parseLong(last)));
+                }
+                return jwt.build();
             };
         }
     }

@@ -27,15 +27,20 @@ public class FieldErrors extends DataFetcherExceptionResolverAdapter {
 
     @Override
     protected GraphQLError resolveToSingleError(Throwable failure, DataFetchingEnvironment field) {
+        if (!(failure instanceof ProblemException)) {
+            log.error("The field {} failed", field.getExecutionStepInfo().getPath(), failure);
+        }
+        return describe(failure, GraphqlErrorBuilder.newError(field));
+    }
+
+    /** @param error with the place in the query, if there is one */
+    static GraphQLError describe(Throwable failure, GraphqlErrorBuilder<?> error) {
         if (failure instanceof ProblemException problem) {
-            return GraphqlErrorBuilder.newError(field)
-                    .errorType(kindOf(problem.getStatusCode()))
+            return error.errorType(kindOf(problem.getStatusCode()))
                     .message(problem.getMessage())
                     .build();
         }
-        log.error("The field {} failed", field.getExecutionStepInfo().getPath(), failure);
-        return GraphqlErrorBuilder.newError(field)
-                .errorType(ErrorType.INTERNAL_ERROR)
+        return error.errorType(ErrorType.INTERNAL_ERROR)
                 .message("Something went wrong on our side")
                 .build();
     }

@@ -113,7 +113,7 @@ public class PatientQueries {
                 .build();
     }
 
-    private static UUID idFrom(String text) {
+    static UUID idFrom(String text) {
         try {
             return UUID.fromString(text);
         } catch (IllegalArgumentException _) {

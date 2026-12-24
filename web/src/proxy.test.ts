@@ -15,13 +15,13 @@ const session = (secondsLeft: number, accessToken = 'old'): Session => ({
   expiresAt: now() + secondsLeft,
 });
 
-async function open(path: string, holder: Session | null, method = 'GET') {
+async function open(path: string, holder: Session | null, method = 'GET', accept = 'text/html') {
   const jar = new CookieJar();
   if (holder) {
     await writeSession(jar, holder);
   }
   const cookie = [...jar.values].map(([name, value]) => `${name}=${value}`).join('; ');
-  return proxy(new NextRequest(`http://internal:3030${path}`, { method, headers: { cookie } }));
+  return proxy(new NextRequest(`http://internal:3030${path}`, { method, headers: { cookie, accept } }));
 }
 
 const goesOn = (response: NextResponse) => response.headers.get('x-middleware-next') === '1';
@@ -42,6 +42,10 @@ describe('without a login', () => {
 
   it("doesn't promise to repeat a form", async () => {
     expect((await open('/book', null, 'POST')).headers.get('location')).toBe('http://localhost:3030/login');
+  });
+
+  it('begins no login for a page that only listens for changes', async () => {
+    expect((await open('/records/x1/changes', null, 'GET', 'text/event-stream')).status).toBe(401);
   });
 
   it.each(['/login', '/login/callback?code=1', '/logout'])('leaves %s open', async (path) => {

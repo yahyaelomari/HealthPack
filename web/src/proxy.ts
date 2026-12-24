@@ -43,6 +43,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 function toLogin(request: NextRequest): NextResponse {
+  // An open page that listens for changes. It would follow a redirect, and begin a login that nobody sees
+  if (request.headers.get('accept') === 'text/event-stream') {
+    return new NextResponse(null, { status: 401 });
+  }
   const { appUrl } = settings();
   const login = new URL(`${appUrl}/login`);
   // A form can't be sent again after the login, so only a page is worth returning to.

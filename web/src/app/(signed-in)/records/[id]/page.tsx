@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import button from '@/components/button.module.css';
+import { LiveRecord } from '@/components/live-record';
 import { PatientRecordView } from '@/components/patient-record';
 import { ProblemNote } from '@/components/problem-note';
 import { recordOf } from '@/lib/record';
@@ -28,6 +29,7 @@ export default async function Record({ params }: PageProps<'/records/[id]'>) {
           Start a visit
         </Link>
       </p>
+      <LiveRecord patientId={id} />
       <PatientRecordView record={answer.data} valuesAt={`/records/${id}/values`} visitsAt="/visits" />
     </>
   );

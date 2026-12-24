@@ -8,7 +8,9 @@ import graphql.execution.instrumentation.InstrumentationState;
 import graphql.execution.instrumentation.SimplePerformantInstrumentation;
 import graphql.execution.instrumentation.parameters.InstrumentationExecuteOperationParameters;
 import graphql.language.Field;
+import graphql.language.OperationDefinition;
 import graphql.language.SelectionSet;
+import graphql.schema.GraphQLSchema;
 import jakarta.annotation.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -47,10 +49,14 @@ class QueryLimits extends SimplePerformantInstrumentation {
     }
 
     private void check(ExecutionContext query) {
+        OperationDefinition operation = query.getOperationDefinition();
+        GraphQLSchema schema = query.getGraphQLSchema();
         QuerySize.Size size = new QuerySize(query, limits.maxComplexity())
                 .of(
-                        query.getOperationDefinition().getSelectionSet(),
-                        query.getGraphQLSchema().getQueryType());
+                        operation.getSelectionSet(),
+                        operation.getOperation() == OperationDefinition.Operation.SUBSCRIPTION
+                                ? schema.getSubscriptionType()
+                                : schema.getQueryType());
         if (size.depth() > limits.maxDepth()) {
             throw new AbortExecutionException(
                     "The query goes %d fields deep, and %d is the most".formatted(size.depth(), limits.maxDepth()));

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { LiveRecord } from '@/components/live-record';
 import { NotLinked } from '@/components/not-linked';
 import { PatientRecordView } from '@/components/patient-record';
 import { ProblemNote } from '@/components/problem-note';
@@ -27,6 +28,7 @@ export default async function OwnRecord() {
         <h1>Your record</h1>
         {answer.data.mrn && <p>Number {answer.data.mrn}</p>}
       </div>
+      <LiveRecord patientId={patientId} />
       <PatientRecordView record={answer.data} valuesAt="/results/values" />
     </>
   );

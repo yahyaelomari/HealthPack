@@ -73,6 +73,14 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 3. `POST /prescriptions/{id}/dispense` sends the `version` that the pharmacist saw. If a colleague was faster, the answer is a 409, and the page offers to load it again.
 4. The `Idempotency-Key` stays the same when the button is pressed again after an error. So a lost answer can't hand it out twice.
 
+## A record that changes while it is open
+
+1. `LiveRecord` opens an `EventSource` to `/records/{id}/changes` on our own server. The browser has no token, so it can't ask the gateway itself.
+2. That route subscribes to `recordChanged` of `bff-graphql` with the token from the session, and passes on only which part changed, such as `LAB_VALUES`. No values travel this way.
+3. The page loads its data again, 0.4 seconds after the last of several changes, and says what is new.
+4. When the connection breaks, the browser connects again. The page loads its data again as soon as the server says that it listens, because something may have happened in between. During an outage the page keeps what it shows. It stops for good only when the record isn't theirs to see.
+5. A login may have five connections. A tab that nobody looks at doesn't connect again until somebody does.
+
 ## Rules
 
 - No patient data in the address of a page, in browser storage or in logs. IDs only.
