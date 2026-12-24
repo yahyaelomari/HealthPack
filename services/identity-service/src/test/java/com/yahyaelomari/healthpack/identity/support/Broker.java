@@ -16,7 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** A real Kafka, and what was published there. */
 public final class Broker {
 
-    public static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0");
+    public static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0").withStartupAttempts(3);
 
     static {
         KAFKA.start();

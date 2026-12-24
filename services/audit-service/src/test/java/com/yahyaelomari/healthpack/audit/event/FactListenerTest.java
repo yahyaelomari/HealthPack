@@ -42,7 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
 class FactListenerTest extends AbstractIntegrationTest {
 
     @ServiceConnection
-    static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0");
+    static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0").withStartupAttempts(3);
 
     static {
         KAFKA.start();
