@@ -1,0 +1,45 @@
+import { book, diagnose, finishVisit, goTo, measure, newPatient, newPractitioner, part, reloadUntil } from '../clinic';
+import { expect, test } from '../people';
+import { verySoon } from '../times';
+
+test('2 A visit: from the appointment to the patient’s record', async ({ enter }) => {
+  // It waits until the appointment begins, because a visit can't be started before
+  test.setTimeout(12 * 60_000);
+  const practitioner = await newPractitioner(enter, verySoon());
+  const patient = await newPatient(enter, 'Clara');
+  const patientsPage = await enter(patient.login);
+  await book(patientsPage, practitioner, 'A sore throat');
+
+  const page = await enter(practitioner.login);
+  const row = page.getByRole('row').filter({ hasText: patient.name });
+  await test.step('the practitioner confirms the appointment', async () => {
+    await row.getByRole('button', { name: 'Confirm' }).click();
+    await expect(row).toContainText('Confirmed');
+  });
+
+  await test.step('and starts the visit when the time has come', async () => {
+    const visit = row.getByRole('link', { name: 'Visit' });
+    await reloadUntil(page, visit, 9 * 60_000);
+    await visit.click();
+    // What the patient wrote is there already
+    await expect(page.getByLabel('Why')).toHaveValue('A sore throat');
+    await page.getByRole('button', { name: 'Start the visit' }).click();
+    await expect(page.getByRole('heading', { name: patient.name, level: 1 })).toBeVisible();
+  });
+
+  await test.step('a measurement, a diagnosis, and the end', async () => {
+    await measure(page, 'Body temperature', '38.6');
+    await diagnose(page, 'Acute pharyngitis, unspecified');
+    await finishVisit(page);
+    await expect(row).toContainText('Done');
+  });
+
+  await test.step('the patient finds all of it in their record', async () => {
+    await goTo(patientsPage, 'Record');
+    const happened = part(patientsPage, 'What happened lately');
+    await expect(happened).toContainText(`with ${practitioner.name}`);
+    await expect(happened).toContainText('Body temperature');
+    await expect(happened).toContainText('38.6 °C');
+    await expect(happened).toContainText('Diagnosis: Acute pharyngitis, unspecified');
+  });
+});

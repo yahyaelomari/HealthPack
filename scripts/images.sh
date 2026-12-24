@@ -2,7 +2,8 @@
 # Container images: one per finished service, all from infra/Dockerfile, and the web app from web/Dockerfile.
 #
 #   scripts/images.sh [service|web ...]     package and build (default: everything that is finished)
-#   scripts/images.sh --push [service...]   build, then push to GitHub's registry. CI does this on main
+#   scripts/images.sh --push [service...]   sends the images that are built to GitHub's registry. CI does this on main,
+#                                           after scripts/e2e.sh has used the same ones
 #
 # Tags: healthpack/<service>:local, and for a push ghcr.io/<owner>/healthpack/<service>:<commit> and :latest.
 set -euo pipefail
@@ -26,6 +27,18 @@ push_image() {
 }
 
 commit=$(git rev-parse --short=12 HEAD)
+if [[ -n $push ]]; then
+  for service in "${services[@]}"; do
+    [[ "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "healthpack/$service:local")" == "$commit" ]] ||
+      { echo "images: healthpack/$service:local is not from $commit" >&2; exit 1; }
+    for tag in "$commit" latest; do
+      docker tag "healthpack/$service:local" "ghcr.io/${GITHUB_REPOSITORY_OWNER:?}/healthpack/$service:$tag"
+      push_image "ghcr.io/$GITHUB_REPOSITORY_OWNER/healthpack/$service:$tag"
+    done
+  done
+  exit
+fi
+
 # An editor's Java extension compiles into the same target folders, also while Maven packs them, and its unfinished
 # classes would end up in the image. So on a developer's computer this happens in a copy. The first time takes longer
 if [[ -z "${CI:-}" ]]; then
@@ -35,7 +48,8 @@ if [[ -z "${CI:-}" ]]; then
 fi
 if [[ -n $modules ]]; then
   use_jdk25
-  ( maven_lock; cd "${copy:-.}"; ./mvnw -B -ntp -q -T1C -pl "${modules%,}" -am package -DskipTests )
+  # shellcheck disable=SC2086   # several folders
+  ( maven_lock; cd "${copy:-.}"; forget_jars ${modules//,/ }; ./mvnw -B -ntp -q -T1C -pl "${modules%,}" -am package -DskipTests )
 fi
 cd "${copy:-.}"
 for service in "${services[@]}"; do
@@ -45,9 +59,4 @@ for service in "${services[@]}"; do
     --label org.opencontainers.image.source=https://github.com/yahyaelomari/HealthPack \
     --label org.opencontainers.image.revision="$commit" "${source[@]}" >/dev/null
   echo "images: healthpack/$service:local $(docker image inspect -f '{{.Size}}' "healthpack/$service:local" | numfmt --to=iec)"
-  [[ -n $push ]] || continue
-  for tag in "$commit" latest; do
-    docker tag "healthpack/$service:local" "ghcr.io/${GITHUB_REPOSITORY_OWNER:?}/healthpack/$service:$tag"
-    push_image "ghcr.io/$GITHUB_REPOSITORY_OWNER/healthpack/$service:$tag"
-  done
 done

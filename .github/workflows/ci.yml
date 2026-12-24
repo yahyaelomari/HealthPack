@@ -143,8 +143,8 @@ jobs:
             .factory/dast/${{ matrix.service }}/service.log
           if-no-files-found: ignore
 
-  # One container image per finished service, from infra/Dockerfile. A pull request proves that they build.
-  # On main they are also published to ghcr.io, once every other job has passed.
+  # One container image per finished service, from infra/Dockerfile. The whole system starts with them, and a real
+  # browser goes through the main flows. On main the same images are then published to ghcr.io.
   images:
     needs: [build, quality, web, backups, dast]
     runs-on: ubuntu-latest
@@ -159,10 +159,21 @@ jobs:
         uses: ./.github/actions/setup-build
 
       - name: Build the images
-        if: github.event_name == 'pull_request'
         run: scripts/images.sh
 
-      - name: Build and publish the images
+      - name: The main flows in a real browser
+        run: scripts/e2e.sh
+
+      - name: Keep the pictures and recordings of what failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e
+          path: .factory/e2e/failed
+          if-no-files-found: ignore
+          include-hidden-files: true
+
+      - name: Publish the images
         if: github.event_name == 'push'
         env:
           REGISTRY_TOKEN: ${{ github.token }}

@@ -12,6 +12,7 @@ Everything is free and runs on this machine. Scanner images are pinned by digest
 | OSV-Scanner | Dependencies with known vulnerabilities, from a Maven SBOM | whole repo, or when a pom changed |
 | SonarQube Community Build | Maintainability, duplication, coverage, quality gate over time | `scripts/sonar.sh scan`, before the review |
 | OWASP ZAP | The running API: injection, server errors, headers | `scripts/dast.sh <service>`, milestone end |
+| Playwright | The whole system, as people use it in a browser ([docs](end-to-end-tests.md)) | `scripts/images.sh`, then `scripts/e2e.sh`, milestone end |
 
 Details of the last run are in `.factory/quality/` and `.factory/dast/<service>/`.
 
@@ -22,7 +23,7 @@ Details of the last run are in `.factory/quality/` and `.factory/dast/<service>/
 | Every commit | Semgrep and gitleaks, on exactly the content being committed | The commit |
 | An agent's commit | Also: `check.sh` and the SonarQube gate must have passed for exactly this code (stamps in `.factory/stamps/`) | The commit |
 | Before pushing a REST API change | `scripts/dast.sh <service>` | Nothing: the agent fixes or reports |
-| Pull request, and `main` | GitHub Actions (`.github/workflows/ci.yml`): tests then the SonarCloud gate (`build`), `quality.sh` (`quality`), and `dast.sh` for each service with an API (`dast`) | The merge, once the jobs are required checks on GitHub |
+| Pull request, and `main` | GitHub Actions (`.github/workflows/ci.yml`): tests then the SonarCloud gate (`build`), `quality.sh` (`quality`), and `dast.sh` for each service with an API (`dast`), a backup that is restored (`backups`), and the main flows in a browser with the new images (`images`). On `main`, those images are then published | The merge, once the jobs are required checks on GitHub |
 
 Turn the hook on once per clone: `git config core.hooksPath scripts/hooks`. It needs Docker. After changing `scripts/hooks/` or `scripts/stamp.sh`, run `scripts/test-hook.sh`.
 
