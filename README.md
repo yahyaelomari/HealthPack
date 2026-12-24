@@ -177,6 +177,9 @@ cd web && npm ci && npm run dev
 `scripts/images.sh` builds a container image of each finished service. CI publishes them from `main`
 to `ghcr.io/yahyaelomari/healthpack/<service>`.
 
+[docs/deployment.md](docs/deployment.md) puts all of it on one server, with HTTPS, backups and optionally Vault.
+`scripts/production.sh try` does the same on your own computer, checks it and removes it again.
+
 Every setting is `${ENV_VAR:default}`, so nothing needs editing to run locally and nothing needs
 editing to run in a container either.
 

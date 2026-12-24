@@ -38,3 +38,6 @@ build/
 
 ### Keys (scripts/signing-key.sh) ###
 *.p12
+
+### Passwords of a real server (scripts/production.sh) ###
+infra/production/generated/

@@ -1,0 +1,440 @@
+# HealthPack on one server, with HTTPS. docs/deployment.md explains how to use it; scripts/production.sh runs it.
+#
+#   - Only Caddy can be reached from outside. It gets and renews its certificates by itself.
+#   - The services are on a network without a way out to the internet. The few that need one say so.
+#   - Every service has a database login that opens its own database and no other.
+name: healthpack-production
+
+x-container: &container
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging: { driver: local, options: { max-size: 20m, max-file: "5" } }
+
+x-service: &service
+  <<: *container
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  mem_limit: 640m
+  # A stopping service finishes what it began, for up to 30 seconds. Docker's own 10 would cut that off
+  stop_grace_period: 45s
+  networks: [inside]
+  # Ready means: it can do its work, so its database answers too
+  healthcheck:
+    test:
+      - CMD
+      - bash
+      - -c
+      - exec 3<>/dev/tcp/127.0.0.1/$$SERVER_PORT; printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3; grep -q '"UP"' <&3
+    interval: 15s
+    timeout: 5s
+    start_period: 120s
+    retries: 4
+  depends_on:
+    postgres: { condition: service_healthy }
+    kafka: { condition: service_healthy }
+    keycloak: { condition: service_healthy }
+
+x-settings: &settings
+  KEYCLOAK_ISSUER_URI: https://id.${DOMAIN}/realms/healthpack
+  KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/healthpack/protocol/openid-connect/certs
+  KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/healthpack/protocol/openid-connect/token
+  SERVICE_CLIENT_SECRET: ${SERVICE_CLIENT_SECRET}
+  CLINIC_TIME_ZONE: ${CLINIC_TIME_ZONE}
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  REDIS_HOST: redis
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+  IDENTITY_GRPC_TARGET: static://identity-service:9501
+  PATIENT_GRPC_TARGET: static://patient-service:9502
+  SCHEDULING_GRPC_TARGET: static://scheduling-service:9503
+  CLINICAL_GRPC_TARGET: static://clinical-service:9504
+  LAB_GRPC_TARGET: static://lab-service:9505
+  PHARMACY_GRPC_TARGET: static://pharmacy-service:9506
+  TERMINOLOGY_GRPC_TARGET: static://terminology-service:9508
+  DOCUMENT_GRPC_TARGET: static://document-service:9510
+  AI_GRPC_TARGET: static://ai-service:9514
+  OTLP_ENDPOINT: http://observability:4318
+  TRACING_SAMPLE_RATE: ${TRACING_SAMPLE_RATE:-0.1}
+
+services:
+  caddy:
+    <<: *container
+    image: caddy:2.10-alpine
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443", "${HTTPS_PORT:-443}:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      CADDY_TLS: ${CADDY_TLS:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - caddy-data:/data
+    networks:
+      # Its public names lead straight to it from inside too, so nothing depends on the way out and back in
+      edge: { aliases: ["${DOMAIN}", "id.${DOMAIN}"] }
+      inside:
+
+  web:
+    <<: *container
+    image: ${IMAGES}/web:${VERSION}
+    read_only: true
+    tmpfs: [/tmp, /web/.next/cache]
+    cap_drop: [ALL]
+    mem_limit: 384m
+    environment:
+      APP_URL: https://${DOMAIN}
+      GATEWAY_URL: http://edge-gateway:8500
+      CHAT_URL: wss://${DOMAIN}/ws/chat
+      KEYCLOAK_ISSUER_URI: https://id.${DOMAIN}/realms/healthpack
+      CLINIC_TIME_ZONE: ${CLINIC_TIME_ZONE}
+      SESSION_SECRET: ${SESSION_SECRET}
+    networks: [edge, inside]
+
+  edge-gateway:
+    <<: *service
+    image: ${IMAGES}/edge-gateway:${VERSION}
+    environment:
+      <<: *settings
+      SERVER_PORT: 8500
+      IDENTITY_SERVICE_URI: http://identity-service:8501
+      PATIENT_SERVICE_URI: http://patient-service:8502
+      SCHEDULING_SERVICE_URI: http://scheduling-service:8503
+      CLINICAL_SERVICE_URI: http://clinical-service:8504
+      LAB_SERVICE_URI: http://lab-service:8505
+      PHARMACY_SERVICE_URI: http://pharmacy-service:8506
+      BILLING_SERVICE_URI: http://billing-service:8507
+      DOCUMENT_SERVICE_URI: http://document-service:8510
+      NOTIFICATION_SERVICE_URI: http://notification-service:8511
+      AUDIT_SERVICE_URI: http://audit-service:8512
+      CHAT_SERVICE_URI: http://chat-service:8513
+      AI_SERVICE_URI: http://ai-service:8514
+      BFF_GRAPHQL_URI: http://bff-graphql:8509
+
+  identity-service:
+    <<: *service
+    image: ${IMAGES}/identity-service:${VERSION}
+    environment:
+      <<: *settings
+      SERVER_PORT: 8501
+      DB_URL: jdbc:postgresql://postgres:5432/identity
+      DB_USERNAME: identity
+      DB_PASSWORD: ${DB_PASSWORD_IDENTITY}
+
+  patient-service:
+    <<: *service
+    image: ${IMAGES}/patient-service:${VERSION}
+    environment:
+      <<: *settings
+      SERVER_PORT: 8502
+      DB_URL: jdbc:postgresql://postgres:5432/patient
+      DB_USERNAME: patient
+      DB_PASSWORD: ${DB_PASSWORD_PATIENT}
+
+  scheduling-service:
+    <<: *service
+    image: ${IMAGES}/scheduling-service:${VERSION}
+    environment:
+      <<: *settings
+      SERVER_PORT: 8503
+      DB_URL: jdbc:postgresql://postgres:5432/scheduling
+      DB_USERNAME: scheduling
+      DB_PASSWORD: ${DB_PASSWORD_SCHEDULING}
+
+  clinical-service:
+    <<: *service
+    image: ${IMAGES}/clinical-service:${VERSION}
+    environment:
+      <<: *settings
+      SERVER_PORT: 8504
+      DB_URL: jdbc:postgresql://postgres:5432/clinical
+      DB_USERNAME: clinical
+      DB_PASSWORD: ${DB_PASSWORD_CLINICAL}
+
+  lab-service:
+    <<: *service
+    image: ${IMAGES}/lab-service:${VERSION}
+    environment:
+      <<: *settings
+      SERVER_PORT: 8505
+      DB_URL: jdbc:postgresql://postgres:5432/lab
+      DB_USERNAME: lab
+      DB_PASSWORD: ${DB_PASSWORD_LAB}
+
+  pharmacy-service:
+    <<: *service
+    image: ${IMAGES}/pharmacy-service:${VERSION}
+    environment:
+      <<: *settings
+      SERVER_PORT: 8506
+      DB_URL: jdbc:postgresql://postgres:5432/pharmacy
+      DB_USERNAME: pharmacy
+      DB_PASSWORD: ${DB_PASSWORD_PHARMACY}
+
+  billing-service:
+    <<: *service
+    image: ${IMAGES}/billing-service:${VERSION}
+    networks: [inside, outbound]   # Stripe
+    environment:
+      <<: *settings
+      SERVER_PORT: 8507
+      DB_URL: jdbc:postgresql://postgres:5432/billing
+      DB_USERNAME: billing
+      DB_PASSWORD: ${DB_PASSWORD_BILLING}
+      WEB_URL: https://${DOMAIN}
+      STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+
+  terminology-service:
+    <<: *service
+    image: ${IMAGES}/terminology-service:${VERSION}
+    environment:
+      <<: *settings
+      SERVER_PORT: 8508
+      DB_URL: jdbc:postgresql://postgres:5432/terminology
+      DB_USERNAME: terminology
+      DB_PASSWORD: ${DB_PASSWORD_TERMINOLOGY}
+
+  # No database: it asks the other services
+  bff-graphql:
+    <<: *service
+    image: ${IMAGES}/bff-graphql:${VERSION}
+    environment:
+      <<: *settings
+      SERVER_PORT: 8509
+      GRAPHQL_INTROSPECTION_ENABLED: "false"
+
+  document-service:
+    <<: *service
+    image: ${IMAGES}/document-service:${VERSION}
+    networks: [inside, outbound]   # the object storage
+    environment:
+      <<: *settings
+      SERVER_PORT: 8510
+      DB_URL: jdbc:postgresql://postgres:5432/document
+      DB_USERNAME: document
+      DB_PASSWORD: ${DB_PASSWORD_DOCUMENT}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-${S3_ENDPOINT}}
+      S3_REGION: ${S3_REGION}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_PATH_STYLE: ${S3_PATH_STYLE:-true}
+      CLINIC_NAME: ${CLINIC_NAME}
+      CLINIC_ADDRESS: ${CLINIC_ADDRESS}
+      CLINIC_PHONE: ${CLINIC_PHONE}
+      PDF_SIGNING_KEYSTORE: /signing/clinic.p12
+      PDF_SIGNING_PASSWORD: ${PDF_SIGNING_PASSWORD}
+    volumes: ["${SIGNING:-./generated/signing}:/signing:ro,z"]
+
+  notification-service:
+    <<: *service
+    image: ${IMAGES}/notification-service:${VERSION}
+    networks: [inside, outbound]   # mail, text messages, push
+    environment:
+      <<: *settings
+      SERVER_PORT: 8511
+      DB_URL: jdbc:postgresql://postgres:5432/notification
+      DB_USERNAME: notification
+      DB_PASSWORD: ${DB_PASSWORD_NOTIFICATION}
+      WEB_URL: https://${DOMAIN}
+      MAIL_HOST: ${MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SECURE: ${MAIL_SECURE:-true}
+      MAIL_FROM: ${MAIL_FROM}
+      VAPID_SUBJECT: mailto:${CONTACT}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM: ${TWILIO_FROM:-}
+
+  audit-service:
+    <<: *service
+    image: ${IMAGES}/audit-service:${VERSION}
+    environment:
+      <<: *settings
+      SERVER_PORT: 8512
+      DB_URL: jdbc:postgresql://postgres:5432/audit
+      DB_USERNAME: audit
+      DB_PASSWORD: ${DB_PASSWORD_AUDIT}
+      AUDIT_KEY: ${AUDIT_KEY}
+
+  chat-service:
+    <<: *service
+    image: ${IMAGES}/chat-service:${VERSION}
+    environment:
+      <<: *settings
+      SERVER_PORT: 8513
+      DB_URL: jdbc:postgresql://postgres:5432/chat
+      DB_USERNAME: chat
+      DB_PASSWORD: ${DB_PASSWORD_CHAT}
+      CHAT_ALLOWED_ORIGINS: https://${DOMAIN}
+
+  # Without the two keys it runs, and answers every question with "not available"
+  ai-service:
+    <<: *service
+    image: ${IMAGES}/ai-service:${VERSION}
+    networks: [inside, outbound]   # Claude and Voyage
+    environment:
+      <<: *settings
+      SERVER_PORT: 8514
+      DB_URL: jdbc:postgresql://postgres:5432/ai
+      DB_USERNAME: ai
+      DB_PASSWORD: ${DB_PASSWORD_AI}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+
+  keycloak:
+    <<: *container
+    image: quay.io/keycloak/keycloak:26.4
+    command: [start, --import-realm]
+    mem_limit: 1g
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${DB_PASSWORD_KEYCLOAK}
+      KC_HOSTNAME: https://id.${DOMAIN}
+      # The services ask for keys and tokens at http://keycloak:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      # The first administrator. Make a real one, then delete it
+      KC_BOOTSTRAP_ADMIN_USERNAME: first-admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    volumes:
+      - ${REALM:-./generated/realm}:/opt/keycloak/data/import:ro,z
+    # The administration pages are only here, for an SSH tunnel: Caddy doesn't pass them on
+    ports: ["127.0.0.1:${KEYCLOAK_ADMIN_PORT:-8580}:8080"]
+    networks: [edge, inside]
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3; grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 6
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    <<: *container
+    image: pgvector/pgvector:pg17
+    # Each of the 13 services with a database keeps 10 connections open. This is enough for two copies of all of them,
+    # and Keycloak. The 100 that PostgreSQL allows otherwise aren't even enough for one
+    command: [postgres, -c, max_connections=300]
+    stop_grace_period: 1m
+    shm_size: 256m
+    mem_limit: 2g
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # What databases.sh reads
+      SERVICE_PASSWORDS: >-
+        identity=${DB_PASSWORD_IDENTITY} patient=${DB_PASSWORD_PATIENT} scheduling=${DB_PASSWORD_SCHEDULING}
+        clinical=${DB_PASSWORD_CLINICAL} lab=${DB_PASSWORD_LAB} pharmacy=${DB_PASSWORD_PHARMACY}
+        billing=${DB_PASSWORD_BILLING} terminology=${DB_PASSWORD_TERMINOLOGY} document=${DB_PASSWORD_DOCUMENT}
+        notification=${DB_PASSWORD_NOTIFICATION} audit=${DB_PASSWORD_AUDIT} chat=${DB_PASSWORD_CHAT}
+        ai=${DB_PASSWORD_AI} keycloak=${DB_PASSWORD_KEYCLOAK}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./databases.sh:/docker-entrypoint-initdb.d/databases.sh:ro,z
+    networks: [inside]
+    healthcheck:
+      # Over TCP: during its first start PostgreSQL already answers on the socket while databases.sh still runs
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      retries: 10
+
+  redis:
+    <<: *container
+    image: redis:8-alpine
+    # Slot holds, caches and counters: all of it may be lost, none of it may fill the memory
+    command: [redis-server, --save, "", --maxmemory, 128mb, --maxmemory-policy, volatile-lru]
+    mem_limit: 192m
+    networks: [inside]
+
+  kafka:
+    <<: *container
+    image: apache/kafka:4.1.0
+    stop_grace_period: 1m
+    mem_limit: 1g
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_HEAP_OPTS: -Xmx512m
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes: [kafka-data:/var/lib/kafka/data]
+    networks: [inside]
+    healthcheck:
+      test: [CMD-SHELL, /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1]
+      interval: 15s
+      timeout: 10s
+      start_period: 60s
+      retries: 6
+
+  rabbitmq:
+    <<: *container
+    image: rabbitmq:4-management-alpine
+    hostname: rabbitmq   # its data belongs to this name
+    mem_limit: 512m
+    environment:
+      RABBITMQ_DEFAULT_USER: healthpack
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ../rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro,z
+    networks: [inside]
+
+  # Traces, metrics, Grafana and the alerts: docker compose --profile observability. Without it the services just
+  # don't report, and nobody gets an email when something is wrong
+  observability:
+    <<: *container
+    image: grafana/otel-lgtm:latest
+    profiles: [observability]
+    mem_limit: 2g
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]   # for an SSH tunnel
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      ALERT_EMAIL: ${CONTACT}
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: ${MAIL_HOST}:${MAIL_PORT}
+      GF_SMTP_USER: ${MAIL_USERNAME:-}
+      GF_SMTP_PASSWORD: ${MAIL_PASSWORD:-}
+      GF_SMTP_FROM_ADDRESS: ${MAIL_FROM}
+    volumes:
+      - observability-data:/data
+      # The dashboard and the alerts, the same as in development
+      - ../grafana:/otel-lgtm/healthpack:ro,z
+      - ../grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/healthpack.yaml:ro,z
+      - ../grafana/alerts.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/healthpack.yaml:ro,z
+    networks: [inside, outbound]   # outbound, because Docker opens no port on a network without a way out
+
+networks:
+  edge:
+  outbound:
+  inside: { internal: true }
+
+volumes:
+  caddy-data:
+  postgres-data:
+  kafka-data:
+  rabbitmq-data:
+  observability-data:
