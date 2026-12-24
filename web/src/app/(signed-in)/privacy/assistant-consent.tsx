@@ -20,12 +20,14 @@ export function AssistantConsent({ granted, since }: Readonly<{ granted: boolean
       <ul>
         <li>It reads the documents the clinic keeps for you, and nobody else’s.</li>
         <li>
-          The text of your documents and your questions are sent to the companies that run the AI. A program first takes
-          out your name, date of birth and contact details. It finds nearly all of them, but it can miss one.
+          The text of your documents and your questions are sent to the companies that run the AI, Anthropic and Voyage
+          AI. A program first takes out your name, date of birth and contact details. It finds nearly all of them, but
+          it can miss one.
         </li>
+        <li>Anthropic keeps what it was sent for up to 30 days, to find misuse. Nobody can take that back earlier.</li>
         <li>
-          You can change your mind at any time. The assistant then stops at once, and the clinic deletes your questions,
-          the answers and everything it had prepared. Your documents stay.
+          You can change your mind at any time. The assistant then stops at once and deletes everything it had read and
+          noted. Your documents stay, and so does your conversation with it in the chat. Only you can open that.
         </li>
       </ul>
       <form className={styles.decision} action={decide}>

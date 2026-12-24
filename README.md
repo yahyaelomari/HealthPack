@@ -7,7 +7,7 @@ where it's needed, when it's needed.
 HealthPack is an integrated care platform built as **15 Spring Boot microservices** that keep those
 pieces in sync by broadcasting to each other, so nobody has to remember to notify anybody.
 
-> **Status:** M7 — whatever happens to a patient, an appointment or a visit is published as a fact in Kafka, and an audit log keeps all of it in a chain that shows every later change. Visits, measurements and diagnoses are one timeline, with official codes. Laboratories report results, and a dangerous one reaches the practitioner at any hour. A drug that must not be taken with another one of the patient is stopped before it is prescribed. Next: one page with everything about a patient (M8).
+> **Status:** M10 — all 15 services and the web app are built, and not deployed yet. A patient books, chats, pays, reads their whole record, and can ask an AI assistant about their own documents if they allow it. A practitioner writes visits, orders tests, prescribes, and sees a dangerous result at once. Whatever happens is published as a fact in Kafka, and an audit log keeps all of it in a chain that shows every later change. Next: passwords from Vault, end-to-end tests and load tests (M11).
 > **Roadmap:** v0.1 Nov 2026 · v0.2 Dec 2026 · v0.3 Mar 2027 · v1.0 mid-2027
 > Built one service at a time. The table below marks what exists and what doesn't.
 
@@ -119,7 +119,7 @@ a dead-letter queue matter.
 | `notification-service` | 8511 | — | Email, web push, SMS | ✅ M4 |
 | `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | ✅ M6 |
 | `chat-service` | 8513 | — | WebSocket chat and AI streaming ([docs](docs/chat.md)) | ✅ M9 |
-| `ai-service` | 8514 | 9514 | RAG over patient documents | ⬜ M9 |
+| `ai-service` | 8514 | 9514 | Answers from the patient's own documents, with sources ([docs](docs/ai-assistant.md)) | ✅ M9 |
 
 ✅ done · 🚧 in progress · ⬜ planned
 

@@ -11,4 +11,10 @@ public sealed interface DocumentContent permits AppointmentConfirmation, LabRepo
     default UUID practitionerId() {
         return null;
     }
+
+    /** Their name, if the sender put it in already. */
+    @Nullable
+    default String practitioner() {
+        return null;
+    }
 }

@@ -24,6 +24,8 @@ message GetDocumentTextResponse {
   string type = 3;
   // One entry for each page. The patient's name is in it, as it is in the document
   repeated string pages = 4;
+  // Who else is named in it, such as the practitioner who ordered it. For whoever must take names out of the pages
+  repeated string names = 5;
 }
 
 message ListDocumentsRequest {

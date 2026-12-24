@@ -20,8 +20,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Makes the document a command asks for, and stores it. However often the command arrives, there is one
@@ -38,7 +36,7 @@ public class DocumentMaker {
     private final PdfRenderer renderer;
     private final PdfSigner signer;
     private final DocumentStore store;
-    private final JsonMapper json;
+    private final DocumentContents contents;
 
     public void make(RenderPdf command) {
         DocumentJob job = jobs.accept(command);
@@ -46,7 +44,7 @@ public class DocumentMaker {
             log.info("Document job {} was already complete", job.getId());
             return;
         }
-        DocumentContent content = contentOf(job);
+        DocumentContent content = contents.of(job);
         PatientName patient = patients.nameOf(job.getPatientId())
                 .orElseThrow(() -> new ImpossibleDocumentException("No patient found with id " + job.getPatientId()));
         byte[] pdf = renderer.render(job.getType(), patient, nameOf(content.practitionerId()), content);
@@ -62,15 +60,6 @@ public class DocumentMaker {
                 .nameOf(practitionerId)
                 .orElseThrow(
                         () -> new ImpossibleDocumentException("No practitioner found with id " + practitionerId));
-    }
-
-    private DocumentContent contentOf(DocumentJob job) {
-        try {
-            return json.convertValue(job.getContent(), job.getType().getContentType());
-        } catch (JacksonException e) {
-            // Without the cause, because it can quote the content
-            throw new ImpossibleDocumentException("Job " + job.getId() + " lacks something its document needs");
-        }
     }
 
     private void save(UUID jobId, byte[] pdf) {

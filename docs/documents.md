@@ -39,7 +39,7 @@ A document never changes. A prescription that is cancelled later and an invoice 
 
 ## What is in the file
 
-The command has the IDs of the patient and the practitioner, and never a name. The names are looked up when the PDF is made. While patient-service or scheduling-service is down, the command waits and comes again.
+The command has the patient's ID and never their name. The names of the patient and the practitioner are looked up when the PDF is made; only the appointment confirmation brings the practitioner's name along. While patient-service or scheduling-service is down, the command waits and comes again.
 
 The files are PDF/A-2a: the fonts are inside, so they look the same in thirty years, and headings and tables are marked for screen readers. A long table repeats its head on each page. A value that isn't normal is red and also says so in words, because not everyone sees the colour. Amounts arrive as whole cents. A command without an amount is refused, and never printed as €0.00.
 
@@ -58,13 +58,14 @@ An administrator also has the list of jobs, `GET /api/v1/documents/jobs`, to fin
 
 ## What a document says, for other services
 
-`DocumentTextService` on port 9510 gives the text of a document, page by page. Only another service can ask. The text is read from the PDF each time, and is neither stored nor logged, so there is one place that has it.
+`DocumentTextService` on port 9510 gives the text of a document, page by page. Only another service can ask. The text is read from the PDF each time, and is neither stored nor logged, so there is one place that has it. The answer also says who is named in the document besides the patient, because ai-service takes the names out before the text leaves the clinic.
 
 | The file | Answer |
 |---|---|
 | Is there | The text of each page |
 | Is lost, or was changed in the storage | `INTERNAL`. Asking again doesn't help |
 | Can't be fetched, because the storage is down | `UNAVAILABLE`. Ask again later |
+| Names a practitioner, and scheduling-service can't say who that is right now | `UNAVAILABLE`. Ask again later |
 
 It never answers with an empty text when something is wrong: that would look like a document that says nothing. A change is noticed because the fingerprint (SHA-256) of the file is in the database.
 

@@ -2,8 +2,10 @@ package com.yahyaelomari.healthpack.document.grpc;
 
 import com.yahyaelomari.healthpack.common.grpc.RequestedIds;
 import com.yahyaelomari.healthpack.document.domain.StoredDocument;
+import com.yahyaelomari.healthpack.document.exception.SchedulingServiceUnavailableException;
 import com.yahyaelomari.healthpack.document.exception.UnusableFileException;
 import com.yahyaelomari.healthpack.document.repository.StoredDocumentRepository;
+import com.yahyaelomari.healthpack.document.service.DocumentNames;
 import com.yahyaelomari.healthpack.document.service.DocumentTexts;
 import com.yahyaelomari.healthpack.proto.document.DocumentTextServiceGrpc;
 import com.yahyaelomari.healthpack.proto.document.GetDocumentTextRequest;
@@ -35,6 +37,7 @@ public class DocumentTextGrpcService extends DocumentTextServiceGrpc.DocumentTex
 
     private final StoredDocumentRepository documents;
     private final DocumentTexts texts;
+    private final DocumentNames names;
 
     @Override
     public void getDocumentText(GetDocumentTextRequest request, StreamObserver<GetDocumentTextResponse> answer) {
@@ -68,10 +71,15 @@ public class DocumentTextGrpcService extends DocumentTextServiceGrpc.DocumentTex
                     .setPatientId(document.getPatientId().toString())
                     .setType(document.getType().name())
                     .addAllPages(texts.pagesOf(document))
+                    .addAllNames(names.in(document))
                     .build();
         } catch (UnusableFileException e) {
             log.error("A text can't be read: {}", e.getMessage());
             throw Status.INTERNAL.withDescription("the file is lost or damaged").asRuntimeException();
+        } catch (SchedulingServiceUnavailableException _) {
+            throw Status.UNAVAILABLE
+                    .withDescription("nobody can say who is named in it")
+                    .asRuntimeException();
         } catch (SdkException e) {
             log.warn(
                     "The storage gave no file for document {}: {}",

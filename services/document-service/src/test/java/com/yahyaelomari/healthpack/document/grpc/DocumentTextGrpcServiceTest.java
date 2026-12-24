@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.yahyaelomari.healthpack.document.domain.DocumentType;
 import com.yahyaelomari.healthpack.document.domain.PdfFile;
 import com.yahyaelomari.healthpack.document.domain.StoredDocument;
+import com.yahyaelomari.healthpack.document.event.RenderPdf;
+import com.yahyaelomari.healthpack.document.exception.SchedulingServiceUnavailableException;
 import com.yahyaelomari.healthpack.document.repository.DocumentJobRepository;
 import com.yahyaelomari.healthpack.document.repository.StoredDocumentRepository;
 import com.yahyaelomari.healthpack.document.service.DocumentJobs;
@@ -24,10 +27,14 @@ import com.yahyaelomari.healthpack.proto.document.ListDocumentsRequest;
 import com.yahyaelomari.healthpack.proto.document.ListDocumentsResponse;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
@@ -40,6 +47,7 @@ import org.springframework.boot.grpc.test.autoconfigure.AutoConfigureTestGrpcTra
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.grpc.client.GrpcChannelFactory;
 import org.springframework.grpc.client.interceptor.security.BearerTokenAuthenticationInterceptor;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -47,6 +55,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import software.amazon.awssdk.core.exception.SdkClientException;
+import tools.jackson.databind.json.JsonMapper;
 
 /** The real server, asked over gRPC, with files in a real object storage. */
 @SpringBootTest(
@@ -57,6 +66,9 @@ import software.amazon.awssdk.core.exception.SdkClientException;
 @AutoConfigureTestGrpcTransport
 @ExtendWith(OutputCaptureExtension.class)
 class DocumentTextGrpcServiceTest extends AbstractIntegrationTest {
+
+    /** Who ordered it in pdf-render-lab-report.json. */
+    private static final UUID PRACTITIONER = UUID.fromString("cccccccc-0000-4000-8000-000000000001");
 
     private final UUID patient = UUID.randomUUID();
 
@@ -74,6 +86,9 @@ class DocumentTextGrpcServiceTest extends AbstractIntegrationTest {
 
     @MockitoSpyBean
     private DocumentStore store;
+
+    @MockitoBean
+    private PractitionerClient practitioners;
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
@@ -97,6 +112,61 @@ class DocumentTextGrpcServiceTest extends AbstractIntegrationTest {
         assertThat(answer.getPages(0)).contains("Patient Pat Jones", "Value 1 ").doesNotContain("Value 60 ");
         assertThat(answer.getPagesList().getLast()).contains("Value 60 ").doesNotContain("Patient Pat Jones");
         assertThat(log).doesNotContain("Pat Jones", "Value 60");
+    }
+
+    @Test
+    void whoIsNamedInItComesWithIt() {
+        when(practitioners.nameOf(PRACTITIONER)).thenReturn(Optional.of("Dr. Jamie Doe"));
+        byte[] pdf = TestPdf.of("pdf-render-lab-report.json");
+
+        assertThat(textOf(stored(pdf, PdfFile.fingerprintOf(pdf)).getId().toString())
+                        .getNamesList())
+                .containsExactly("Dr. Jamie Doe");
+    }
+
+    @Test
+    void aNameThatTheSenderGaveIsNotLookedUp() {
+        String confirmation = storedAs(
+                DocumentType.APPOINTMENT_CONFIRMATION,
+                Map.of(
+                        "practitioner", "Dr. Lena Moreau",
+                        "startsAt", "2099-01-05T09:00:00Z",
+                        "endsAt", "2099-01-05T09:30:00Z",
+                        "timeZone", "Europe/Paris"));
+
+        assertThat(textOf(confirmation).getNamesList()).containsExactly("Dr. Lena Moreau");
+        verifyNoInteractions(practitioners);
+    }
+
+    @Test
+    void aDocumentThatNamesNobodyElseHasNoNames() {
+        String receipt = storedAs(DocumentType.RECEIPT, contentOf("pdf-render-receipt.json"));
+
+        assertThat(textOf(receipt).getNamesList()).isEmpty();
+        verifyNoInteractions(practitioners);
+    }
+
+    /** With an empty list, the name would go through to whoever wants to take it out. */
+    @Test
+    void whileNobodyCanSayWhoIsNamedItIsWorthAskingAgain() {
+        when(practitioners.nameOf(PRACTITIONER)).thenThrow(new SchedulingServiceUnavailableException(null));
+        byte[] pdf = TestPdf.of("pdf-render-lab-report.json");
+        String id = stored(pdf, PdfFile.fingerprintOf(pdf)).getId().toString();
+
+        assertRefused(Status.Code.UNAVAILABLE, () -> textOf(id));
+    }
+
+    @Test
+    void aPractitionerNobodyKnowsAnyMoreIsNamedInTheLogByTheirId(CapturedOutput log) {
+        when(practitioners.nameOf(PRACTITIONER)).thenReturn(Optional.empty());
+        byte[] pdf = TestPdf.of("pdf-render-lab-report.json");
+        String id = stored(pdf, PdfFile.fingerprintOf(pdf)).getId().toString();
+
+        GetDocumentTextResponse answer = textOf(id);
+
+        assertThat(answer.getPagesList()).isNotEmpty();
+        assertThat(answer.getNamesList()).isEmpty();
+        assertThat(log).contains("Practitioner " + PRACTITIONER + " of document " + id + " is unknown");
     }
 
     @Test
@@ -195,11 +265,29 @@ class DocumentTextGrpcServiceTest extends AbstractIntegrationTest {
         assertRefused(Status.Code.PERMISSION_DENIED, () -> stub.listDocuments(list));
     }
 
+    /** The lab report of the example, with any file. */
     private StoredDocument stored(byte[] file, String sha256) {
+        return stored(DocumentType.LAB_REPORT, contentOf("pdf-render-lab-report.json"), file, sha256);
+    }
+
+    private String storedAs(DocumentType type, Map<String, Object> content) {
+        byte[] pdf = TestPdf.confirmation();
+        return stored(type, content, pdf, PdfFile.fingerprintOf(pdf)).getId().toString();
+    }
+
+    private StoredDocument stored(DocumentType type, Map<String, Object> content, byte[] file, String sha256) {
         String key = "test/" + UUID.randomUUID() + ".pdf";
         store.put(key, file, PdfFile.fingerprintOf(file));
         return TestDocuments.stored(
-                starter, documents, DocumentType.LAB_REPORT, patient, new PdfFile(key, sha256, file.length, 1, false));
+                starter, documents, type, patient, content, new PdfFile(key, sha256, file.length, 1, false));
+    }
+
+    private static Map<String, Object> contentOf(String example) {
+        try (InputStream file = new ClassPathResource("messages/" + example).getInputStream()) {
+            return JsonMapper.shared().readValue(file, RenderPdf.class).content();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private GetDocumentTextResponse textOf(String id) {

@@ -17,7 +17,18 @@ public final class TestDocuments {
 
     public static StoredDocument stored(
             DocumentJobs jobs, StoredDocumentRepository documents, DocumentType type, UUID patientId, PdfFile file) {
-        RenderPdf command = new RenderPdf("test:" + UUID.randomUUID(), type, patientId, Map.of());
+        return stored(jobs, documents, type, patientId, Map.of(), file);
+    }
+
+    /** @param content what the sender wrote into the command */
+    public static StoredDocument stored(
+            DocumentJobs jobs,
+            StoredDocumentRepository documents,
+            DocumentType type,
+            UUID patientId,
+            Map<String, Object> content,
+            PdfFile file) {
+        RenderPdf command = new RenderPdf("test:" + UUID.randomUUID(), type, patientId, content);
         UUID job = jobs.accept(command).getId();
         jobs.complete(job, file);
         return documents.findByJobId(job).orElseThrow();
