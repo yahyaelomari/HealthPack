@@ -2,7 +2,7 @@
 useDefault = true
 [[allowlists]]
 description = "build output, local factory state, and the IDE's own settings (gitignored; its tab IDs look like keys)"
-paths = ['''(^|/)target/''', '''(^|/)\.factory/''', '''(^|/)\.git(/|$)''', '''(^|/)\.idea/''']
+paths = ['''(^|/)target/''', '''(^|/)web/\.next/''', '''(^|/)\.factory/''', '''(^|/)\.git(/|$)''', '''(^|/)\.idea/''']
 [[allowlists]]
 description = "not secrets: a folder name in the docs, and SonarQube's public default login, replaced on first start"
 regexTarget = "secret"
