@@ -2,6 +2,8 @@
 
 For showing it to people. All patients are invented, everybody may log in, and every night it starts over. It takes Google Cloud's trial: 300 dollars of credit that must be used within 90 days. For a real clinic, see [deployment.md](deployment.md).
 
+> In some countries Google first asks for a deposit of about 30 dollars, which it pays back. Without a card or a deposit, your own computer can do the same: [own-computer.md](own-computer.md).
+
 > Nobody has followed these steps on a real server yet. The same files run on our own computers and in CI.
 
 | What | Where | Free |
@@ -64,7 +66,9 @@ Then let it start over every night. `crontab -e`, and add:
 30 3 * * * cd ~/HealthPack && scripts/production.sh demo > demo.log 2>&1
 ```
 
-## 4. What to tell visitors
+## 4. What visitors see
+
+The first page shows these logins and their password. Whoever chooses one only has to type the password:
 
 | Login | Password | Who it is |
 |---|---|---|

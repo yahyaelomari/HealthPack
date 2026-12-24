@@ -6,7 +6,7 @@
 name: healthpack-production
 
 x-container: &container
-  restart: unless-stopped
+  restart: "${RESTART:-unless-stopped}"
   security_opt: [no-new-privileges:true]
   logging: { driver: local, options: { max-size: 20m, max-file: "5" } }
 
@@ -39,7 +39,7 @@ x-service: &service
     keycloak: { condition: service_healthy }
 
 x-settings: &settings
-  KEYCLOAK_ISSUER_URI: https://id.${DOMAIN}/realms/healthpack
+  KEYCLOAK_ISSUER_URI: ${LOGIN_URL:-https://id.${DOMAIN}}/realms/healthpack
   KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/healthpack/protocol/openid-connect/certs
   KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/healthpack/protocol/openid-connect/token
   SERVICE_CLIENT_SECRET: ${SERVICE_CLIENT_SECRET}
@@ -73,6 +73,7 @@ services:
       CADDY_TLS: ${CADDY_TLS:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - ./routes.caddy:/etc/caddy/routes.caddy:ro,z
       - caddy-data:/data
     networks:
       # Its public names lead straight to it from inside too, so nothing depends on the way out and back in
@@ -90,7 +91,7 @@ services:
       APP_URL: https://${DOMAIN}
       GATEWAY_URL: http://edge-gateway:8500
       CHAT_URL: wss://${DOMAIN}/ws/chat
-      KEYCLOAK_ISSUER_URI: https://id.${DOMAIN}/realms/healthpack
+      KEYCLOAK_ISSUER_URI: ${LOGIN_URL:-https://id.${DOMAIN}}/realms/healthpack
       CLINIC_TIME_ZONE: ${CLINIC_TIME_ZONE}
       SESSION_SECRET: ${SESSION_SECRET}
       DEMO: ${DEMO:-false}
@@ -307,7 +308,7 @@ services:
       KC_DB_PASSWORD: ${DB_PASSWORD_KEYCLOAK}
       # Its default of 100 would not leave enough for two copies of every service
       KC_DB_POOL_MAX_SIZE: 20
-      KC_HOSTNAME: https://id.${DOMAIN}
+      KC_HOSTNAME: ${LOGIN_URL:-https://id.${DOMAIN}}
       # The administration pages, at the end of an SSH tunnel. Without this they would send the browser to the public
       # address, where Caddy refuses them. admin.sh does the same for the realm that administrators log in at
       KC_HOSTNAME_ADMIN: http://localhost:${KEYCLOAK_ADMIN_PORT:-8580}

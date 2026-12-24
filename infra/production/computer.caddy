@@ -1,0 +1,42 @@
+# For scripts/computer.sh. Tailscale has one name with three ports, and takes care of HTTPS. It passes each port on to one
+# of these three, and says who the visitor is.
+{
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+import routes.caddy
+
+:8080 {
+	import headers
+	import site
+}
+
+:8081 {
+	import headers
+	import login
+}
+
+# A document, for whoever has its link, for a few minutes. The storage checks the signature
+:8082 {
+	import headers
+	@document {
+		method GET HEAD
+		path /healthpack-documents/*
+		query X-Amz-Signature=*
+	}
+	handle @document {
+		reverse_proxy storage:9000
+	}
+	handle {
+		respond 404
+	}
+}
+
+# The web app asks for the login's keys at the public address too. This keeps it inside
+https://{$DOMAIN}:8443 {
+	tls /certificate/certificate.pem /certificate/key.pem
+	import login
+}
