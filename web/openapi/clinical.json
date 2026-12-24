@@ -329,6 +329,78 @@
         }
       }
     },
+    "/api/v1/timeline" : {
+      "get" : {
+        "tags" : [ "timeline-controller" ],
+        "operationId" : "findByPatient_1",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "kind",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ ],
+            "items" : {
+              "type" : "string",
+              "enum" : [ "VISIT", "OBSERVATION", "CONDITION" ]
+            },
+            "uniqueItems" : true
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Zero-based page index (0..N)",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "The size of the page to be returned",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ "happenedAt,DESC", "id,DESC" ],
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelTimelineEntryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/encounters/{id}" : {
       "get" : {
         "tags" : [ "encounter-controller" ],
@@ -472,11 +544,6 @@
             "maxLength" : 32,
             "minLength" : 0
           },
-          "display" : {
-            "type" : "string",
-            "maxLength" : 200,
-            "minLength" : 0
-          },
           "value" : {
             "type" : "number"
           },
@@ -490,7 +557,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "code", "display", "recordedAt", "unit", "value" ]
+        "required" : [ "code", "recordedAt", "unit", "value" ]
       },
       "ObservationResponse" : {
         "type" : "object",
@@ -542,11 +609,6 @@
             "maxLength" : 32,
             "minLength" : 0
           },
-          "display" : {
-            "type" : "string",
-            "maxLength" : 200,
-            "minLength" : 0
-          },
           "onsetDate" : {
             "type" : "string",
             "format" : "date"
@@ -556,7 +618,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "code", "display", "recordedAt" ]
+        "required" : [ "code", "recordedAt" ]
       },
       "ConditionResponse" : {
         "type" : "object",
@@ -623,6 +685,66 @@
           }
         },
         "required" : [ "number", "size", "totalElements", "totalPages" ]
+      },
+      "PagedModelTimelineEntryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TimelineEntryResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
+      "TimelineEntryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "VISIT", "OBSERVATION", "CONDITION" ]
+          },
+          "encounterId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "practitionerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "happenedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "visitType" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "AMBULATORY", "EMERGENCY", "INPATIENT", "VIRTUAL" ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
+          },
+          "value" : {
+            "type" : [ "number", "null" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "code", "encounterId", "happenedAt", "id", "kind", "practitionerId", "status", "text", "unit", "value", "visitType" ]
       },
       "PagedModelEncounterResponse" : {
         "type" : "object",

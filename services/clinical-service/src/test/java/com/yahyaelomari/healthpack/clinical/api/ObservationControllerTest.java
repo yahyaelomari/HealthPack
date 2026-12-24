@@ -28,7 +28,6 @@ class ObservationControllerTest {
     private static final String BODY = """
             {
               "code": "8867-4",
-              "display": "Heart rate",
               "value": 72,
               "unit": "beats/min",
               "recordedAt": "2026-01-01T10:05:00Z"

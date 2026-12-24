@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.clinical.service;
 
+import com.yahyaelomari.healthpack.clinical.event.EncounterFacts;
 import com.yahyaelomari.healthpack.common.error.StatusConflictException;
 import com.yahyaelomari.healthpack.clinical.api.dto.OpenEncounterRequest;
 import com.yahyaelomari.healthpack.clinical.domain.Encounter;
@@ -17,7 +18,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -41,6 +44,12 @@ class EncounterServiceTest {
 
     @Mock
     private PatientClient patientClient;
+
+    @Mock
+    private EncounterFacts facts;
+
+    @Spy
+    private TransactionOperations transaction = TransactionOperations.withoutTransaction();
 
     @InjectMocks
     private EncounterService encounterService;

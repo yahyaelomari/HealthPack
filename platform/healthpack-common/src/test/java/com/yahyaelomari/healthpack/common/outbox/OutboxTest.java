@@ -5,12 +5,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yahyaelomari.healthpack.common.correlation.CorrelationId;
 import com.yahyaelomari.healthpack.common.scheduling.ScheduledJobsAutoConfiguration;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationHandler;
+import io.micrometer.observation.ObservationRegistry;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
@@ -33,6 +38,8 @@ import org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.transaction.autoconfigure.TransactionAutoConfiguration;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -59,6 +66,8 @@ class OutboxTest {
             new PostgreSQLContainer<>("postgres:17-alpine").withInitScript("outbox.sql");
     private static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:4-management-alpine");
 
+    private static final Set<String> OBSERVED = ConcurrentHashMap.newKeySet();
+
     @Configuration(proxyBeanMethods = false)
     @ImportAutoConfiguration({
         DataSourceAutoConfiguration.class,
@@ -71,7 +80,25 @@ class OutboxTest {
         ScheduledJobsAutoConfiguration.class,
         OutboxAutoConfiguration.class,
     })
-    static class App {}
+    static class App {
+
+        @Bean
+        ObservationRegistry observations() {
+            ObservationRegistry registry = ObservationRegistry.create();
+            registry.observationConfig().observationHandler(new ObservationHandler<>() {
+                @Override
+                public void onStart(Observation.Context context) {
+                    OBSERVED.add(context.getName());
+                }
+
+                @Override
+                public boolean supportsContext(Observation.Context context) {
+                    return true;
+                }
+            });
+            return registry;
+        }
+    }
 
     @Autowired
     private Outbox outbox;
@@ -93,6 +120,9 @@ class OutboxTest {
 
     @Autowired
     private LockProvider locks;
+
+    @Autowired
+    private ApplicationContext context;
 
     private final String queue = "test." + UUID.randomUUID();
 
@@ -131,6 +161,16 @@ class OutboxTest {
         assertThat(received.getMessageProperties().<String>getHeader(CorrelationId.HEADER))
                 .isEqualTo("web-app-0001");
         assertThat(waiting()).isZero();
+    }
+
+    @Test
+    void sendingAMessageIsObservedSoThatItsTraceGoesOn() {
+        OBSERVED.clear();
+        transaction.executeWithoutResult(tx -> outbox.add(queue, "appointment-booked", Map.of()));
+
+        relay.sendWaiting();
+
+        assertThat(OBSERVED).contains("spring.rabbit.template");
     }
 
     @Test
@@ -191,7 +231,7 @@ class OutboxTest {
         nobodyThere.setPublisherReturns(true);
         transaction.executeWithoutResult(tx -> outbox.add(queue, "appointment-booked", Map.of()));
 
-        new OutboxRelay(jdbc, new RabbitSender(nobodyThere)).sendWaiting();
+        new OutboxRelay(jdbc, new RabbitSender(nobodyThere, context)).sendWaiting();
 
         assertThat(waiting()).isOne();
     }
@@ -200,7 +240,7 @@ class OutboxTest {
     void aBrokerConnectionThatCannotConfirmIsRefusedAtStartup() {
         CachingConnectionFactory silent = new CachingConnectionFactory("localhost", 1);
 
-        assertThatThrownBy(() -> new RabbitSender(silent)).hasMessageContaining("publisher-confirm-type");
+        assertThatThrownBy(() -> new RabbitSender(silent, context)).hasMessageContaining("publisher-confirm-type");
     }
 
     @Test

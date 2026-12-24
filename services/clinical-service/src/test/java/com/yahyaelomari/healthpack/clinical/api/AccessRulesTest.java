@@ -9,6 +9,7 @@ import com.yahyaelomari.healthpack.clinical.config.SecurityConfig;
 import com.yahyaelomari.healthpack.clinical.service.ConditionService;
 import com.yahyaelomari.healthpack.clinical.service.EncounterService;
 import com.yahyaelomari.healthpack.clinical.service.ObservationService;
+import com.yahyaelomari.healthpack.clinical.service.TimelineService;
 import com.yahyaelomari.healthpack.common.security.KeycloakRealmRoleConverter;
 import com.yahyaelomari.healthpack.common.security.PatientAccess;
 import jakarta.servlet.ServletException;
@@ -29,7 +30,12 @@ import org.springframework.test.web.servlet.MockMvc;
  * caller was let in, a controller tripping over a mock's null included. Whose records a patient may
  * open is OwnRecordsTest.
  */
-@WebMvcTest({EncounterController.class, ObservationController.class, ConditionController.class})
+@WebMvcTest({
+    EncounterController.class,
+    ObservationController.class,
+    ConditionController.class,
+    TimelineController.class
+})
 @Import(SecurityConfig.class)
 class AccessRulesTest {
 
@@ -46,6 +52,9 @@ class AccessRulesTest {
 
     @MockitoBean
     private ConditionService conditionService;
+
+    @MockitoBean
+    private TimelineService timelineService;
 
     @MockitoBean
     private PatientAccess patientAccess;
@@ -65,6 +74,8 @@ class AccessRulesTest {
             GET,  /api/v1/encounters/{id}/conditions,   true, true, false
             POST, /api/v1/encounters/{id}/conditions,   false, true, false
             POST, /api/v1/conditions/{id}/resolve,      false, true, false
+            GET,  /api/v1/timeline?patientId={id},      true, true, false
+            POST, /api/v1/timeline,                     false, false, false
             """)
     void eachRoleReachesOnlyItsOwnEndpoints(
             String method, String path, boolean patient, boolean practitioner, boolean admin) throws Exception {

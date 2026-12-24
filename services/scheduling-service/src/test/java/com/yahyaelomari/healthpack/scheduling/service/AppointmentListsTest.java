@@ -7,6 +7,7 @@ import com.yahyaelomari.healthpack.scheduling.api.dto.AppointmentResponse;
 import com.yahyaelomari.healthpack.scheduling.domain.Appointment;
 import com.yahyaelomari.healthpack.scheduling.domain.Practitioner;
 import com.yahyaelomari.healthpack.scheduling.domain.Specialty;
+import com.yahyaelomari.healthpack.scheduling.event.AppointmentFacts;
 import com.yahyaelomari.healthpack.scheduling.grpc.PatientClient;
 import com.yahyaelomari.healthpack.scheduling.hold.SlotHolds;
 import com.yahyaelomari.healthpack.scheduling.mapper.AppointmentMapperImpl;
@@ -72,6 +73,9 @@ class AppointmentListsTest extends AbstractIntegrationTest {
 
     @MockitoBean
     private ConfirmationPdf confirmationPdf;
+
+    @MockitoBean
+    private AppointmentFacts facts;
 
     private UUID practitionerId;
     private UUID patientId;

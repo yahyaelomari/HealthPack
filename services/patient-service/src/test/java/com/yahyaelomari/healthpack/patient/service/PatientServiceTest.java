@@ -6,6 +6,7 @@ import com.yahyaelomari.healthpack.patient.api.dto.UpdatePatientRequest;
 import com.yahyaelomari.healthpack.patient.domain.ContactInfo;
 import com.yahyaelomari.healthpack.patient.domain.Gender;
 import com.yahyaelomari.healthpack.patient.domain.Patient;
+import com.yahyaelomari.healthpack.patient.event.PatientFacts;
 import com.yahyaelomari.healthpack.patient.exception.PatientNotFoundException;
 import com.yahyaelomari.healthpack.patient.exception.PatientVersionConflictException;
 import com.yahyaelomari.healthpack.patient.mapper.PatientMapper;
@@ -42,6 +43,9 @@ class PatientServiceTest {
 
     @Mock
     private MrnGenerator mrnGenerator;
+
+    @Mock
+    private PatientFacts facts;
 
     @InjectMocks
     private PatientService patientService;

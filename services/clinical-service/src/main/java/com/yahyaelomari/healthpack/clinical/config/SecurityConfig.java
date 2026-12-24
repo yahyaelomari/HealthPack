@@ -20,8 +20,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return ServiceSecurity.build(http, requests -> requests
-                // The controllers let a patient in for their own encounters only
-                .requestMatchers(HttpMethod.GET, "/api/v1/encounters/**")
+                // The controllers let a patient in for their own records only
+                .requestMatchers(HttpMethod.GET, "/api/v1/encounters/**", "/api/v1/timeline")
                 .hasAnyRole(PATIENT, PRACTITIONER)
                 .requestMatchers("/api/v1/encounters/**", "/api/v1/conditions/**")
                 .hasRole(PRACTITIONER));

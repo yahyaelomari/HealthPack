@@ -49,7 +49,7 @@ public class Condition {
     @Column(name = "code", nullable = false, length = 32)
     private String code;
 
-    @Column(name = "display", nullable = false, length = 200)
+    @Column(name = "display", nullable = false)
     private String display;
 
     @Enumerated(EnumType.STRING)

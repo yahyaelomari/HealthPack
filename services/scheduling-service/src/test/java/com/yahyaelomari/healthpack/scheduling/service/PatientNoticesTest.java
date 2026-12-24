@@ -34,13 +34,21 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.RabbitMQContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** What patients are told, from the booking to the queue in a real RabbitMQ. */
-@SpringBootTest(properties = {"healthpack.scheduling.zone=Europe/Paris", "healthpack.outbox.interval=100ms"})
+@SpringBootTest(
+        properties = {
+            "healthpack.scheduling.zone=Europe/Paris",
+            "healthpack.scheduled-jobs.enabled=true",
+            "healthpack.outbox.interval=100ms",
+            "spring.kafka.bootstrap-servers=localhost:1", // nobody there: the facts have their own test
+        })
+@DirtiesContext // otherwise its jobs go on next to the tests that follow
 class PatientNoticesTest extends AbstractIntegrationTest {
 
     // Started once and never stopped here: Ryuk removes it when the test run ends.
@@ -102,6 +110,8 @@ class PatientNoticesTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void aPractitionerWhoCanBeBooked() {
+        // The jobs of an earlier test class may have been stopped halfway, and then their lock stays for minutes
+        jdbc.update("UPDATE shedlock SET lock_until = locked_at");
         practitionerId = practitioners
                 .save(new Practitioner(
                         UUID.randomUUID().toString().substring(0, 10), "Dr. Jamie Doe", Specialty.values()[0]))
@@ -114,6 +124,7 @@ class PatientNoticesTest extends AbstractIntegrationTest {
     void leaveNothingBehind() {
         appointments.deleteAll(); // committed rows would show up in the other tests
         practitioners.deleteById(practitionerId);
+        jdbc.update("DELETE FROM outbox_event");
     }
 
     @Test

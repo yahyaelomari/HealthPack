@@ -19,6 +19,7 @@ import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.context.ApplicationContext;
 
 /** Sends messages to RabbitMQ and says which ones it has really taken. */
 @Slf4j
@@ -29,7 +30,8 @@ class RabbitSender {
 
     private final RabbitTemplate rabbit;
 
-    RabbitSender(CachingConnectionFactory connections) {
+    /** @param context where the template finds the registry for traces. Without it, it sends without one and says nothing */
+    RabbitSender(CachingConnectionFactory connections, ApplicationContext context) {
         if (!connections.isPublisherConfirms() || !connections.isPublisherReturns()) {
             // Without them RabbitMQ drops a message for a missing queue and says nothing
             throw new IllegalStateException("The outbox needs spring.rabbitmq.publisher-confirm-type=correlated"
@@ -37,6 +39,7 @@ class RabbitSender {
         }
         rabbit = new RabbitTemplate(connections);
         rabbit.setMandatory(true);
+        rabbit.setApplicationContext(context);
         rabbit.setObservationEnabled(true);
     }
 

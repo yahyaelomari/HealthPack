@@ -7,7 +7,7 @@ where it's needed, when it's needed.
 HealthPack is an integrated care platform built as **15 Spring Boot microservices** that keep those
 pieces in sync by broadcasting to each other, so nobody has to remember to notify anybody.
 
-> **Status:** M5 — a patient books a free slot through the gateway, and hears about it by email, in the browser or by text message. Documents are made as signed PDFs, and patients do all of it in a web app they can install on their phone. Next: Kafka (M6).
+> **Status:** M6 — whatever happens to a patient, an appointment or a visit is published as a fact in Kafka, and an audit log keeps all of it in a chain that shows every later change. Visits, measurements and diagnoses are one timeline, with official codes. Next: lab and pharmacy (M7).
 > **Roadmap:** v0.1 Nov 2026 · v0.2 Dec 2026 · v0.3 Mar 2027 · v1.0 mid-2027
 > Built one service at a time. The table below marks what exists and what doesn't.
 
@@ -108,15 +108,15 @@ a dead-letter queue matter.
 | `identity-service` | 8501 | 9501 | Subject↔patient links, consent | 🚧 links done, consent M9 |
 | `patient-service` | 8502 | 9502 | Patient identity and demographics | ✅ M1 |
 | `scheduling-service` | 8503 | — | Availability, slots, appointments | ✅ M3 |
-| `clinical-service` | 8504 | 9504 | Encounters, observations, conditions | 🚧 REST done, events M6 |
+| `clinical-service` | 8504 | 9504 | Encounters, observations, conditions, timeline | ✅ M6 |
 | `lab-service` | 8505 | — | Lab orders, HL7 v2 ingestion, critical values | ⬜ M7 |
 | `pharmacy-service` | 8506 | — | Prescriptions, interaction checks | ⬜ M7 |
 | `billing-service` | 8507 | — | Invoices, Stripe payments | ⬜ M10 |
-| `terminology-service` | 8508 | 9508 | ICD-10, SNOMED, RxNorm, LOINC lookups | ⬜ M7 |
+| `terminology-service` | 8508 | 9508 | ICD-10, RxNorm, LOINC lookups, drug interactions ([docs](docs/terminology.md)) | ✅ M7 |
 | `bff-graphql` | 8509 | — | GraphQL for the frontend | ⬜ M8 |
 | `document-service` | 8510 | — | PDF rendering, signing, storage | ✅ M5 |
 | `notification-service` | 8511 | — | Email, web push, SMS | ✅ M4 |
-| `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | ⬜ M6 |
+| `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | ✅ M6 |
 | `chat-service` | 8513 | — | WebSocket chat and AI streaming | ⬜ M9 |
 | `ai-service` | 8514 | 9514 | RAG over patient documents | ⬜ M9 |
 
@@ -155,6 +155,9 @@ docker compose -f infra/docker-compose.yml up -d
 # 4. optional: invented patients, practitioners, appointments and visits to look at
 #    (after identity, patient, scheduling and clinical have each started once)
 scripts/demo-data.sh
+
+#    optional: all 75,000 diagnoses and 12,000 drugs instead of the 271 common codes
+scripts/terminology-data.sh
 
 # 5. the web app, on http://localhost:3030 (needs Node 22 or later, and the services it shows)
 cd web && npm ci --ignore-scripts && npm run dev

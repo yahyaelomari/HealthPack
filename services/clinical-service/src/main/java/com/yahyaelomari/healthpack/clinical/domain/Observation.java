@@ -49,7 +49,7 @@ public class Observation {
     @Column(name = "code", nullable = false, length = 32)
     private String code;
 
-    @Column(name = "display", nullable = false, length = 200)
+    @Column(name = "display", nullable = false)
     private String display;
 
     @Column(name = "value", nullable = false, precision = 12, scale = 3)

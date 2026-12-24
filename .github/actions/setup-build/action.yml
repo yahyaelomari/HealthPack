@@ -9,10 +9,19 @@ runs:
       with:
         distribution: temurin
         java-version: '25'
-        cache: maven
 
-    # setup-java caches ~/.m2/repository only. Maven itself is downloaded by the wrapper into
-    # ~/.m2/wrapper, on every run, and repo.maven.apache.org sometimes refuses that download.
+    # `quality` uses other plugins than the other jobs. With one cache for all, whichever job finished first saved
+    # it. When that was `quality`, all the scans downloaded what was missing at once, and Maven Central refused (429).
+    - name: Cache the packages that Maven downloads
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository
+        key: maven-${{ runner.os }}-${{ github.job == 'quality' && 'quality' || 'build' }}-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          maven-${{ runner.os }}-${{ github.job == 'quality' && 'quality' || 'build' }}-
+          maven-${{ runner.os }}-build-
+
+    # The wrapper downloads Maven itself into ~/.m2/wrapper, and repo.maven.apache.org sometimes refuses that too.
     - name: Cache Maven itself
       uses: actions/cache@v4
       with:

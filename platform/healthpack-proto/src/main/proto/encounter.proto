@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package healthpack.encounter;
+
+import "google/protobuf/timestamp.proto";
+
+option java_package = "com.yahyaelomari.healthpack.proto.encounter";
+option java_multiple_files = true;
+
+// Internal only: other services use this to check a visit before they add something to it, such as a lab
+// order, or to charge for it. It has nothing clinical, not even why the patient came.
+service EncounterLookupService {
+  // Up to 100 IDs. Found visits come back in request order, each once; IDs with no visit are listed in
+  // missing_ids. Missing IDs are not an error. More than the maximum, or a malformed UUID, is INVALID_ARGUMENT.
+  rpc BatchGetEncounters (BatchGetEncountersRequest) returns (BatchGetEncountersResponse);
+}
+
+message BatchGetEncountersRequest {
+  repeated string ids = 1;
+}
+
+message BatchGetEncountersResponse {
+  repeated EncounterSummary encounters = 1;
+  repeated string missing_ids = 2;
+}
+
+message EncounterSummary {
+  enum Type {
+    TYPE_UNSPECIFIED = 0;
+    AMBULATORY = 1;
+    EMERGENCY = 2;
+    INPATIENT = 3;
+    VIRTUAL = 4;
+  }
+
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    // The only one in which something can be added to the visit
+    IN_PROGRESS = 1;
+    FINISHED = 2;
+    CANCELLED = 3;
+  }
+
+  string id = 1;
+  string patient_id = 2;
+  string practitioner_id = 3;
+  // Absent for a visit without an appointment
+  optional string appointment_id = 4;
+  Type type = 5;
+  Status status = 6;
+  google.protobuf.Timestamp started_at = 7;
+  // Absent until the visit is finished
+  google.protobuf.Timestamp ended_at = 8;
+}

@@ -1,5 +1,6 @@
 package com.yahyaelomari.healthpack.patient.grpc;
 
+import com.yahyaelomari.healthpack.common.grpc.RequestedIds;
 import com.yahyaelomari.healthpack.patient.domain.ContactInfo;
 import com.yahyaelomari.healthpack.patient.domain.Patient;
 import com.yahyaelomari.healthpack.patient.repository.PatientRepository;
@@ -10,18 +11,17 @@ import com.yahyaelomari.healthpack.proto.patient.GetPatientContactResponse;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientRequest;
 import com.yahyaelomari.healthpack.proto.patient.GetPatientResponse;
 import com.yahyaelomari.healthpack.proto.patient.PatientLookupServiceGrpc;
-import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.grpc.server.service.GrpcService;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.SequencedSet;
 import java.util.UUID;
 
 /**
@@ -72,38 +72,20 @@ public class PatientGrpcService extends PatientLookupServiceGrpc.PatientLookupSe
 
     @Override
     public void batchGetPatients(BatchGetPatientsRequest request, StreamObserver<BatchGetPatientsResponse> responseObserver) {
-        List<String> requestedIds = request.getIdsList();
+        SequencedSet<UUID> distinctUuids;
+        try {
+            distinctUuids = RequestedIds.read(request.getIdsList(), batchMax);
+        } catch (StatusRuntimeException e) {
+            responseObserver.onError(e);
+            return;
+        }
 
-        // Empty request -> empty OK response
-        if (requestedIds.isEmpty()) {
+        // Nothing asked, nothing to look up
+        if (distinctUuids.isEmpty()) {
             responseObserver.onNext(BatchGetPatientsResponse.getDefaultInstance());
             responseObserver.onCompleted();
             return;
         }
-
-        // Validate size BEFORE any DB call (counted before de-dup)
-        if (requestedIds.size() > batchMax) {
-            responseObserver.onError(Status.INVALID_ARGUMENT
-                    .withDescription("at most " + batchMax + " ids per call")
-                    .asRuntimeException());
-            return;
-        }
-
-        // Validate all IDs are valid UUIDs BEFORE any DB call
-        List<UUID> uuids = new ArrayList<>(requestedIds.size());
-        for (String id : requestedIds) {
-            try {
-                uuids.add(UUID.fromString(id));
-            } catch (IllegalArgumentException e) {
-                responseObserver.onError(Status.INVALID_ARGUMENT
-                        .withDescription("malformed id")
-                        .asRuntimeException());
-                return;
-            }
-        }
-
-        // De-duplicate preserving first-occurrence request order
-        LinkedHashSet<UUID> distinctUuids = new LinkedHashSet<>(uuids);
 
         // One findAllById call with the distinct UUIDs
         List<Patient> patients = patientRepository.findAllById(distinctUuids);
@@ -131,7 +113,7 @@ public class PatientGrpcService extends PatientLookupServiceGrpc.PatientLookupSe
         }
 
         LOGGER.debug("BatchGetPatients: requested={}, found={}, missing={}",
-                requestedIds.size(), responseBuilder.getPatientsCount(), responseBuilder.getMissingIdsCount());
+                request.getIdsCount(), responseBuilder.getPatientsCount(), responseBuilder.getMissingIdsCount());
 
         responseObserver.onNext(responseBuilder.build());
         responseObserver.onCompleted();
