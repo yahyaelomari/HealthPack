@@ -5,9 +5,8 @@ import com.yahyaelomari.healthpack.chat.api.dto.RoomResponse;
 import com.yahyaelomari.healthpack.chat.domain.ChatMessage;
 import com.yahyaelomari.healthpack.chat.domain.ChatRoom;
 import org.mapstruct.Mapper;
-import org.mapstruct.NullValueMappingStrategy;
 
-@Mapper(componentModel = "spring", nullValueIterableMappingStrategy = NullValueMappingStrategy.RETURN_DEFAULT)
+@Mapper(componentModel = "spring")
 public interface ChatMapper {
 
     RoomResponse toResponse(ChatRoom room, long unread, Boolean online, boolean answering);

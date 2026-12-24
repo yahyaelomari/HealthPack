@@ -71,6 +71,8 @@ class MessageApiTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.messages.length()").value(1))
                 .andExpect(jsonPath("$.messages[0].body").value("My knee hurts <b>again</b> \uD83D\uDE00"))
+                // The web app counts them, so "none" has to be an empty list and not null, which isEmpty() lets through
+                .andExpect(jsonPath("$.messages[0].citations").isArray())
                 .andExpect(jsonPath("$.messages[0].citations").isEmpty())
                 .andExpect(jsonPath("$.more").value(false));
     }

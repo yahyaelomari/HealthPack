@@ -19,4 +19,9 @@ public record MessageResponse(
         @Nullable UUID clientId,
         boolean read,
         String body,
-        List<Citation> citations) {}
+        List<Citation> citations) {
+
+    public MessageResponse {
+        citations = citations == null ? List.of() : List.copyOf(citations);
+    }
+}
