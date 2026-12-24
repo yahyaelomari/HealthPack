@@ -1,0 +1,7 @@
+# Tells Grafana to load the dashboards in this folder. infra/docker-compose.yml mounts both.
+apiVersion: 1
+providers:
+  - name: HealthPack
+    type: file
+    options:
+      path: /otel-lgtm/healthpack
