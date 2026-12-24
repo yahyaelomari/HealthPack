@@ -114,7 +114,7 @@ a dead-letter queue matter.
 | `pharmacy-service` | 8506 | — | Prescriptions, interaction checks ([docs](docs/prescriptions.md)) | ✅ M7 |
 | `billing-service` | 8507 | — | Invoices, Stripe payments, insurance claims ([docs](docs/billing.md)) | ✅ M10 |
 | `terminology-service` | 8508 | 9508 | ICD-10, RxNorm, LOINC lookups, drug interactions ([docs](docs/terminology.md)) | ✅ M7 |
-| `bff-graphql` | 8509 | — | GraphQL for the frontend | ⬜ M8 |
+| `bff-graphql` | 8509 | — | GraphQL for the frontend ([docs](docs/graphql.md)) | ✅ M8 |
 | `document-service` | 8510 | — | PDF rendering, signing, storage | ✅ M5 |
 | `notification-service` | 8511 | — | Email, web push, SMS | ✅ M4 |
 | `audit-service` | 8512 | — | Hash-chained, tamper-evident audit log | ✅ M6 |

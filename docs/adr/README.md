@@ -19,5 +19,6 @@ One page per decision that would be expensive to change: what the problem was, w
 | 13 | [A changed audit log can be noticed, even by whoever runs the database](0013-audit-chain.md) |
 | 14 | [An alert can arrive twice, but never not at all](0014-critical-values-with-kafka-streams.md) |
 | 15 | [A ticket opens the chat, not a token](0015-chat-login-with-a-ticket.md) |
+| 16 | [GraphQL for pages, and only in one place](0016-graphql-only-in-the-bff.md) |
 | 18 | [A payment is saved step by step, and undone with a refund](0018-payment-saga.md) |
 | 19 | [A service that doesn't answer is left alone for a moment](0019-leave-a-failing-service-alone.md) |
