@@ -54,8 +54,8 @@ export function ContactForm({
 }: Readonly<{ id: string; contact: Schemas['PractitionerContactResponse'] }>) {
   const [sent, send, busy] = useActionState(saveContact.bind(null, id), null);
   return (
-    <form className={styles.form} action={send}>
-      <h2>Where messages go</h2>
+    <form className={styles.form} action={send} aria-labelledby="contact">
+      <h2 id="contact">Where messages go</h2>
       <p>A dangerous lab value is sent here at any hour. Patients never see this.</p>
       <div className={styles.fields}>
         <label>

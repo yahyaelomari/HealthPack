@@ -10,8 +10,8 @@ import { linkLogin } from './link-login-action';
 export function LinkLogin({ type, targetId }: Readonly<{ type: 'PATIENT' | 'PRACTITIONER'; targetId: string }>) {
   const [result, link, busy] = useActionState(linkLogin.bind(null, type, targetId), null);
   return (
-    <form className={styles.form} action={link}>
-      <h2>Login</h2>
+    <form className={styles.form} action={link} aria-labelledby="login">
+      <h2 id="login">Login</h2>
       <p>To give this person a login, make a user for them in Keycloak and copy its ID here.</p>
       <div className={styles.fields}>
         <label>

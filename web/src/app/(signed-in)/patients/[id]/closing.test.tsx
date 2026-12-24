@@ -16,7 +16,10 @@ it('closes a record, or opens it again', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Close the record' }));
   expect(setActive).toHaveBeenLastCalledWith('x1', false, null, expect.any(FormData));
 
+  // A second click of a slow double click lands on nothing, and not on the button that takes it back
   rerender(<CloseRecord id="x1" active={false} />);
+  expect(screen.getByRole('group')).not.toHaveAttribute('open');
+  await userEvent.click(screen.getByText('Open this record again'));
   await userEvent.click(screen.getByRole('button', { name: 'Open the record' }));
   expect(setActive).toHaveBeenLastCalledWith('x1', true, null, expect.any(FormData));
 });

@@ -10,7 +10,8 @@ import { setActive } from '../actions';
 export function CloseRecord({ id, active }: Readonly<{ id: string; active: boolean }>) {
   const [problem, submit, busy] = useActionState(setActive.bind(null, id, !active), null);
   return (
-    <details className={`${styles.closed} ${styles.harmless}`} open={problem ? true : undefined}>
+    // The key closes it again afterwards. Otherwise the second click of two would land on the opposite button
+    <details key={String(active)} className={`${styles.closed} ${styles.harmless}`} open={problem ? true : undefined}>
       <summary>{active ? 'Close this record' : 'Open this record again'}</summary>
       <form action={submit}>
         <p>

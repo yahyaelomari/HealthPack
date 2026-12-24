@@ -85,6 +85,7 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 ## Rules
 
 - No patient data in the address of a page, in browser storage or in logs. IDs only.
+- A form with `onSubmit` keeps its button off until `useLoaded()` is true. Before the scripts run, the browser would send the form by itself, with every value in the address.
 - The service worker keeps no copy of any page, because clinics share computers. Without a connection it shows one page that says so.
 - Works with a keyboard and a screen reader, on a phone first.
 - Styles are CSS modules with the colours in `src/app/globals.css`, the same as in the emails and PDFs. No `style` attributes: the content security policy blocks them.

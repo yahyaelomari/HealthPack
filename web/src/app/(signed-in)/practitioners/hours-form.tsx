@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import button from '@/components/button.module.css';
 import styles from '@/components/fields.module.css';
 import { ProblemNote } from '@/components/problem-note';
+import { useLoaded } from '@/components/use-loaded';
 import type { Problem } from '@/lib/answer';
 import { saveHours, type WorkingHours } from './actions';
 
@@ -42,6 +43,7 @@ export function HoursForm({ id, hours }: Readonly<{ id: string; hours: WorkingHo
   );
   const [result, setResult] = useState<{ problem: Problem | null } | null>(null);
   const [busy, start] = useTransition();
+  const loaded = useLoaded();
   const update = (changed: Row[]) => {
     setRows(changed);
     setResult(null);
@@ -60,12 +62,13 @@ export function HoursForm({ id, hours }: Readonly<{ id: string; hours: WorkingHo
     // Not an action: React would set every list back to its first choice after it
     <form
       className={styles.form}
+      aria-labelledby="hours"
       onSubmit={(event) => {
         event.preventDefault();
         save();
       }}
     >
-      <h2>Working hours</h2>
+      <h2 id="hours">Working hours</h2>
       {rows.length === 0 && <p>None yet, so nobody can book an appointment.</p>}
       <ul className={styles.rows}>
         {rows.map((row) => (
@@ -128,7 +131,7 @@ export function HoursForm({ id, hours }: Readonly<{ id: string; hours: WorkingHo
       <p>Appointments that are booked already stay as they are.</p>
       {result?.problem && <ProblemNote problem={result.problem} />}
       <div className={styles.end}>
-        <button className={button.main} type="submit" disabled={busy}>
+        <button className={button.main} type="submit" disabled={busy || !loaded}>
           Save the week
         </button>
         <button

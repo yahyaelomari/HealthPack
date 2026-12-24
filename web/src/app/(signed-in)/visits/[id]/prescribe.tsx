@@ -4,6 +4,7 @@ import { type FormEvent, useState, useTransition } from 'react';
 import button from '@/components/button.module.css';
 import { ConceptPicker } from '@/components/concept-picker';
 import { ProblemNote } from '@/components/problem-note';
+import { useLoaded } from '@/components/use-loaded';
 import { type Interaction, prescribe, type PrescribeAnswer } from '../actions';
 import styles from './visit.module.css';
 
@@ -15,6 +16,7 @@ export function Prescribe({ id }: Readonly<{ id: string }>) {
   const [answer, setAnswer] = useState<PrescribeAnswer | null>(null);
   const [round, setRound] = useState(0);
   const [busy, start] = useTransition();
+  const loaded = useLoaded();
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -72,7 +74,7 @@ export function Prescribe({ id }: Readonly<{ id: string }>) {
             </label>
           </div>
         )}
-        <button className={dangerous ? button.danger : button.quiet} type="submit" disabled={busy}>
+        <button className={dangerous ? button.danger : button.quiet} type="submit" disabled={busy || !loaded}>
           {dangerous ? 'Prescribe it in spite of the danger' : 'Prescribe'}
         </button>
       </form>
