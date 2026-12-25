@@ -8,7 +8,7 @@
 # It copies the whole PostgreSQL server at one moment. A dump of each database would be simpler to read, but the dumps
 # would be seconds apart, and one could then hold a visit whose patient is missing in the other.
 set -euo pipefail
-POSTGRES_IMAGE=pgvector/pgvector:pg17
+POSTGRES_IMAGE=pgvector/pgvector:pg17-bookworm
 compose() { docker compose "${COMPOSE[@]}" "$@"; }
 read -ra COMPOSE <<< "${COMPOSE_ARGUMENTS:-}"
 fail() { echo "backup: $1" >&2; exit 1; }

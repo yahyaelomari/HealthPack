@@ -8,7 +8,9 @@ name: healthpack
 
 services:
   postgres:
-    image: pgvector/pgvector:pg17
+    # With the name of the Debian release. The one without it changed to a newer Debian, which sorts text differently, and
+    # PostgreSQL then refuses to make databases next to the ones it has
+    image: pgvector/pgvector:pg17-bookworm
     container_name: healthpack-postgres
     # Each of the 13 services with a database keeps 10 connections open, and PostgreSQL allows only 100 otherwise
     command: [postgres, -c, max_connections=300]

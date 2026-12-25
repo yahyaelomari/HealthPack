@@ -43,6 +43,7 @@ export type Change =
   | { type: 'written'; clientId: string; body: string }
   | { type: 'again'; clientId: string }
   | { type: 'refused'; clientId: string; detail: string }
+  | { type: 'here'; online: boolean | null }
   | { type: 'typing-over' };
 
 export function conversation(mine: Side, online: boolean | null, answering: boolean): Conversation {
@@ -74,6 +75,8 @@ export function changed(now: Conversation, change: Change): Conversation {
       return withDraft(now, change.clientId, null);
     case 'refused':
       return withDraft(now, change.clientId, change.detail);
+    case 'here':
+      return { ...now, online: change.online };
     case 'typing-over':
       return { ...now, typing: 0 };
   }

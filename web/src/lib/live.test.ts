@@ -11,6 +11,7 @@ interface Fake {
   onConnect: () => void;
   onWebSocketClose: (end?: Pick<CloseEvent, 'code'>) => void;
   subscribe: ReturnType<typeof vi.fn>;
+  watchForReceipt: ReturnType<typeof vi.fn>;
   publish: ReturnType<typeof vi.fn>;
   deactivate: () => Promise<void>;
 }
@@ -20,6 +21,7 @@ vi.mock('@stomp/stompjs', () => ({
     active = false;
     connected = false;
     subscribe = vi.fn();
+    watchForReceipt = vi.fn();
     publish = vi.fn();
     constructor() {
       made.client = this as unknown as Fake;
@@ -37,7 +39,7 @@ const refused = (status: number) => ({ ok: false as const, problem: { status, de
 const ticket = vi.fn();
 const onState = vi.fn();
 const take = vi.fn();
-const start = () => goLive({ address: 'wss://clinic.example/ws/chat', ticket, listen: { '/topic/a': take }, onState });
+const start = () => goLive({ address: 'wss://clinic.example/ws/chat', ticket, listen: { '/topic/a': take, '/topic/b': take }, onState });
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -79,10 +81,18 @@ describe('a live connection', () => {
     expect(ticket.mock.calls.length).toBeLessThan(4);
   });
 
-  it('listens before it says that it is there, and hands over what arrives', () => {
+  it('says that it is there only when the server listens to everything, and hands over what arrives', () => {
     start();
-    onState.mockImplementation(() => expect(made.client.subscribe).toHaveBeenCalled());
     made.client.onConnect();
+    expect(made.client.subscribe.mock.calls.map(([destination, , headers]) => [destination, headers])).toEqual([
+      ['/topic/a', {}],
+      ['/topic/b', { receipt: 'listening' }],
+    ]);
+    expect(onState, 'before the receipt').not.toHaveBeenCalled();
+
+    const [receipt, arrived] = made.client.watchForReceipt.mock.calls[0] ?? [];
+    expect(receipt).toBe('listening');
+    arrived();
     expect(onState).toHaveBeenCalledWith('live');
     made.client.subscribe.mock.calls[0]?.[1]({ body: '{"kind":"typing"}' });
     expect(take).toHaveBeenCalledWith({ kind: 'typing' });

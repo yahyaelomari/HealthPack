@@ -7,7 +7,10 @@ import com.yahyaelomari.healthpack.patient.api.dto.PatientSummaryResponse;
 import com.yahyaelomari.healthpack.patient.domain.Address;
 import com.yahyaelomari.healthpack.patient.domain.ContactInfo;
 import com.yahyaelomari.healthpack.patient.domain.Patient;
+import java.time.LocalDate;
+import org.mapstruct.Context;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 /**
  * Converts a {@link Patient} into the DTOs it is exposed as.
@@ -26,7 +29,8 @@ import org.mapstruct.Mapper;
 @Mapper(componentModel = "spring")
 public interface PatientMapper {
 
-    PatientResponse toResponse(Patient patient);
+    @Mapping(target = "age", expression = "java(patient.ageOn(today))")
+    PatientResponse toResponse(Patient patient, @Context LocalDate today);
 
     PatientSummaryResponse toSummary(Patient patient);
 

@@ -18,7 +18,7 @@ class PatientMapperTest {
 
     @Test
     void mapsAPatientWithNoAddressWithoutBlowingUp() {
-        Patient patient = Patient.builder()
+        Patient patient = Patient.builder().today(LocalDate.now())
                 .mrn("P-2026-000001")
                 .firstName("John")
                 .lastName("Doe")
@@ -27,7 +27,7 @@ class PatientMapperTest {
                 .contact(ContactInfo.builder().email("john@example.com").build())
                 .build();
 
-        PatientResponse response = mapper.toResponse(patient);
+        PatientResponse response = mapper.toResponse(patient, LocalDate.now());
 
         assertThat(response.contact().email()).isEqualTo("john@example.com");
         assertThat(response.contact().address()).isNull();

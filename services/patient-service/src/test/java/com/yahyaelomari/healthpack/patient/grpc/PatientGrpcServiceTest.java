@@ -56,7 +56,7 @@ class PatientGrpcServiceTest {
     @Test
     void returnsFoundWithThePatientWhenItExists() {
         UUID id = UUID.randomUUID();
-        Patient patient = Patient.builder()
+        Patient patient = Patient.builder().today(LocalDate.now())
                 .mrn("P-2026-000001")
                 .firstName("John")
                 .lastName("Doe")
@@ -124,7 +124,7 @@ class PatientGrpcServiceTest {
     @Test
     void nobodyWritesToAPatientWhoHasDied() {
         Patient patient = patient("john@example.com", null);
-        patient.recordDeath(LocalDate.of(2026, 1, 1));
+        patient.recordDeath(LocalDate.of(2026, 1, 1), LocalDate.now());
 
         assertThat(contactOf(patient).getDoNotContact()).isTrue();
     }
@@ -179,7 +179,7 @@ class PatientGrpcServiceTest {
     @Test
     void aPatientWhoDiedHasTheDayAndIsClosed() {
         Patient dead = patient(null, null);
-        dead.recordDeath(LocalDate.of(2026, 3, 1));
+        dead.recordDeath(LocalDate.of(2026, 3, 1), LocalDate.now());
 
         GetPatientResponse response = lookUp(dead);
 
@@ -203,7 +203,7 @@ class PatientGrpcServiceTest {
     }
 
     private static Patient patient(String email, String phone) {
-        return Patient.builder()
+        return Patient.builder().today(LocalDate.now())
                 .mrn("P-2026-000002")
                 .firstName("John")
                 .lastName("Doe")
@@ -240,7 +240,7 @@ class PatientGrpcServiceTest {
         UUID id2 = UUID.randomUUID();
         UUID id3 = UUID.randomUUID();
 
-        Patient patient1 = Patient.builder()
+        Patient patient1 = Patient.builder().today(LocalDate.now())
                 .mrn("P-2026-000001")
                 .firstName("Alice")
                 .lastName("Smith")
@@ -250,7 +250,7 @@ class PatientGrpcServiceTest {
                 .build();
         ReflectionTestUtils.setField(patient1, "id", id1);
 
-        Patient patient2 = Patient.builder()
+        Patient patient2 = Patient.builder().today(LocalDate.now())
                 .mrn("P-2026-000002")
                 .firstName("Bob")
                 .lastName("Jones")
@@ -298,7 +298,7 @@ class PatientGrpcServiceTest {
         ReflectionTestUtils.setField(living, "id", UUID.randomUUID());
         Patient dead = patient(null, null);
         ReflectionTestUtils.setField(dead, "id", UUID.randomUUID());
-        dead.recordDeath(LocalDate.of(2026, 3, 1));
+        dead.recordDeath(LocalDate.of(2026, 3, 1), LocalDate.now());
         when(patientRepository.findAllById(any())).thenReturn(List.of(living, dead));
 
         patientGrpcService.batchGetPatients(
@@ -322,7 +322,7 @@ class PatientGrpcServiceTest {
         UUID id1 = UUID.randomUUID();
         UUID id2 = UUID.randomUUID();
 
-        Patient patient1 = Patient.builder()
+        Patient patient1 = Patient.builder().today(LocalDate.now())
                 .mrn("P-2026-000001")
                 .firstName("Alice")
                 .lastName("Smith")
@@ -332,7 +332,7 @@ class PatientGrpcServiceTest {
                 .build();
         ReflectionTestUtils.setField(patient1, "id", id1);
 
-        Patient patient2 = Patient.builder()
+        Patient patient2 = Patient.builder().today(LocalDate.now())
                 .mrn("P-2026-000002")
                 .firstName("Bob")
                 .lastName("Jones")

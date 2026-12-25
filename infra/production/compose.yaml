@@ -340,7 +340,9 @@ services:
 
   postgres:
     <<: *container
-    image: pgvector/pgvector:pg17
+    # With the name of the Debian release. The one without it changed to a newer Debian, which sorts text differently, and
+    # PostgreSQL then refuses to make databases next to the ones it has
+    image: pgvector/pgvector:pg17-bookworm
     # Each of the 13 services with a database keeps 10 connections open. This is enough for two copies of all of them,
     # and Keycloak. The 100 that PostgreSQL allows otherwise aren't even enough for one
     command: [postgres, -c, max_connections=300]
@@ -400,7 +402,9 @@ services:
     healthcheck:
       test: [CMD-SHELL, /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1]
       interval: 15s
-      timeout: 10s
+      # The check is a Java program itself. While all services start at once it needs more than ten seconds, and one
+      # that is cut off counts as failed: then nothing that waits for Kafka starts
+      timeout: 60s
       start_period: 60s
       retries: 6
 

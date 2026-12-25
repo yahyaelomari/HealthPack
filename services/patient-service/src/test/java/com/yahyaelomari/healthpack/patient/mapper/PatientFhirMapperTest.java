@@ -283,7 +283,7 @@ class PatientFhirMapperTest {
     }
 
     private Patient.PatientBuilder minimalPatient() {
-        return Patient.builder()
+        return Patient.builder().today(LocalDate.now())
                 .mrn("P-2026-000001")
                 .firstName("John")
                 .lastName("Doe")

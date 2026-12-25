@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Message, RoomFrame } from '@/lib/conversation';
 import { goLive, type LiveState } from '@/lib/live';
-import { history, send } from '../actions';
+import { history, isHere, send } from '../actions';
 import { Room, type RoomProps } from './room';
 
-vi.mock('../actions', () => ({ history: vi.fn(), send: vi.fn(), ticket: vi.fn() }));
+vi.mock('../actions', () => ({ history: vi.fn(), isHere: vi.fn(), send: vi.fn(), ticket: vi.fn() }));
 vi.mock('@/lib/live', () => ({ goLive: vi.fn() }));
 
 const message = (id: string, sender: Message['sender'], body: string, over: Partial<Message> = {}): Message => ({
@@ -35,6 +35,7 @@ beforeEach(() => {
   vi.mocked(history)
     .mockReset()
     .mockResolvedValue({ ok: true, data: { messages: [message('m1', 'PRACTITIONER', 'Hello Pat')], more: false } });
+  vi.mocked(isHere).mockReset().mockResolvedValue(true);
   vi.mocked(goLive).mockImplementation((given) => {
     wishes = given;
     return { send: (...what) => connected && (sent(...what), true), close: vi.fn() };
@@ -67,6 +68,26 @@ describe('a conversation', () => {
     expect(history).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('status').textContent).toBe('Dr Moreau is here');
     expect(sent).toHaveBeenCalledWith('/app/rooms.r1.read', { messageId: 'm1' });
+  });
+
+  it('finds out about somebody who came before it was listening', async () => {
+    render(<Room {...PROPS} online={false} />);
+    expect(isHere).not.toHaveBeenCalled();
+
+    await state('live');
+
+    expect(screen.getByRole('status').textContent).toBe('Dr Moreau is here');
+  });
+
+  it('believes the news about who is here more than an answer that was asked for before', async () => {
+    let answer: (online: boolean) => void = () => {};
+    vi.mocked(isHere).mockReturnValue(new Promise((done) => (answer = done)));
+    await open({ online: false });
+
+    await arrives({ kind: 'presence', side: 'PRACTITIONER', online: true });
+    await act(async () => answer(false));
+
+    expect(screen.getByRole('status').textContent).toBe('Dr Moreau is here');
   });
 
   it('sends with Enter, shows the message at once, and as text when it holds HTML', async () => {

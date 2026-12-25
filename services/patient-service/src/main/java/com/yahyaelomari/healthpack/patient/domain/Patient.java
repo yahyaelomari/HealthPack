@@ -109,11 +109,12 @@ public class Patient {
                    String lastName,
                    LocalDate birthDate,
                    Gender gender,
-                   ContactInfo contact) {
+                   ContactInfo contact,
+                   LocalDate today) {
         this.mrn = requireText(mrn, "mrn");
         this.firstName = requireText(firstName, "firstName");
         this.lastName = requireText(lastName, "lastName");
-        this.birthDate = requireNotFuture(birthDate);
+        this.birthDate = requireNotFuture(birthDate, today);
         this.gender = Objects.requireNonNull(gender, "gender is required");
         this.contact = Objects.requireNonNull(contact, "contact is required");
         this.status = PatientStatus.ACTIVE;
@@ -121,10 +122,14 @@ public class Patient {
 
     // ── behaviour ────────────────────────────────────────────────────────────
 
-    public void updateDemographics(String firstName, String lastName, LocalDate birthDate, Gender gender) {
+    // "Today" always comes from the caller, who knows the clinic's time zone. The server's own clock runs in UTC, and
+    // for the first hours of a day in Paris or Casablanca it would still call today "the future".
+
+    public void updateDemographics(
+            String firstName, String lastName, LocalDate birthDate, Gender gender, LocalDate today) {
         this.firstName = requireText(firstName, "firstName");
         this.lastName = requireText(lastName, "lastName");
-        this.birthDate = requireNotFuture(birthDate);
+        this.birthDate = requireNotFuture(birthDate, today);
         this.gender = Objects.requireNonNull(gender, "gender is required");
         if (deceasedDate != null && deceasedDate.isBefore(this.birthDate)) {
             throw new ImpossibleValueException("birth date cannot be after the recorded date of death");
@@ -135,12 +140,12 @@ public class Patient {
         this.contact = Objects.requireNonNull(contact, "contact is required");
     }
 
-    public void recordDeath(LocalDate date) {
+    public void recordDeath(LocalDate date, LocalDate today) {
         Objects.requireNonNull(date, "date of death is required");
         if (date.isBefore(birthDate)) {
             throw new ImpossibleValueException("date of death cannot precede date of birth");
         }
-        if (date.isAfter(LocalDate.now())) {
+        if (date.isAfter(today)) {
             throw new ImpossibleValueException("date of death cannot be in the future");
         }
         this.deceasedDate = date;
@@ -164,13 +169,9 @@ public class Patient {
     // ── derived values ───────────────────────────────────────────────────────
 
     /** Age in whole years — at death if the patient has died, otherwise today. */
-    public int getAge() {
-        LocalDate until = deceasedDate != null ? deceasedDate : LocalDate.now();
+    public int ageOn(LocalDate today) {
+        LocalDate until = deceasedDate != null ? deceasedDate : today;
         return Period.between(birthDate, until).getYears();
-    }
-
-    public boolean isMinor() {
-        return getAge() < 18;
     }
 
     public String getFullName() {
@@ -220,9 +221,9 @@ public class Patient {
         return value.strip();
     }
 
-    private static LocalDate requireNotFuture(LocalDate birthDate) {
+    private static LocalDate requireNotFuture(LocalDate birthDate, LocalDate today) {
         Objects.requireNonNull(birthDate, "birthDate is required");
-        if (birthDate.isAfter(LocalDate.now())) {
+        if (birthDate.isAfter(today)) {
             throw new ImpossibleValueException("birth date cannot be in the future");
         }
         return birthDate;

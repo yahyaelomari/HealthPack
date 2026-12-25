@@ -38,7 +38,7 @@ class PatientFhirSecurityIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void exportAsFhirReturns200ToAPractitioner() throws Exception {
-        Patient saved = patientRepository.saveAndFlush(Patient.builder()
+        Patient saved = patientRepository.saveAndFlush(Patient.builder().today(LocalDate.now())
                 .mrn("P-2026-" + UUID.randomUUID().toString().substring(0, 6))
                 .firstName("Ada")
                 .lastName("Testperson")

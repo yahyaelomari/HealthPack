@@ -16,7 +16,7 @@ import {
 } from '@/lib/conversation';
 import { goLive, type Live, type LiveState } from '@/lib/live';
 import { clinicTimes } from '@/lib/times';
-import { history, send, ticket } from '../actions';
+import { history, isHere, send, ticket } from '../actions';
 import styles from './room.module.css';
 
 export interface RoomProps {
@@ -76,11 +76,23 @@ export function Room({ id, mine, name, closed, online, answering, assistant, add
         change({ type: 'history', ...answer.data, older: false });
       }
     };
+    // Counts the news about who is here, because an answer that was asked for before the last one is too old
+    let heard = 0;
+    const look = async () => {
+      const before = heard;
+      const online = await isHere(id);
+      if (!left && heard === before) {
+        change({ type: 'here', online });
+      }
+    };
     const connection = goLive({
       address,
       ticket,
       listen: {
-        [`/topic/rooms.${id}`]: (frame) => change({ type: 'frame', frame: frame as RoomFrame }),
+        [`/topic/rooms.${id}`]: (frame) => {
+          heard += (frame as RoomFrame).kind === 'presence' ? 1 : 0;
+          change({ type: 'frame', frame: frame as RoomFrame });
+        },
         '/user/queue/errors': (frame) => {
           const { status, detail, clientId } = frame as ErrorFrame;
           if (clientId) {
@@ -95,6 +107,9 @@ export function Room({ id, mine, name, closed, online, answering, assistant, add
         if (next === 'live') {
           // Only now, when nothing can be missed any more. What was on its way is sent again under the same ID
           void load();
+          if (!assistant) {
+            void look();
+          }
           drafts.current
             .filter(({ refused }) => refused === null)
             .forEach(({ body, clientId }) => connection.send(`/app/rooms.${id}.message`, { body, clientId }));
@@ -108,7 +123,7 @@ export function Room({ id, mine, name, closed, online, answering, assistant, add
       left = true;
       connection.close();
     };
-  }, [id, address]);
+  }, [id, address, assistant]);
 
   useEffect(() => {
     if (now.typing === 0) {
