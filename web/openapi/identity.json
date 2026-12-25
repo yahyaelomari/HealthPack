@@ -61,6 +61,43 @@
       }
     },
     "/api/v1/identity/links" : {
+      "get" : {
+        "tags" : [ "identity-controller" ],
+        "summary" : "The login of a patient or a practitioner: a list with one link, or an empty one",
+        "operationId" : "findLinksOf",
+        "parameters" : [ {
+          "name" : "type",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PATIENT", "PRACTITIONER" ]
+          }
+        }, {
+          "name" : "targetId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/UserLinkResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "post" : {
         "tags" : [ "identity-controller" ],
         "summary" : "Link a login to a patient or a practitioner",

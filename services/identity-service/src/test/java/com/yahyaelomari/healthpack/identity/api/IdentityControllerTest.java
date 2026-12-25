@@ -27,6 +27,7 @@ import com.yahyaelomari.healthpack.identity.service.UserLinkService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -97,6 +98,33 @@ class IdentityControllerTest {
                         .content(LINK_BODY))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.targetId").value(PATIENT_ID.toString()));
+    }
+
+    @Test
+    void anAdminFindsTheLoginOfARecord() throws Exception {
+        UUID withoutLogin = UUID.randomUUID();
+        UserLinkResponse link =
+                new UserLinkResponse(UUID.randomUUID(), "sub-1", LinkType.PATIENT, PATIENT_ID, Instant.EPOCH);
+        when(userLinkService.findLinkOf(LinkType.PATIENT, PATIENT_ID)).thenReturn(Optional.of(link));
+        when(userLinkService.findLinkOf(LinkType.PATIENT, withoutLogin)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/v1/identity/links?type=PATIENT&targetId={id}", PATIENT_ID)
+                        .with(as("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(link.id().toString()));
+        mockMvc.perform(get("/api/v1/identity/links?type=PATIENT&targetId={id}", withoutLogin)
+                        .with(as("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void aLinkIsOnlyLookedUpForAKnownKindOfRecord() throws Exception {
+        mockMvc.perform(get("/api/v1/identity/links?type=PHARMACY&targetId={id}", PATIENT_ID)
+                        .with(as("ADMIN")))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(userLinkService);
     }
 
     @ParameterizedTest

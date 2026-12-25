@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.yahyaelomari.healthpack.identity.api.dto.LinkUserRequest;
+import com.yahyaelomari.healthpack.identity.api.dto.UserLinkResponse;
 import com.yahyaelomari.healthpack.identity.domain.LinkType;
 import com.yahyaelomari.healthpack.identity.exception.AlreadyLinkedException;
 import com.yahyaelomari.healthpack.identity.exception.PatientNotFoundException;
@@ -86,6 +87,19 @@ class UserLinkServiceTest extends AbstractIntegrationTest {
         userLinkService.link(new LinkUserRequest(newSubject(), LinkType.PRACTITIONER, UUID.randomUUID()));
 
         verify(patientClient, never()).exists(any());
+    }
+
+    @Test
+    void theLoginOfARecordIsFoundByItsKindAndId() {
+        UUID patientId = UUID.randomUUID();
+        UserLinkResponse link =
+                userLinkService.link(new LinkUserRequest(newSubject(), LinkType.PATIENT, patientId));
+
+        assertThat(userLinkService.findLinkOf(LinkType.PATIENT, patientId))
+                .hasValueSatisfying(found -> assertThat(found.id()).isEqualTo(link.id()));
+        assertThat(userLinkService.findLinkOf(LinkType.PRACTITIONER, patientId)).isEmpty();
+        assertThat(userLinkService.findLinkOf(LinkType.PATIENT, UUID.randomUUID()))
+                .isEmpty();
     }
 
     @Test

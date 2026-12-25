@@ -24,8 +24,11 @@ public class SecurityConfig {
                 http,
                 requests -> requests
                         // The computer of the laboratory sees its list of work, and never what someone else reported
-                        .requestMatchers("/api/v1/lab-orders/waiting", "/api/v1/lab-results/hl7")
+                        .requestMatchers("/api/v1/lab-results/hl7")
                         .hasRole(LAB)
+                        // A practitioner looks at the same list, to see what is still missing
+                        .requestMatchers("/api/v1/lab-orders/waiting")
+                        .hasAnyRole(LAB, PRACTITIONER)
                         // The controller lets a patient in for their own orders only
                         .requestMatchers(HttpMethod.GET, "/api/v1/lab-orders/**", "/api/v1/lab-results")
                         .hasAnyRole(PATIENT, PRACTITIONER)

@@ -64,6 +64,7 @@ class AccessRulesTest {
     @ParameterizedTest(name = "{0} {1}: patient {2}, practitioner {3}, admin {4}, anyone else {5}")
     @CsvSource(textBlock = """
             GET,    /api/v1/identity/me,                     true, true, true, true
+            GET,    /api/v1/identity/links?type=PATIENT&targetId={id}, false, false, true, false
             POST,   /api/v1/identity/links,                  false, false, true, false
             DELETE, /api/v1/identity/links/{id},             false, false, true, false
             GET,    /api/v1/consents?patientId={id},         true, true, true, false
