@@ -98,6 +98,17 @@ describe('the start of the preview', () => {
     expect(screen.queryByText('healthpack-demo'), 'nobody needs a password').toBeNull();
   });
 
+  it('offers the languages before anything has to be understood', async () => {
+    await renderPage(arrive());
+
+    const languages = within(screen.getByRole('dialog')).getByRole('form', { name: 'Language' });
+    expect(within(languages).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'العربية',
+      'Français',
+      'English',
+    ]);
+  });
+
   it('says it only once', async () => {
     const cookies = new CookieJar();
     cookies.set('preview-understood', '1', {});

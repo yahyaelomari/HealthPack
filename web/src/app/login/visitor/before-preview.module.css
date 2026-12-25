@@ -12,6 +12,10 @@
   gap: 1rem;
 }
 
+.dialog:focus {
+  outline: none;
+}
+
 .dialog::backdrop {
   background: url('/zellige/dark.svg') center / 15rem;
 }
