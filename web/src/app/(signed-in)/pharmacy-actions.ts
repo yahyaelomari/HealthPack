@@ -2,18 +2,25 @@
 
 import type { components } from '@/api/pharmacy';
 import type { Answer, Problem } from '@/lib/answer';
+import { practitionerNames } from '@/lib/appointments';
 import { answerTo, pharmacy } from '@/lib/gateway';
 
-export type OpenPrescription = components['schemas']['PrescriptionResponse'];
+/** The name is null when it can't be looked up. The prescription itself still counts. */
+export type OpenPrescription = components['schemas']['PrescriptionResponse'] & { practitionerName: string | null };
 
-/** What can be handed out to a patient now, the oldest first. */
+/** What can be handed out to a patient now, the oldest first, with the names of those who wrote it. */
 export async function openPrescriptions(patientId: string): Promise<Answer<OpenPrescription[]>> {
   const answer = await answerTo(
     pharmacy().GET('/api/v1/prescriptions', {
       params: { query: { patientId, status: ['ACTIVE'], size: 100, sort: ['issuedAt', 'id'] } },
     }),
   );
-  return answer.ok ? { ok: true, data: answer.data.content } : answer;
+  if (!answer.ok) {
+    return answer;
+  }
+  const { content } = answer.data;
+  const names = await practitionerNames(content.map((one) => one.practitionerId));
+  return { ok: true, data: content.map((one) => ({ ...one, practitionerName: names.get(one.practitionerId) ?? null })) };
 }
 
 /**

@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useTranslations } from 'use-intl';
 import button from '@/components/button.module.css';
 import { ProblemNote } from '@/components/problem-note';
 import { closeRoom, openRoom } from './actions';
@@ -10,11 +11,17 @@ export function WriteTo({
   whom,
   label,
   about,
-}: Readonly<{ whom: Parameters<typeof openRoom>[0]; label: string; about?: string }>) {
+  look = 'quiet',
+}: Readonly<{
+  whom: Parameters<typeof openRoom>[0];
+  label: string;
+  about?: string;
+  look?: 'main' | 'quiet' | 'danger';
+}>) {
   const [problem, open, busy] = useActionState(() => openRoom(whom), null);
   return (
     <form action={open}>
-      <button className={button.quiet} type="submit" disabled={busy} aria-label={about}>
+      <button className={button[look]} type="submit" disabled={busy} aria-label={about}>
         {label}
       </button>
       {problem && <ProblemNote problem={problem} />}
@@ -23,11 +30,12 @@ export function WriteTo({
 }
 
 export function CloseRoom({ id }: Readonly<{ id: string }>) {
+  const t = useTranslations('chat.room');
   const [problem, close, busy] = useActionState(() => closeRoom(id), null);
   return (
     <form action={close}>
       <button className={button.quiet} type="submit" disabled={busy}>
-        End this conversation
+        {t('end')}
       </button>
       {problem && <ProblemNote problem={problem} />}
     </form>

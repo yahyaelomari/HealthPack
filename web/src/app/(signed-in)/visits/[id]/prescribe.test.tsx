@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { findConcepts } from '@/lib/concepts';
-import { type Interaction, prescribe } from '../actions';
+import { render, screen, within } from '../../../../../test/react';
+import { type Interaction, prescribe, type PrescribeAnswer } from '../actions';
 import { Prescribe } from './prescribe';
 
 vi.mock('@/lib/concepts', () => ({ findConcepts: vi.fn() }));
@@ -36,7 +36,7 @@ it('prescribes, says so, and starts empty again', async () => {
 
   await fillIn();
 
-  expect(await screen.findByText('Prescribed: sildenafil 50 MG')).toBeInTheDocument();
+  expect(await screen.findByText(/^Prescribed:/)).toHaveTextContent('Prescribed: sildenafil 50 MG');
   const sent = vi.mocked(prescribe).mock.calls[0]?.[1];
   expect(['code', 'dosage', 'quantity', 'refills'].map((name) => sent?.get(name))).toEqual([
     '312950',
@@ -53,7 +53,11 @@ it('shows what to keep an eye on', async () => {
   await fillIn();
 
   expect(await screen.findByRole('heading', { name: 'Keep an eye on this' })).toBeInTheDocument();
-  expect(screen.getByText(/sildenafil 50 MG and nitroglycerin 0.4 MG/)).toBeInTheDocument();
+  const watched = screen.getByRole('listitem');
+  expect(watched).toHaveTextContent('sildenafil doesn’t go together with nitroglycerin');
+  expect(watched).toHaveTextContent('The interaction list rates it as serious.');
+  expect(within(watched).getByText('sildenafil 50 MG')).toBeInTheDocument();
+  expect(within(watched).getByText('nitroglycerin 0.4 MG')).toBeInTheDocument();
 });
 
 it('stops a dangerous combination, and goes on only with a reason', async () => {
@@ -71,12 +75,28 @@ it('stops a dangerous combination, and goes on only with a reason', async () => 
   expect(prescribe).toHaveBeenCalledTimes(1);
 
   vi.mocked(prescribe).mockResolvedValueOnce({ prescribed: SILDENAFIL.display, warnings: [] });
-  await userEvent.type(screen.getByLabelText(/Why is it needed anyway/), 'The nitroglycerin was stopped');
+  await userEvent.type(screen.getByLabelText(/anyway: why\?/), 'The nitroglycerin was stopped');
   await userEvent.click(anyway);
 
-  expect(await screen.findByText('Prescribed: sildenafil 50 MG')).toBeInTheDocument();
+  expect(await screen.findByText(/^Prescribed:/)).toHaveTextContent('Prescribed: sildenafil 50 MG');
   expect(vi.mocked(prescribe).mock.calls[1]?.[1].get('overrideReason')).toBe('The nitroglycerin was stopped');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('can’t be stopped any more while it is on its way', async () => {
+  const refused = { prescribed: null, problem: problem(422, ''), interactions: [interaction('CONTRAINDICATED')] };
+  vi.mocked(prescribe).mockResolvedValueOnce(refused);
+  await fillIn();
+  await userEvent.type(await screen.findByLabelText(/anyway: why\?/), 'The nitroglycerin was stopped');
+  let answer: (what: PrescribeAnswer) => void = vi.fn();
+  vi.mocked(prescribe).mockReturnValueOnce(new Promise((done) => (answer = done)));
+  await userEvent.click(screen.getByRole('button', { name: 'Prescribe it in spite of the danger' }));
+
+  await userEvent.click(screen.getByRole('button', { name: 'Don’t prescribe it' }));
+  expect(screen.queryByText('Nothing was prescribed.')).not.toBeInTheDocument();
+
+  answer({ prescribed: SILDENAFIL.display, warnings: [] });
+  expect(await screen.findByText(/^Prescribed:/)).toBeInTheDocument();
 });
 
 it('asks again when another drug turns up that the reason was not about', async () => {
@@ -85,16 +105,16 @@ it('asks again when another drug turns up that the reason was not about', async 
   const added = { ...known, otherDrug: { code: '1', display: 'riociguat 1 MG', ingredient: 'riociguat' } };
   const about = (call: number) => vi.mocked(prescribe).mock.calls[call]?.[1].getAll('overrideDrugs');
   const anyway = () => screen.getByRole('button', { name: 'Prescribe it in spite of the danger' });
-  const reason = () => screen.getByLabelText(/Why is it needed anyway/);
+  const reason = () => screen.getByLabelText(/anyway: why\?/);
   vi.mocked(prescribe).mockResolvedValueOnce(refusal(known));
   await fillIn();
-  await userEvent.type(await screen.findByLabelText(/Why is it needed anyway/), 'The nitroglycerin was stopped');
+  await userEvent.type(await screen.findByLabelText(/anyway: why\?/), 'The nitroglycerin was stopped');
   expect(screen.queryByText(/didn’t cover/)).not.toBeInTheDocument();
 
   vi.mocked(prescribe).mockResolvedValueOnce(refusal(known, added));
   await userEvent.click(anyway());
 
-  expect(await screen.findByText(/Your reason didn’t cover riociguat 1 MG/)).toBeInTheDocument();
+  expect(await screen.findByText(/Your reason didn’t cover/)).toHaveTextContent('Your reason didn’t cover riociguat 1 MG');
   expect(screen.getAllByRole('listitem')).toHaveLength(2);
   expect(reason()).toHaveValue('');
   await userEvent.click(anyway());
@@ -104,8 +124,25 @@ it('asks again when another drug turns up that the reason was not about', async 
   await userEvent.type(reason(), 'Both were stopped');
   await userEvent.click(anyway());
 
-  expect(await screen.findByText('Prescribed: sildenafil 50 MG')).toBeInTheDocument();
+  expect(await screen.findByText(/^Prescribed:/)).toHaveTextContent('Prescribed: sildenafil 50 MG');
   expect([about(0), about(1), about(2)]).toEqual([[], ['198039'], ['198039', '1']]);
+});
+
+it('is not prescribed when the practitioner decides against it', async () => {
+  vi.mocked(prescribe).mockResolvedValueOnce({
+    prescribed: null,
+    problem: problem(422, ''),
+    interactions: [interaction('CONTRAINDICATED')],
+  });
+  await fillIn();
+  expect(await screen.findByRole('alert')).toHaveFocus();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Don’t prescribe it' }));
+
+  expect(screen.getByText('Nothing was prescribed.')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('How to take it')).toHaveValue('');
+  expect(prescribe).toHaveBeenCalledTimes(1);
 });
 
 it('forgets the danger when another drug is chosen', async () => {

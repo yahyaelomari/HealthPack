@@ -31,7 +31,11 @@ const letters = () =>
   Array.from({ length: 7 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');
 
 export async function goTo(page: Page, entry: string): Promise<void> {
-  const link = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: entry, exact: true });
+  await follow(page, page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: entry, exact: true }));
+}
+
+/** Clicks a link and waits until its page is there. Whoever reloads sooner stays on the page before it. */
+async function follow(page: Page, link: Locator): Promise<void> {
   const address = await link.getAttribute('href');
   await link.click();
   await page.waitForURL(({ pathname }) => pathname === address);
@@ -73,7 +77,7 @@ export async function newPractitioner(enter: Enter, hours?: Hours): Promise<Prac
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
   const id = lastOf(page);
 
-  const saved = page.getByRole('status').filter({ hasText: 'Saved' });
+  const saved = page.getByRole('status').getByText('Saved', { exact: true });
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(saved).toHaveCount(1);
@@ -82,7 +86,7 @@ export async function newPractitioner(enter: Enter, hours?: Hours): Promise<Prac
     await page.getByRole('combobox', { name: 'Day' }).selectOption(hours.day);
     await page.getByLabel('From', { exact: true }).fill(hours.from);
     await page.getByLabel('Until', { exact: true }).fill(hours.until);
-    await page.getByLabel('Minutes each').fill(String(hours.minutes));
+    await page.getByLabel('Minutes each', { exact: true }).fill(String(hours.minutes));
     await page.getByRole('button', { name: 'Save the week' }).click();
     await expect(saved).toHaveCount(2);
   }
@@ -93,19 +97,20 @@ export async function newPractitioner(enter: Enter, hours?: Hours): Promise<Prac
 
 async function link(page: Page, { id }: Login): Promise<void> {
   await page.getByLabel('ID of the user').fill(id);
-  await page.getByRole('button', { name: 'Link this login' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Linked' })).toBeVisible();
+  await page.getByRole('button', { name: 'Connect this login' }).click();
+  await expect(page.getByText(/^A login is connected since /)).toBeVisible();
 }
 
 /** The ID at the end of the address. */
 const lastOf = (page: Page) => new URL(page.url()).pathname.split('/').at(-1) ?? '';
 
-/** The free times that the patient sees, such as "Fri 25 Dec, 9:00". */
-export const freeTimes = (page: Page): Locator => page.getByRole('button', { name: /^\w+ \d+ \w+, \d+:\d\d$/ });
+/** The free times that the patient sees, such as "Fri 25 Dec at 9:00". */
+export const freeTimes = (page: Page): Locator => page.getByRole('button', { name: /^\w+ \d+ \w+ at \d+:\d\d$/ });
 
 export async function openWeekOf(page: Page, practitioner: Practitioner): Promise<void> {
-  await goTo(page, 'Book');
-  await page.getByRole('link', { name: practitioner.name }).click();
+  await goTo(page, 'Home');
+  await page.getByRole('navigation', { name: 'Everything' }).getByRole('link', { name: /^Book/ }).click();
+  await page.getByRole('link', { name: `See the free times of ${practitioner.name}` }).click();
   await expect(freeTimes(page).first()).toBeVisible();
 }
 
@@ -127,7 +132,7 @@ export async function wantMessagesAtNight(page: Page): Promise<void> {
   await goTo(page, 'Settings');
   await page.getByLabel('Keep messages back during quiet hours').uncheck();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  await expect(page.getByRole('status').getByText('Saved', { exact: true })).toBeVisible();
 }
 
 export async function findPatient(page: Page, { lastName }: Patient): Promise<void> {
@@ -138,7 +143,7 @@ export async function findPatient(page: Page, { lastName }: Patient): Promise<vo
 export async function openRecord(page: Page, patient: Patient): Promise<void> {
   await goTo(page, 'Patients');
   await findPatient(page, patient);
-  await page.getByRole('link', { name: `Record of ${patient.name}` }).click();
+  await page.getByRole('link', { name: `Open the record of ${patient.name}` }).click();
   await expect(page.getByRole('heading', { name: patient.name, level: 1 })).toBeVisible();
 }
 
@@ -146,7 +151,7 @@ export async function openRecord(page: Page, patient: Patient): Promise<void> {
 export async function startVisit(page: Page, patient: Patient, why: string): Promise<void> {
   await openRecord(page, patient);
   await page.getByRole('link', { name: 'Start a visit' }).click();
-  await page.getByLabel('Why').fill(why);
+  await page.getByLabel('Why', { exact: true }).fill(why);
   await page.getByRole('button', { name: 'Start the visit' }).click();
   await expect(page.getByText('Going on now')).toBeVisible();
 }
@@ -161,24 +166,31 @@ export async function measure(page: Page, what: string, value: string): Promise<
   const measurements = part(page, 'Measurements');
   await choose(measurements, 'What', what, what);
   await measurements.getByLabel('Value').fill(value);
-  await measurements.getByRole('button', { name: 'Add the measurement' }).click();
+  await measurements.getByRole('button', { name: 'Record it' }).click();
   await expect(measurements.getByRole('listitem').filter({ hasText: what })).toContainText(value);
 }
 
 export async function diagnose(page: Page, diagnosis: string): Promise<void> {
   const diagnoses = part(page, 'Diagnoses');
   await choose(diagnoses, 'Diagnosis', diagnosis, diagnosis);
-  await diagnoses.getByRole('button', { name: 'Add the diagnosis' }).click();
+  await diagnoses.getByRole('button', { name: 'Add it' }).click();
   await expect(diagnoses.getByRole('listitem').filter({ hasText: diagnosis })).toContainText('Active');
 }
 
-export async function orderAtOnce(page: Page, test: string): Promise<void> {
+/** The common blood test: what the official list of tests calls it, and what people read everywhere else. */
+export const PANEL = { official: 'Basic metabolic 2000 panel - Serum or Plasma', name: 'Basic metabolic panel' };
+
+export async function orderPanelAtOnce(page: Page): Promise<void> {
   const tests = part(page, 'Lab tests');
-  await choose(tests, 'Test', test, test);
-  await tests.getByLabel('How soon').selectOption('At once');
+  await choose(tests, 'Test', PANEL.official, PANEL.official);
+  await tests.getByLabel('How urgent').selectOption('At once');
   await tests.getByRole('button', { name: 'Order the test' }).click();
-  await expect(tests.getByRole('listitem').filter({ hasText: test })).toContainText('Waiting for the laboratory');
+  await expect(tests.getByRole('listitem').filter({ hasText: PANEL.name })).toContainText('Waiting for the laboratory');
 }
+
+/** One appointment of a practitioner's day. */
+export const inTheDay = (page: Page, { name }: Patient): Locator =>
+  page.getByRole('list', { name: 'Appointments' }).getByRole('listitem').filter({ hasText: name });
 
 /** Fills in a prescription and sends it. What comes of it is for the flow to say. */
 export async function prescribe(page: Page, drug: string, refills = 0): Promise<void> {
@@ -191,7 +203,7 @@ export async function prescribe(page: Page, drug: string, refills = 0): Promise<
 
 export async function finishVisit(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Finish the visit' }).click();
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await page.waitForURL(({ pathname }) => pathname === '/today');
 }
 
 /** Loads a page again until it shows something that is made in the background. */
@@ -202,14 +214,21 @@ export async function reloadUntil(page: Page, seen: Locator, patience = 60_000):
   }).toPass({ timeout: patience, intervals: [1_000, 2_000, 5_000] });
 }
 
+/** One of the pages of a patient's record. */
+export async function openTab(page: Page, tab: string): Promise<void> {
+  await goTo(page, 'My record');
+  await follow(page, page.getByRole('navigation', { name: 'My record' }).getByRole('link', { name: tab, exact: true }));
+}
+
 /** The patient opens one of their documents. It has to be a whole PDF with a signature in it. */
 export async function expectPdf(page: Page, name: string): Promise<void> {
-  await goTo(page, 'Documents');
+  await openTab(page, 'Documents');
   const document = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
   await reloadUntil(page, document);
-  await expect(document).toContainText('signed by the clinic');
+  await expect(page.getByText('Signed by the clinic, so nobody can change them unseen.')).toBeVisible();
+  await expect(document).not.toContainText('not signed');
   const arriving = page.waitForEvent('download');
-  await document.getByRole('link', { name: 'Download the PDF' }).click();
+  await document.getByRole('link', { name: `Download the PDF: ${name}` }).click();
   const chunks: Buffer[] = [];
   for await (const chunk of await (await arriving).createReadStream()) {
     chunks.push(chunk as Buffer);

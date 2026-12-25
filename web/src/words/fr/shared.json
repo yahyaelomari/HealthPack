@@ -1,0 +1,298 @@
+{
+  "titles": {
+    "home": "Accueil",
+    "book": "Prendre rendez-vous",
+    "appointments": "Vos rendez-vous",
+    "appointment": "Rendez-vous",
+    "move": "Déplacer un rendez-vous",
+    "record": "Votre dossier",
+    "results": "Vos résultats d’analyses",
+    "result": "Résultat d’analyse",
+    "value": "Une valeur dans le temps",
+    "prescriptions": "Vos ordonnances",
+    "documents": "Vos documents",
+    "invoices": "Vos factures",
+    "invoice": "Facture",
+    "pay": "Paiement fictif",
+    "chat": "Messagerie",
+    "chatNew": "Écrire à quelqu’un",
+    "messages": "Messages de la clinique",
+    "privacy": "Votre vie privée",
+    "today": "Aujourd’hui",
+    "patients": "Patients",
+    "patient": "Patient",
+    "patientNew": "Enregistrer un patient",
+    "patientRecord": "Dossier",
+    "visit": "Consultation",
+    "visitNew": "Commencer une consultation",
+    "laboratory": "Laboratoire",
+    "counter": "Délivrer",
+    "practitioners": "Praticiens",
+    "practitioner": "Praticien",
+    "practitionerNew": "Enregistrer un praticien",
+    "billing": "Facturation",
+    "sent": "Envois",
+    "audit": "Journal d’audit",
+    "visitor": "Essayer HealthPack",
+    "loginProblem": "Problème de connexion"
+  },
+  "app": {
+    "about": "Un seul système pour tout un hôpital : rendez-vous, consultations, analyses, ordonnances, paiements et messagerie."
+  },
+  "menu": {
+    "label": "Principal",
+    "home": "Accueil",
+    "appointments": "Rendez-vous",
+    "record": "Mon dossier",
+    "chat": "Messagerie",
+    "invoices": "Factures",
+    "settings": "Réglages",
+    "today": "Aujourd’hui",
+    "patients": "Patients",
+    "laboratory": "Laboratoire",
+    "counter": "Délivrer",
+    "practitioners": "Praticiens",
+    "billing": "Facturation",
+    "sent": "Envois",
+    "audit": "Audit"
+  },
+  "tabs": {
+    "record": "Mon dossier",
+    "overview": "Vue d’ensemble",
+    "results": "Analyses",
+    "prescriptions": "Ordonnances",
+    "documents": "Documents",
+    "settings": "Réglages",
+    "messages": "Notifications",
+    "privacy": "Vie privée"
+  },
+  "frame": {
+    "skip": "Aller au contenu",
+    "logOut": "Se déconnecter",
+    "language": "Langue",
+    "demo": "Ceci est une démo avec des personnes inventées. D’autres peuvent lire ce que vous écrivez ici, et tout est effacé régulièrement.",
+    "preview": {
+      "label": "À propos de cet aperçu",
+      "name": "Aperçu",
+      "text": "Données simulées, uniquement dans ce navigateur.",
+      "contact": "Demander le vrai système",
+      "other": "Changer de personne",
+      "startOver": "Recommencer"
+    }
+  },
+  "common": {
+    "search": "Rechercher",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "reason": "Motif : {reason}",
+    "at": "{day} à {time}",
+    "none": "Aucun",
+    "nameMissing": "Le nom ne peut pas être affiché pour le moment",
+    "normal": "Normal",
+    "count": "{count, number}",
+    "until": "jusqu’à {time}",
+    "of": "{name} : {value}",
+    "comma": ", "
+  },
+  "pager": {
+    "label": "Pages",
+    "before": "Page précédente",
+    "after": "Page suivante",
+    "where": "Page {page} sur {pages}"
+  },
+  "age": {
+    "years": "{years, plural, =0 {moins d’un an} one {# an} other {# ans}}",
+    "born": "Né(e) le {date}",
+    "bornAndAge": "Né(e) le {date}, {age}",
+    "record": "Dossier {mrn}"
+  },
+  "gender": {
+    "FEMALE": "Femme",
+    "MALE": "Homme",
+    "OTHER": "Autre",
+    "UNKNOWN": "Non précisé"
+  },
+  "problem": {
+    "reference": "Référence pour l’assistance :",
+    "logInAgain": "Se reconnecter",
+    "original": "Selon le système :"
+  },
+  "notLinked": {
+    "title": "Votre compte n’est pas encore relié",
+    "text": "La clinique doit encore le relier à votre dossier de patient. Demandez-le à l’accueil, puis ouvrez de nouveau cette page.",
+    "again": "Vérifier de nouveau",
+    "notPatient": "Cette page est réservée aux patients",
+    "notPatientText": "Votre compte n’est pas celui d’un patient, il n’y a donc rien à afficher ici."
+  },
+  "appointmentStatus": {
+    "REQUESTED": "En attente de confirmation par la clinique",
+    "CONFIRMED": "Confirmé",
+    "CANCELLED": "Annulé",
+    "COMPLETED": "Terminé"
+  },
+  "specialty": {
+    "GENERAL_PRACTICE": "Médecine générale",
+    "CARDIOLOGY": "Cardiologie",
+    "DERMATOLOGY": "Dermatologie",
+    "PEDIATRICS": "Pédiatrie",
+    "PSYCHIATRY": "Psychiatrie"
+  },
+  "visitType": {
+    "AMBULATORY": "À la clinique",
+    "VIRTUAL": "Par vidéo ou téléphone",
+    "EMERGENCY": "Urgence",
+    "INPATIENT": "Hospitalisation"
+  },
+  "visitStatus": {
+    "IN_PROGRESS": "En cours",
+    "FINISHED": "Terminée",
+    "CANCELLED": "Annulée"
+  },
+  "conditionStatus": {
+    "ACTIVE": "Active",
+    "REMISSION": "En rémission",
+    "RESOLVED": "Terminée"
+  },
+  "priority": {
+    "ROUTINE": "Normale",
+    "URGENT": "Urgente, aujourd’hui",
+    "STAT": "Immédiate"
+  },
+  "labStatus": {
+    "ORDERED": "En attente du laboratoire",
+    "RESULTED": "Les résultats sont arrivés",
+    "CANCELLED": "Annulée"
+  },
+  "flag": {
+    "NORMAL": "Normal",
+    "LOW": "Sous la normale",
+    "HIGH": "Au-dessus de la normale",
+    "CRITICAL_LOW": "Très en dessous de la normale",
+    "CRITICAL_HIGH": "Très au-dessus de la normale",
+    "none": "Pas de valeur de référence"
+  },
+  "range": {
+    "between": "{low} à {high}",
+    "upTo": "jusqu’à {high}",
+    "from": "à partir de {low}",
+    "normal": "Normale : {range}"
+  },
+  "documentType": {
+    "APPOINTMENT_CONFIRMATION": "Confirmation de rendez-vous",
+    "LAB_REPORT": "Compte rendu d’analyses",
+    "PRESCRIPTION": "Ordonnance",
+    "INVOICE": "Facture",
+    "RECEIPT": "Reçu"
+  },
+  "invoiceState": {
+    "draft": "Brouillon, le patient ne la voit pas encore",
+    "paid": "Payée",
+    "void": "Annulée, rien à payer",
+    "due": "À payer",
+    "dueOn": "À payer au plus tard le {date}",
+    "late": "Devait être payée le {date}"
+  },
+  "invoice": {
+    "what": "Prestation",
+    "price": "Prix",
+    "amount": "Montant",
+    "change": "Modifier",
+    "total": "Total",
+    "covered": "Pris en charge par une assurance",
+    "share": "Part du patient"
+  },
+  "payments": {
+    "title": "Paiements",
+    "open": "commencé le {date}, pas encore terminé",
+    "paid": "payé le {date}",
+    "refunding": "n’a pas pu servir pour cette facture. Le remboursement sur la carte est en cours",
+    "refunded": "n’a pas pu servir pour cette facture et a été remboursé sur la carte",
+    "failed": "commencé le {date}. Un problème est survenu et la clinique s’en occupe. Si l’argent a quitté votre compte, ne payez pas une seconde fois",
+    "failedForStaff": "commencé le {date}, et personne ne sait comment il s’est terminé. Vérifiez dans Stripe",
+    "inStripe": "Dans Stripe :"
+  },
+  "refills": {
+    "left": "{count, plural, =0 {Plus de renouvellement} one {# renouvellement restant} other {# renouvellements restants}}",
+    "cancelled": "Annulée",
+    "over": "Délivrée, plus de renouvellement",
+    "ready": "À retirer à la pharmacie"
+  },
+  "countdown": "Réservé pour vous pendant {time}",
+  "picker": {
+    "nothing": "Rien de libre",
+    "with": "avec {name}",
+    "about": "De quoi s’agit-il ?",
+    "optional": "(vous pouvez laisser vide)",
+    "other": "Choisir une autre heure"
+  },
+  "record": {
+    "labValues": "Valeurs d’analyses",
+    "noValues": "Rien n’a encore été mesuré.",
+    "drugs": "Médicaments en cours",
+    "noDrugs": "Aucun.",
+    "diagnoses": "Diagnostics",
+    "upcoming": "À venir",
+    "noUpcoming": "Aucun rendez-vous.",
+    "lately": "Ce qui s’est passé récemment",
+    "nothingYet": "Rien pour l’instant.",
+    "lastsUntil": "Suffit jusqu’au {date}",
+    "notPickedUp": "Pas encore retiré",
+    "changed": {
+      "LAB_VALUES": "les valeurs d’analyses",
+      "PRESCRIPTIONS": "les médicaments",
+      "APPOINTMENTS": "les rendez-vous",
+      "TIMELINE": "les événements"
+    },
+    "new": "Nouveau depuis l’ouverture de cette page : {what}"
+  },
+  "happened": {
+    "noText": "Pas de description",
+    "visit": "Consultation : {type}",
+    "with": "avec {name}",
+    "now": "en cours",
+    "condition": "Diagnostic : {name}",
+    "labReport": "Analyses : {name}",
+    "report": {
+      "NORMAL": "Tout est normal",
+      "ABNORMAL": "Une valeur sort de la normale",
+      "CRITICAL": "Une valeur est dangereuse"
+    }
+  },
+  "chart": {
+    "over": "{name} dans le temps"
+  },
+  "weeks": {
+    "label": "Semaines",
+    "earlier": "Plus tôt",
+    "later": "Plus tard",
+    "range": "{from} au {until}",
+    "full": "Rien de libre cette semaine.",
+    "next": "Aller au {day}, le prochain jour avec une heure libre"
+  },
+  "concepts": {
+    "placeholder": "Tapez une partie du nom en anglais",
+    "choose": "Choisissez dans la liste",
+    "nothing": "Aucun résultat. Essayez un autre mot.",
+    "found": "{count, plural, one {# résultat} other {# résultats}}"
+  },
+  "course": {
+    "none": "Rien n’a encore été mesuré",
+    "measuredOn": "Mesuré le",
+    "value": "Valeur",
+    "normal": "Normale",
+    "meaning": "Interprétation",
+    "times": "{count, plural, one {Mesuré une fois} other {Mesuré # fois}}"
+  },
+  "patientStatus": {
+    "ACTIVE": "Actif",
+    "INACTIVE": "N’est plus suivi ici",
+    "DECEASED": "Décès enregistré",
+    "MERGED": "Fusionné avec un autre dossier"
+  },
+  "search": {
+    "title": "Trouver un patient",
+    "lastName": "Nom de famille",
+    "nobody": "Personne ne porte ce nom.",
+    "some": "{shown} affichés sur {total}. Tapez une plus grande partie du nom pour réduire la liste."
+  }
+}

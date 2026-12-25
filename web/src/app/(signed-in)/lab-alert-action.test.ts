@@ -20,7 +20,7 @@ it('names the patient and only the dangerous values', async () => {
 
   expect(await dangerousIn('o1')).toEqual({
     patientName: 'Pat Jones',
-    values: [{ id: 'v1', inWords: 'Potassium 6.8 mmol/L, far above normal' }],
+    values: [{ id: 'v1', name: 'Potassium', measured: '6.8 mmol/L', meaning: 'far above normal' }],
   });
 });
 

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { Claim } from '@/lib/payments';
+import { render, screen } from '../../../../../test/react';
 import { answerClaim, submitClaim } from '../actions';
 import { Claims, SubmitClaim } from './claims';
 
@@ -41,7 +41,7 @@ it('keeps what was typed when the claim is refused', async () => {
 });
 
 it('asks for the amount when the insurer pays', async () => {
-  render(<Claims claims={[claim]} currency="EUR" />);
+  render(<Claims claims={[claim]} currency="EUR" zone="UTC" />);
   await userEvent.type(screen.getByLabelText('How much, in EUR'), '60.5');
 
   await userEvent.click(screen.getByRole('button', { name: 'Save the answer' }));
@@ -51,7 +51,7 @@ it('asks for the amount when the insurer pays', async () => {
 });
 
 it('asks for the reason when the insurer pays nothing', async () => {
-  render(<Claims claims={[claim]} currency="EUR" />);
+  render(<Claims claims={[claim]} currency="EUR" zone="UTC" />);
   await userEvent.click(screen.getByRole('radio', { name: 'They pay nothing' }));
   expect(screen.queryByLabelText('How much, in EUR')).not.toBeInTheDocument();
 
@@ -71,11 +71,25 @@ it('only shows an answer that is there already', () => {
         { ...claim, id: 'c2', status: 'DENIED', reason: 'Not insured' },
       ]}
       currency="EUR"
+      zone="UTC"
     />,
   );
 
-  expect(screen.getByText(/pays €60.50/)).toBeInTheDocument();
-  expect(screen.getByText(/pays nothing/)).toBeInTheDocument();
+  expect(screen.getByText('They pay €60.50')).toBeInTheDocument();
+  expect(screen.getByText('They pay nothing')).toBeInTheDocument();
   expect(screen.getByText('They say: Not insured')).toBeInTheDocument();
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
+});
+
+it('says since when an insurer thinks about it, and leaves room for another claim', () => {
+  render(
+    <Claims claims={[claim]} currency="EUR" zone="UTC">
+      <SubmitClaim id="i1" />
+    </Claims>,
+  );
+
+  expect(screen.getByRole('region', { name: 'What does the insurance say?' })).toHaveTextContent('Example Care');
+  expect(screen.getByText(/Sent on Wednesday,? 23 December. Waiting for their answer/)).toBeInTheDocument();
+  expect(screen.getByText('Member number M-1')).toBeInTheDocument();
+  expect(screen.getByText('Ask an insurer to pay')).toBeInTheDocument();
 });

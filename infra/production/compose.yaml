@@ -322,6 +322,8 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
     volumes:
       - ${REALM:-./generated/realm}:/opt/keycloak/data/import:ro,z
+      # How its pages look
+      - ../keycloak/theme:/opt/keycloak/themes/healthpack:ro,z
     # The administration pages are only here, for an SSH tunnel: Caddy doesn't pass them on
     ports: ["127.0.0.1:${KEYCLOAK_ADMIN_PORT:-8580}:8080"]
     networks: [edge, inside]

@@ -1,0 +1,46 @@
+.types {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+}
+
+.type {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.type:has(:checked) {
+  background: var(--emerald-pale);
+  border-color: var(--action);
+}
+
+.type:has(:focus-visible) {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+.type input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  width: 100%;
+}
+
+.why label {
+  flex: 1 1 20rem;
+}

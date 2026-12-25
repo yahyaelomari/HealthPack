@@ -9,7 +9,8 @@ import {
   newPatient,
   newPractitioner,
   openRecord,
-  orderAtOnce,
+  orderPanelAtOnce,
+  PANEL,
   part,
   type Practitioner,
   prescribe,
@@ -20,7 +21,6 @@ import { reportPotassium } from '../outside';
 import { anAdministrator, expect, test } from '../people';
 import { tomorrow } from '../times';
 
-const PANEL = 'Basic metabolic 2000 panel - Serum or Plasma';
 const DRUG = 'metformin hydrochloride 500 MG Oral Tablet';
 const DIAGNOSIS = 'Type 2 diabetes mellitus without complications';
 
@@ -48,7 +48,7 @@ test('5 The record: everything on one page, for nobody else, and all of it in th
     await startVisit(page, patient, 'A check');
     await measure(page, 'Body weight', '71.5');
     await diagnose(page, DIAGNOSIS);
-    await orderAtOnce(page, PANEL);
+    await orderPanelAtOnce(page);
     await prescribe(page, DRUG);
     await expect(page.getByRole('status').filter({ hasText: `Prescribed: ${DRUG}` })).toBeVisible();
     await finishVisit(page);
@@ -62,14 +62,14 @@ test('5 The record: everything on one page, for nobody else, and all of it in th
   });
 
   await test.step('and the patient sees the same', async () => {
-    await goTo(patientsPage, 'Record');
+    await goTo(patientsPage, 'My record');
     await expectEverything(patientsPage, practitioner);
   });
 
   await test.step('for another patient there is no such record', async () => {
     const stranger = await enter((await newPatient(enter, 'Gustav')).login);
     await stranger.goto(`/records/${patient.id}`);
-    await expect(stranger.getByRole('alert').filter({ hasText: 'There is no patient with this ID' })).toBeVisible();
+    await expect(stranger.getByRole('alert').filter({ hasText: 'This patient was not found.' })).toBeVisible();
     await expect(stranger.getByText(patient.lastName)).toBeHidden();
   });
 
@@ -78,17 +78,19 @@ test('5 The record: everything on one page, for nobody else, and all of it in th
     await findPatient(office, patient);
     await office.getByRole('link', { name: `What happened to the records of ${patient.name}` }).click();
     await expect(office.getByText(`Only the records of ${patient.name}`)).toBeVisible();
+    const entries = office.getByRole('list', { name: 'Entries, newest first' });
+    const entry = (fact: string) =>
+      entries.getByRole('listitem').filter({ has: office.getByText(fact, { exact: true }) });
     for (const fact of FACTS) {
-      await reloadUntil(office, office.getByRole('rowheader', { name: fact, exact: true }));
+      await reloadUntil(office, entry(fact));
     }
-    const who = (fact: string) => office.getByRole('row').filter({ hasText: fact });
-    await expect(who('Patient registered')).toContainText('You');
-    await expect(who('Appointment booked')).toContainText(`Login ${patient.login.id.slice(-8)}`);
-    await expect(who('Visit started')).toContainText(`Login ${practitioner.login.id.slice(-8)}`);
-    await office.getByRole('button', { name: 'Check now' }).click();
-    await expect(office.getByRole('region', { name: 'Is the log complete?' })).toContainText(
-      /Nothing was changed or removed\. [\d,]+ entries checked/,
-    );
+    await expect(entry('Patient registered')).toContainText('You');
+    await expect(entry('Appointment booked')).toContainText(`Login ${patient.login.id.slice(-8)}`);
+    await expect(entry('Visit started')).toContainText(`Login ${practitioner.login.id.slice(-8)}`);
+    const chain = office.getByRole('region', { name: 'Is the log complete?' });
+    await chain.getByRole('button', { name: /^Check (now|again)$/ }).click();
+    await expect(chain).toContainText('The chain is whole');
+    await expect(chain).toContainText(/[\d,]+ entries checked on .+\. Nothing was changed or removed\./);
   });
 });
 
@@ -103,6 +105,6 @@ async function expectEverything(page: Page, practitioner: Practitioner): Promise
   await expect(happened).toContainText('Visit: at the clinic');
   await expect(happened).toContainText('71.5 kg');
   await expect(happened).toContainText(`Diagnosis: ${DIAGNOSIS}`);
-  await expect(happened).toContainText(`Lab report: ${PANEL}`);
+  await expect(happened).toContainText(`Lab report: ${PANEL.name}`);
   await expect(happened).toContainText('A value is dangerous');
 }

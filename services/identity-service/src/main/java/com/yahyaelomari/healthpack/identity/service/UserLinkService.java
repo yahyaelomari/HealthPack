@@ -11,6 +11,7 @@ import com.yahyaelomari.healthpack.identity.grpc.PatientClient;
 import com.yahyaelomari.healthpack.identity.mapper.UserLinkMapper;
 import com.yahyaelomari.healthpack.identity.repository.UserLinkRepository;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -51,6 +52,12 @@ public class UserLinkService {
     public void unlink(UUID id) {
         UserLink link = userLinkRepository.findById(id).orElseThrow(() -> new UserLinkNotFoundException(id));
         userLinkRepository.delete(link);
+    }
+
+    /** The login of a patient or a practitioner. Nothing when the record has none. */
+    @Transactional(readOnly = true)
+    public Optional<UserLinkResponse> findLinkOf(LinkType type, UUID targetId) {
+        return userLinkRepository.findByTypeAndTargetId(type, targetId).map(userLinkMapper::toResponse);
     }
 
     @Transactional(readOnly = true)

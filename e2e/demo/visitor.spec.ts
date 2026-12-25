@@ -5,17 +5,17 @@ const known = (username: string): Login => ({ id: username, username, password: 
 
 test('8 The demo: each login has something to look at', async ({ enter }) => {
   const doctor = await enter(known('dr.doe'));
-  await expect(doctor.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
-  await expect(doctor.getByRole('row').filter({ hasText: 'Amina Berrada' })).toContainText('Sore throat');
+  const visits = doctor.getByRole('list', { name: 'Appointments' }).getByRole('listitem');
+  await expect(visits.filter({ hasText: 'Amina Berrada' })).toContainText('Sore throat');
 
   const patient = await enter(known('pat.jones'));
-  await expect(patient.getByRole('heading', { name: 'Your next appointment' })).toBeVisible();
+  await expect(patient.getByText('Your next appointment')).toBeVisible();
   await expect(patient.getByRole('main')).toContainText('Dr. Jamie Doe');
 
   const counter = await enter(known('sam.lee'));
   await counter.getByLabel('Last name').fill('Jones');
   await counter.getByRole('button', { name: 'Search' }).click();
-  await counter.getByRole('button', { name: /^Open the prescriptions of Pat Jones/ }).click();
+  await counter.getByRole('button', { name: /^Show the prescriptions of Pat Jones/ }).click();
   await expect(counter.getByRole('main')).toContainText('amlodipine 5 MG Oral Tablet');
 });
 
@@ -23,15 +23,34 @@ test('8 The demo: a visitor who knows nothing finds a login', async ({ browser }
   const page = await browser.newPage();
   await page.goto('/results');
   const password = await page.getByText('healthpack-demo', { exact: true }).innerText();
-  await page.getByRole('link', { name: 'Log in as pat.jones' }).click();
+  await page.getByRole('link', { name: /pat\.jones/ }).click();
 
-  await expect(page.getByLabel('Username or email')).toHaveValue('pat.jones');
+  await expect(page.getByLabel('Login or email address')).toHaveValue('pat.jones');
   await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.getByRole('button', { name: 'Log in' }).click();
 
   await expect(page, 'the page that the visitor wanted').toHaveURL(/\/results$/);
   await expect(page.getByRole('note')).toContainText('This is a demo with invented people');
   await page.close();
+});
+
+test('8 The demo: whoever chose no language reads Arabic, on Keycloak’s page too', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await page.getByRole('link', { name: /dr\.doe/ }).click();
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByLabel('اسم الدخول أو البريد الإلكتروني')).toHaveValue('dr.doe');
+  await expect(page.getByText('healthpack-demo'), 'the password that everybody may know').toBeVisible();
+  await page.getByLabel('كلمة المرور', { exact: true }).fill('healthpack-demo');
+  await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
+
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await context.close();
 });
 
 test('8 The demo: a visitor can’t lock out the others with wrong passwords', async ({ browser, enter }) => {
@@ -39,12 +58,12 @@ test('8 The demo: a visitor can’t lock out the others with wrong passwords', a
   await page.goto('/login');
   // A clinic's server blocks the login after five
   for (let attempt = 1; attempt <= 6; attempt++) {
-    await page.getByLabel('Username or email').fill('sam.lee');
+    await page.getByLabel('Login or email address').fill('sam.lee');
     await page.getByLabel('Password', { exact: true }).fill(`wrong-${attempt}`);
     const answer = page.waitForResponse((response) => response.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Sign In' }).click();
+    await page.getByRole('button', { name: 'Log in' }).click();
     await answer;
-    await expect(page.getByText('Invalid username or password.')).toBeVisible();
+    await expect(page.getByText('This login and this password don’t belong together.')).toBeVisible();
   }
   await page.close();
 

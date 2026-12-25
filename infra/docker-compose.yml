@@ -96,6 +96,8 @@ services:
     volumes:
       # Export the realm to this directory so the setup is reproducible
       - ./keycloak:/opt/keycloak/data/import
+      # How its pages look
+      - ./keycloak/theme:/opt/keycloak/themes/healthpack:ro
 
   mailpit:
     image: axllent/mailpit:v1.27

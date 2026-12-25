@@ -1,0 +1,13 @@
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.head svg {
+  flex: none;
+}
+
+.head h2 {
+  min-width: 0;
+}

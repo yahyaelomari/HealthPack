@@ -63,7 +63,7 @@ describe('without a login', () => {
     expect(goesOn(await open('/visits/v1', null, 'GET', { 'next-action': 'a1' }))).toBe(false);
   });
 
-  it.each(['/login', '/login/callback?code=1', '/logout'])('leaves %s open', async (path) => {
+  it.each(['/login', '/login/callback?code=1', '/logout', '/language'])('leaves %s open', async (path) => {
     expect(goesOn(await open(path, null))).toBe(true);
   });
 

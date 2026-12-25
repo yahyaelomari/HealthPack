@@ -3,6 +3,7 @@ package com.yahyaelomari.healthpack.identity.api;
 import com.yahyaelomari.healthpack.identity.api.dto.CurrentUserResponse;
 import com.yahyaelomari.healthpack.identity.api.dto.LinkUserRequest;
 import com.yahyaelomari.healthpack.identity.api.dto.UserLinkResponse;
+import com.yahyaelomari.healthpack.identity.domain.LinkType;
 import com.yahyaelomari.healthpack.identity.service.LinkedIds;
 import com.yahyaelomari.healthpack.identity.service.UserLinkService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -52,6 +54,12 @@ public class IdentityController {
                 roles,
                 ids.patientId(),
                 ids.practitionerId());
+    }
+
+    @GetMapping("/links")
+    @Operation(summary = "The login of a patient or a practitioner: a list with one link, or an empty one")
+    public List<UserLinkResponse> findLinksOf(@RequestParam LinkType type, @RequestParam UUID targetId) {
+        return userLinkService.findLinkOf(type, targetId).stream().toList();
     }
 
     @PostMapping("/links")

@@ -1,50 +1,32 @@
 .form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) auto;
+  justify-content: start;
+  gap: 0.375rem 0.875rem;
 }
 
 .form label {
+  grid-column: 1 / -1;
   font-weight: 600;
 }
 
 .form input {
-  flex: 1 1 14rem;
-  max-width: 24rem;
-  min-height: 2.75rem;
-  padding: 0 0.9rem;
+  min-height: 3rem;
+  padding: 0 0.875rem;
   background: var(--paper);
-  border: 1px solid var(--muted);
+  border: 2px solid var(--field);
   border-radius: var(--radius);
 }
 
-.found {
-  margin: 0;
-  padding: 0;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  list-style: none;
+.number {
+  white-space: nowrap;
 }
 
-.found li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  padding: 0.8rem 1.1rem;
+.answer {
+  display: grid;
+  gap: 1rem;
 }
 
-.found li + li {
-  border-top: 1px solid var(--line);
-}
-
-.found strong {
-  flex: 0 1 16rem;
-}
-
-.found span {
-  flex: 1 1 14rem;
-  color: var(--muted);
+.answer:empty {
+  display: none;
 }

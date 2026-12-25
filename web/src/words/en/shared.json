@@ -1,0 +1,298 @@
+{
+  "titles": {
+    "home": "Home",
+    "book": "Book an appointment",
+    "appointments": "Your appointments",
+    "appointment": "Appointment",
+    "move": "Move an appointment",
+    "record": "Your record",
+    "results": "Your lab results",
+    "result": "Lab result",
+    "value": "One value over time",
+    "prescriptions": "Your prescriptions",
+    "documents": "Your documents",
+    "invoices": "Your invoices",
+    "invoice": "Invoice",
+    "pay": "Pretend payment",
+    "chat": "Chat",
+    "chatNew": "Write to someone",
+    "messages": "Messages from the clinic",
+    "privacy": "Your privacy",
+    "today": "Today",
+    "patients": "Patients",
+    "patient": "Patient",
+    "patientNew": "Register a patient",
+    "patientRecord": "Record",
+    "visit": "Visit",
+    "visitNew": "Start a visit",
+    "laboratory": "Laboratory",
+    "counter": "Hand out",
+    "practitioners": "Practitioners",
+    "practitioner": "Practitioner",
+    "practitionerNew": "Register a practitioner",
+    "billing": "Billing",
+    "sent": "Sent out",
+    "audit": "Audit log",
+    "visitor": "Try HealthPack",
+    "loginProblem": "Login problem"
+  },
+  "app": {
+    "about": "One system for a whole hospital: appointments, visits, lab results, prescriptions, payments and chat."
+  },
+  "menu": {
+    "label": "Main",
+    "home": "Home",
+    "appointments": "Appointments",
+    "record": "My record",
+    "chat": "Chat",
+    "invoices": "Invoices",
+    "settings": "Settings",
+    "today": "Today",
+    "patients": "Patients",
+    "laboratory": "Laboratory",
+    "counter": "Hand out",
+    "practitioners": "Practitioners",
+    "billing": "Billing",
+    "sent": "Sent out",
+    "audit": "Audit log"
+  },
+  "tabs": {
+    "record": "My record",
+    "overview": "Overview",
+    "results": "Lab results",
+    "prescriptions": "Prescriptions",
+    "documents": "Documents",
+    "settings": "Settings",
+    "messages": "Messages",
+    "privacy": "Privacy"
+  },
+  "frame": {
+    "skip": "Skip to the content",
+    "logOut": "Log out",
+    "language": "Language",
+    "demo": "This is a demo with invented people. Others can read what you write here, and all of it is thrown away regularly.",
+    "preview": {
+      "label": "About this preview",
+      "name": "Preview",
+      "text": "Simulated data, only in this browser.",
+      "contact": "Ask for the real system",
+      "other": "Be somebody else",
+      "startOver": "Start over"
+    }
+  },
+  "common": {
+    "search": "Search",
+    "save": "Save",
+    "saved": "Saved",
+    "reason": "Reason: {reason}",
+    "at": "{day} at {time}",
+    "none": "None",
+    "nameMissing": "The name can’t be shown right now",
+    "normal": "Normal",
+    "count": "{count, number}",
+    "until": "until {time}",
+    "of": "{name}: {value}",
+    "comma": ", "
+  },
+  "pager": {
+    "label": "Pages",
+    "before": "Previous page",
+    "after": "Next page",
+    "where": "Page {page} of {pages}"
+  },
+  "age": {
+    "years": "{years, plural, =0 {less than a year old} one {# year old} other {# years old}}",
+    "born": "Born {date}",
+    "bornAndAge": "Born {date}, {age}",
+    "record": "Record {mrn}"
+  },
+  "gender": {
+    "FEMALE": "Female",
+    "MALE": "Male",
+    "OTHER": "Other",
+    "UNKNOWN": "Not known"
+  },
+  "problem": {
+    "reference": "Reference for the help desk:",
+    "logInAgain": "Log in again",
+    "original": "In the words of the system:"
+  },
+  "notLinked": {
+    "title": "Your login is not connected yet",
+    "text": "The clinic still has to connect it to your patient record. Please ask the reception to do it, and then open this page again.",
+    "again": "Look again",
+    "notPatient": "This page is for patients",
+    "notPatientText": "Your login doesn’t belong to a patient, so there is nothing to show here."
+  },
+  "appointmentStatus": {
+    "REQUESTED": "Waiting for the clinic to confirm",
+    "CONFIRMED": "Confirmed",
+    "CANCELLED": "Cancelled",
+    "COMPLETED": "Done"
+  },
+  "specialty": {
+    "GENERAL_PRACTICE": "General practice",
+    "CARDIOLOGY": "Cardiology",
+    "DERMATOLOGY": "Dermatology",
+    "PEDIATRICS": "Pediatrics",
+    "PSYCHIATRY": "Psychiatry"
+  },
+  "visitType": {
+    "AMBULATORY": "At the clinic",
+    "VIRTUAL": "By video or phone",
+    "EMERGENCY": "Emergency",
+    "INPATIENT": "Stay in hospital"
+  },
+  "visitStatus": {
+    "IN_PROGRESS": "Going on now",
+    "FINISHED": "Finished",
+    "CANCELLED": "Cancelled"
+  },
+  "conditionStatus": {
+    "ACTIVE": "Active",
+    "REMISSION": "In remission",
+    "RESOLVED": "Over"
+  },
+  "priority": {
+    "ROUTINE": "Routine",
+    "URGENT": "Urgent, today",
+    "STAT": "At once"
+  },
+  "labStatus": {
+    "ORDERED": "Waiting for the laboratory",
+    "RESULTED": "The results are here",
+    "CANCELLED": "Cancelled"
+  },
+  "flag": {
+    "NORMAL": "Normal",
+    "LOW": "Below normal",
+    "HIGH": "Above normal",
+    "CRITICAL_LOW": "Far below normal",
+    "CRITICAL_HIGH": "Far above normal",
+    "none": "No normal range given"
+  },
+  "range": {
+    "between": "{low} to {high}",
+    "upTo": "up to {high}",
+    "from": "from {low}",
+    "normal": "Normal: {range}"
+  },
+  "documentType": {
+    "APPOINTMENT_CONFIRMATION": "Appointment confirmation",
+    "LAB_REPORT": "Lab report",
+    "PRESCRIPTION": "Prescription",
+    "INVOICE": "Invoice",
+    "RECEIPT": "Receipt"
+  },
+  "invoiceState": {
+    "draft": "Draft, the patient can’t see it yet",
+    "paid": "Paid",
+    "void": "Void, nothing to pay",
+    "due": "To pay",
+    "dueOn": "To pay by {date}",
+    "late": "Was due on {date}"
+  },
+  "invoice": {
+    "what": "What",
+    "price": "Price",
+    "amount": "Amount",
+    "change": "Change",
+    "total": "Total",
+    "covered": "Paid by an insurer",
+    "share": "Patient’s share"
+  },
+  "payments": {
+    "title": "Payments",
+    "open": "started on {date}, not finished yet",
+    "paid": "paid on {date}",
+    "refunding": "could not be used for this invoice. It is on its way back to the card",
+    "refunded": "could not be used for this invoice and went back to the card",
+    "failed": "started on {date}. Something went wrong, and the clinic is looking into it. If the money has left your account, please don’t pay again",
+    "failedForStaff": "started on {date}, and nobody knows how it ended. Please look it up in Stripe",
+    "inStripe": "In Stripe:"
+  },
+  "refills": {
+    "left": "{count, plural, =0 {No refills left} one {# refill left} other {# refills left}}",
+    "cancelled": "Cancelled",
+    "over": "Handed out, no refills left",
+    "ready": "Ready to pick up at the pharmacy"
+  },
+  "countdown": "Kept for you for {time}",
+  "picker": {
+    "nothing": "Nothing free",
+    "with": "with {name}",
+    "about": "What is it about?",
+    "optional": "(you can leave this empty)",
+    "other": "Pick another time"
+  },
+  "record": {
+    "labValues": "Lab values",
+    "noValues": "Nothing was measured yet.",
+    "drugs": "Drugs taken now",
+    "noDrugs": "None.",
+    "diagnoses": "Diagnoses",
+    "upcoming": "Coming up",
+    "noUpcoming": "No appointment.",
+    "lately": "What happened lately",
+    "nothingYet": "Nothing yet.",
+    "lastsUntil": "Lasts until {date}",
+    "notPickedUp": "Not picked up yet",
+    "changed": {
+      "LAB_VALUES": "the lab values",
+      "PRESCRIPTIONS": "the drugs",
+      "APPOINTMENTS": "the appointments",
+      "TIMELINE": "what happened"
+    },
+    "new": "New since you opened this page: {what}"
+  },
+  "happened": {
+    "noText": "No description",
+    "visit": "Visit: {type}",
+    "with": "with {name}",
+    "now": "going on now",
+    "condition": "Diagnosis: {name}",
+    "labReport": "Lab report: {name}",
+    "report": {
+      "NORMAL": "Everything is normal",
+      "ABNORMAL": "Something is outside the normal range",
+      "CRITICAL": "A value is dangerous"
+    }
+  },
+  "chart": {
+    "over": "{name} over time"
+  },
+  "weeks": {
+    "label": "Weeks",
+    "earlier": "Earlier",
+    "later": "Later",
+    "range": "{from} to {until}",
+    "full": "Nothing is free this week.",
+    "next": "Go to {day}, the next day with a free time"
+  },
+  "concepts": {
+    "placeholder": "Type a part of the name",
+    "choose": "Please choose one from the list",
+    "nothing": "Nothing found. Try another word.",
+    "found": "{count, plural, one {# found} other {# found}}"
+  },
+  "course": {
+    "none": "Nothing was measured yet",
+    "measuredOn": "Measured on",
+    "value": "Value",
+    "normal": "Normal",
+    "meaning": "What it means",
+    "times": "{count, plural, one {Measured once} other {Measured # times}}"
+  },
+  "patientStatus": {
+    "ACTIVE": "Active",
+    "INACTIVE": "No longer a patient here",
+    "DECEASED": "Deceased",
+    "MERGED": "Joined with another record"
+  },
+  "search": {
+    "title": "Find a patient",
+    "lastName": "Last name",
+    "nobody": "Nobody with that last name.",
+    "some": "Showing {shown} of {total}. Type more of the name to see fewer."
+  }
+}

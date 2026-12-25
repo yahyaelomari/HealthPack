@@ -1,7 +1,8 @@
 // Shows messages from the clinic, and a page that says so when there is no connection.
 // It keeps no copy of any page: they are patient records, and this may be a shared computer.
 
-const CACHE = 'healthpack-offline-1';
+// A browser only looks at offline.html again when this file changes, so the number goes up with it
+const CACHE = 'healthpack-offline-2';
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (event) => {

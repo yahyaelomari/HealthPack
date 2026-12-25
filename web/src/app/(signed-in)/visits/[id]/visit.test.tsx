@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { findConcepts } from '@/lib/concepts';
+import { renderPage, screen, within } from '../../../../../test/react';
 import { gatewayWith, pageOf, patientsNamed } from '../../../../../test/gateway';
 import { cancelTest, finishVisit, measure, resolve } from '../actions';
 import Visit from './page';
@@ -50,7 +50,7 @@ async function show(status: string, changed: Parameters<typeof gatewayWith>[0] =
     'GET /api/v1/prescriptions': pageOf([prescription]),
     ...changed,
   });
-  render(await Visit({ params: Promise.resolve({ id: 'e1' }), searchParams: Promise.resolve({}) }));
+  await renderPage(Visit({ params: Promise.resolve({ id: 'e1' }), searchParams: Promise.resolve({}) }));
 }
 
 const part = (name: string) => within(screen.getByRole('region', { name }));
@@ -64,11 +64,11 @@ it('shows what was written down in this visit, and nothing of another one', asyn
   await show('IN_PROGRESS');
 
   expect(screen.getByRole('heading', { name: 'Pat Jones' })).toBeInTheDocument();
-  expect(part('Measurements').getByText('72 /min')).toBeInTheDocument();
+  expect(part('Measurements').getByRole('listitem')).toHaveTextContent('Heart rate72 /min');
   expect(part('Diagnoses').getByText('since 31 Jan 2020')).toBeInTheDocument();
   expect(part('Lab tests').getByText('Blood count')).toBeInTheDocument();
   expect(screen.queryByText('Of another visit')).not.toBeInTheDocument();
-  expect(part('Prescriptions').getByText(/1 tablet each morning. 30 for 30 days, 1 refill/)).toBeInTheDocument();
+  expect(part('Prescriptions').getByRole('listitem')).toHaveTextContent('1 tablet each morning. 30 for 30 days, 1 refill');
 });
 
 it('adds a measurement with its usual unit, and starts empty again', async () => {
@@ -80,7 +80,7 @@ it('adds a measurement with its usual unit, and starts empty again', async () =>
   expect(here.queryByLabelText('Unit')).not.toBeInTheDocument();
   await userEvent.type(here.getByLabelText('Value in /min'), '72.5');
 
-  await userEvent.click(here.getByRole('button', { name: 'Add the measurement' }));
+  await userEvent.click(here.getByRole('button', { name: 'Record it' }));
 
   const [id, sent] = vi.mocked(measure).mock.calls[0] ?? [];
   expect([id, sent?.get('code'), sent?.get('value'), sent?.get('unit')]).toEqual(['e1', '8867-4', '72.5', '/min']);
@@ -115,14 +115,14 @@ it('can only be read once it is finished', async () => {
 
   expect(screen.getByText('Nothing measured.')).toBeInTheDocument();
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Finish|Add|Order|Prescribe$/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Finish|Record|Add|Order|Prescribe$/ })).not.toBeInTheDocument();
 });
 
 it('shows the rest when one service is down', async () => {
   await show('IN_PROGRESS', { 'GET /api/v1/lab-orders': { status: 503 } });
 
   expect(part('Lab tests').getByRole('alert')).toBeInTheDocument();
-  expect(part('Measurements').getByText('72 /min')).toBeInTheDocument();
+  expect(part('Measurements').getByRole('listitem')).toHaveTextContent('Heart rate72 /min');
 });
 
 it('says so when there is no such visit', async () => {

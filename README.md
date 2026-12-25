@@ -7,7 +7,7 @@ where it's needed, when it's needed.
 HealthPack is an integrated care platform built as **15 Spring Boot microservices** that keep those
 pieces in sync by broadcasting to each other, so nobody has to remember to notify anybody.
 
-> **Status:** M11 — all 15 services and the web app are built, and not deployed yet. A patient books, chats, pays, reads their whole record, and can ask an AI assistant about their own documents if they allow it. A practitioner writes visits, orders tests, prescribes, and sees a dangerous result at once. Whatever happens is published as a fact in Kafka, and an audit log keeps all of it in a chain that shows every later change. Real browsers go through the main flows before anything is published, and [load tests](docs/load-tests.md) show how two copies of a service share the work. Next: a server to run on.
+> **Status:** M11 — all 15 services and the web app are built. A [preview](https://healthpack.yahyaelomari.com) with simulated data is always online, and the whole system runs on demand ([docs](docs/own-computer.md)). A patient books, chats, pays, reads their whole record, and can ask an AI assistant about their own documents if they allow it. A practitioner writes visits, orders tests, prescribes, and sees a dangerous result at once. Whatever happens is published as a fact in Kafka, and an audit log keeps all of it in a chain that shows every later change. The web app speaks Arabic, French and English. Real browsers go through the main flows before anything is published, and [load tests](docs/load-tests.md) show how two copies of a service share the work.
 > **Roadmap:** v0.1 Nov 2026 · v0.2 Dec 2026 · v0.3 Mar 2027 · v1.0 mid-2027
 > Built one service at a time. The table below marks what exists and what doesn't.
 

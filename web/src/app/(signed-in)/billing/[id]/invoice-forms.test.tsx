@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InvoiceLines } from '@/components/invoice-lines';
+import { render, renderPage, screen, within } from '../../../../../test/react';
 import { addLine, issue, markVoid, removeLine } from '../actions';
 import { AddLine, Issue, MarkVoid, RemoveLine } from './invoice-forms';
 
@@ -24,23 +24,23 @@ beforeEach(() => {
 });
 
 describe('the lines of an invoice', () => {
-  it('add up to the total', () => {
-    render(<InvoiceLines invoice={invoice} />);
+  it('add up to the total', async () => {
+    await renderPage(<InvoiceLines invoice={invoice} />);
 
     expect(screen.getByRole('row', { name: 'Blood test 2 × €12.50 €25.00' })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: 'Total €85.00' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Change' })).not.toBeInTheDocument();
   });
 
-  it('show what an insurer pays, and what is left', () => {
-    render(<InvoiceLines invoice={{ ...invoice, covered: euros(6000) }} />);
+  it('show what an insurer pays, and what is left', async () => {
+    await renderPage(<InvoiceLines invoice={{ ...invoice, covered: euros(6000) }} />);
 
     expect(screen.getByRole('row', { name: 'Paid by an insurer €60.00' })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: 'Patient’s share €25.00' })).toBeInTheDocument();
   });
 
   it('can be removed one by one', async () => {
-    render(
+    await renderPage(
       <InvoiceLines
         invoice={invoice}
         actionFor={(line) => <RemoveLine id="i1" lineId={line.id} about={line.description} />}
@@ -89,5 +89,11 @@ describe('checking a draft', () => {
     await userEvent.type(screen.getByLabelText('Why does nobody have to pay it?'), 'Charged twice');
     await userEvent.click(screen.getByRole('button', { name: 'Make it void' }));
     expect(vi.mocked(markVoid).mock.calls[0]?.[2].get('reason')).toBe('Charged twice');
+  });
+
+  it('says it in other words for a draft, which nobody has got yet', () => {
+    render(<MarkVoid id="i1" isDraft />);
+
+    expect(screen.getByText('Nobody has to pay this')).toBeInTheDocument();
   });
 });

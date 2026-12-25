@@ -3,7 +3,7 @@ import type { components, paths as PatientPaths } from '@/api/patient';
 import { asked, type Call, found, only, own, pageOf, type Person, Refusal, service } from './routes';
 import { changed } from './scheduling';
 import { ageOn } from './seed';
-import { idOf, newId, type Patient } from './world';
+import { idOf, type Link, newId, type Patient, type World } from './world';
 
 const NOBODY = { patientId: null, practitionerId: null };
 
@@ -18,13 +18,16 @@ const identity = service<IdentityPaths>();
 const patients = service<PatientPaths>();
 export { identity, patients };
 
-identity.on('get', '/api/v1/identity/me', ({ who }) => ({
-  subject: who.subject,
-  username: who.username,
-  roles: [who.role],
-  patientId: who.patientId,
-  practitionerId: who.practitionerId,
-}));
+identity.on('get', '/api/v1/identity/me', ({ who, world }) => {
+  const connected = !takenFrom(world).has(who.subject);
+  return {
+    subject: who.subject,
+    username: who.username,
+    roles: [who.role],
+    patientId: connected ? who.patientId : null,
+    practitionerId: connected ? who.practitionerId : null,
+  };
+});
 
 identity.on('get', '/api/v1/consents', (call) => {
   own(call, asked(call, 'patientId'));
@@ -58,17 +61,61 @@ function stateOf({ world }: Call) {
   return { scope: 'AI_ASSISTANT' as const, granted, since: (granted ? last.grantedAt : last?.withdrawnAt) ?? null };
 }
 
+/** The logins of the people a visitor can be are there from the start. This is who lost theirs. */
+const taken = new WeakMap<World, Set<string>>();
+function takenFrom(world: World): Set<string> {
+  const subjects = taken.get(world) ?? new Set();
+  taken.set(world, subjects);
+  return subjects;
+}
+
+/** Every login that belongs to somebody now. */
+function linksIn(world: World): Link[] {
+  const people = PEOPLE.flatMap(({ subject, patientId, practitionerId }, index) => {
+    const targetId = patientId ?? practitionerId;
+    const type = patientId ? ('PATIENT' as const) : ('PRACTITIONER' as const);
+    const since = [...world.patients, ...world.practitioners].find(({ id }) => id === targetId)?.createdAt;
+    return targetId && since && !takenFrom(world).has(subject)
+      ? [{ id: idOf('19', index + 1), subject, type, targetId, createdAt: since }]
+      : [];
+  });
+  return [...people, ...world.links];
+}
+
+identity.on('get', '/api/v1/identity/links', (call) => {
+  only(call, 'ADMIN');
+  const [type, targetId] = [asked(call, 'type'), asked(call, 'targetId')];
+  return linksIn(call.world).filter((one) => one.type === type && one.targetId === targetId);
+});
 identity.on('post', '/api/v1/identity/links', (call, { subject, type, targetId }) => {
   only(call, 'ADMIN');
   const { world, now } = call;
   found<{ id: string }>(type === 'PATIENT' ? world.patients : world.practitioners, targetId, type.toLowerCase());
-  const taken = PEOPLE.some((one) => one.subject === subject || targetId === one.patientId || targetId === one.practitionerId);
-  if (taken || world.links.some((one) => one.subject === subject || one.targetId === targetId)) {
-    throw new Refusal(409, 'This login or this record is linked already');
+  if (linksIn(world).some((one) => one.subject === subject || one.targetId === targetId)) {
+    throw new Refusal(409, 'This login or this record is already linked');
+  }
+  const person = PEOPLE.find((one) => one.subject === subject);
+  if (person) {
+    // What such a login may see is decided by who it is, so here it only fits the record it had
+    if (targetId !== (person.patientId ?? person.practitionerId)) {
+      throw new Refusal(501, 'This part is not in the preview yet');
+    }
+    takenFrom(world).delete(subject);
+    return linksIn(world).find((one) => one.subject === subject) as Link;
   }
   const link = { id: newId(world), subject, type, targetId, createdAt: now };
   world.links.push(link);
   return link;
+});
+identity.on('delete', '/api/v1/identity/links/{id}', (call) => {
+  only(call, 'ADMIN');
+  const { world } = call;
+  const { id, subject } = found(linksIn(world), call.part('id'), 'link');
+  if (PEOPLE.some((one) => one.subject === subject)) {
+    takenFrom(world).add(subject);
+  }
+  world.links = world.links.filter((one) => one.id !== id);
+  return undefined;
 });
 
 patients.on('get', '/api/v1/patients', (call) => {
@@ -91,6 +138,27 @@ patients.on('get', '/api/v1/patients', (call) => {
 patients.on('get', '/api/v1/patients/{id}', (call) => {
   own(call, call.part('id'));
   return found(call.world.patients, call.part('id'), 'patient');
+});
+
+patients.on('get', '/api/v1/patients/{id}/fhir', (call) => {
+  const { id, mrn, firstName, lastName, gender, birthDate, status, deceasedDate, contact } = forOffice(call);
+  const { line1, line2, city, postalCode, countryCode } = contact.address ?? {};
+  const line = [line1, line2].filter(Boolean);
+  return {
+    resourceType: 'Patient',
+    id,
+    identifier: [{ use: 'official', system: 'urn:healthpack:mrn', value: mrn }],
+    active: status === 'ACTIVE',
+    name: [{ use: 'official', family: lastName, given: [firstName] }],
+    telecom: [
+      ...(contact.email ? [{ system: 'email', value: contact.email }] : []),
+      ...(contact.phone ? [{ system: 'phone', value: contact.phone }] : []),
+    ],
+    gender: gender.toLowerCase(),
+    birthDate,
+    ...(deceasedDate && { deceasedDateTime: deceasedDate }),
+    ...(city && { address: [{ line, city, postalCode, country: countryCode }] }),
+  };
 });
 
 patients.on('post', '/api/v1/patients', (call, request) => {
@@ -135,8 +203,11 @@ patients.on('post', '/api/v1/patients/{id}/record-death', (call, { dateOfDeath }
   if (patient.status === 'DECEASED' || patient.status === 'MERGED') {
     requireStatus(patient, 'ACTIVE');
   }
-  if (!(dateOfDeath >= patient.birthDate && dateOfDeath <= call.now.slice(0, 10))) {
-    throw new Refusal(400, 'The day has to be between the birth and today');
+  if (dateOfDeath < patient.birthDate) {
+    throw new Refusal(400, 'date of death cannot precede date of birth');
+  }
+  if (!(dateOfDeath <= call.now.slice(0, 10))) {
+    throw new Refusal(400, 'date of death cannot be in the future');
   }
   // In the real system scheduling-service hears of it through Kafka
   call.world.appointments
@@ -152,14 +223,20 @@ function forOffice(call: Call): Patient {
 
 function requireStatus(patient: Patient, status: Patient['status']): void {
   if (patient.status !== status) {
-    throw new Refusal(409, `This patient is ${patient.status}`);
+    throw new Refusal(
+      409,
+      status === 'ACTIVE' ? `Patient ${patient.id} is no longer active` : 'only an inactive patient can be reactivated',
+    );
   }
 }
 
 function detailsOf(request: components['schemas']['RegisterPatientRequest'], day: string) {
   const { firstName, lastName, birthDate, gender, contact } = request;
-  if (firstName === '' || lastName === '' || !(birthDate <= day)) {
-    throw new Refusal(400, 'Please fill in the names and a birth date that is not in the future');
+  if (firstName === '' || lastName === '') {
+    throw new Refusal(400, `${firstName === '' ? 'firstName' : 'lastName'}: must not be blank`);
+  }
+  if (!(birthDate <= day)) {
+    throw new Refusal(400, 'birth date cannot be in the future');
   }
   return { firstName, lastName, fullName: `${firstName} ${lastName}`, birthDate, age: ageOn(day, birthDate), gender, contact };
 }

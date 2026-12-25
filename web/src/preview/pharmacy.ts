@@ -30,7 +30,7 @@ on('post', '/api/v1/prescriptions', (call, request) => {
   const { world, now } = call;
   const drug = { code, display: known(code) };
   if ([quantity, daysSupply].some((number) => !(number >= 1)) || !(refills >= 0) || dosage === '') {
-    throw new Refusal(400, 'Please fill in the dosage, the quantity and the days');
+    throw new Refusal(400, 'dosage: must not be blank, with the quantity and the days');
   }
   const taken = takenBy(world, patientId, now);
   const same = taken.find((one) => one.code === code && one.status === 'ACTIVE');

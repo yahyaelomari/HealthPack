@@ -52,7 +52,7 @@ class AccessRulesTest {
             GET,  /api/v1/lab-orders?patientId={id}, true, true, false, false
             POST, /api/v1/lab-orders,                false, true, false, false
             POST, /api/v1/lab-orders/{id}/cancel,    false, true, false, false
-            GET,  /api/v1/lab-orders/waiting,        false, false, false, true
+            GET,  /api/v1/lab-orders/waiting,        false, true, false, true
             POST, /api/v1/lab-results/hl7,           false, false, false, true
             GET,  /api/v1/lab-results?patientId={id}, true, true, false, false
             GET,  /api/v1/not-a-thing,               false, false, false, false

@@ -1,4 +1,5 @@
 import 'server-only';
+import { language } from '@/lib/language';
 import { type CookieReader, type CookieWriter } from '@/lib/session';
 import { settings } from '@/lib/settings';
 import { billing, pretend } from './billing';
@@ -7,6 +8,7 @@ import { clinical } from './clinical';
 import { type Deed, type Diary, readDiary, writeDiary } from './diary';
 import { note } from './facts';
 import { answerQuestion } from './graph';
+import { inLanguage } from './in-language';
 import { laboratory, laboratoryAnswers } from './laboratory';
 import { type News, newsFor } from './news';
 import { audit, messages } from './office';
@@ -34,7 +36,7 @@ const ROUTES: Route[] = [
   ...messages.routes,
 ];
 
-const FULL = 'The preview keeps what you do in your browser, and there is no room left. Choose “Start over” at the top.';
+const FULL = 'The preview keeps what you do in your browser, and there is no room left';
 
 /** Answers in the place of the gateway and everything behind it. */
 export async function previewAnswer(request: Request, username: string, cookies: CookieReader & CookieWriter): Promise<Response> {
@@ -43,7 +45,7 @@ export async function previewAnswer(request: Request, username: string, cookies:
     if (body === undefined || typeof body === 'string') {
       return new Response(body ?? null, { status });
     }
-    return Response.json(body, { status });
+    return Response.json(inLanguage(body, await language()), { status });
   } catch (error) {
     if (error instanceof Refusal) {
       return Response.json({ status: error.status, detail: error.message, ...error.more }, { status: error.status });
@@ -107,7 +109,7 @@ export async function previewNews(username: string, since: string, cookies: Cook
   const until = new Date().toISOString();
   const diary = await readDiary(cookies);
   const news = diary ? newsFor(worldAfter(diary, settings().clinicTimeZone, until), personNamed(username), since) : [];
-  return { news, until };
+  return { news: inLanguage(news, await language()), until };
 }
 
 function perform(world: World, { at, who, method, path, body, seen = undefined }: Deed) {
@@ -128,7 +130,7 @@ function perform(world: World, { at, who, method, path, body, seen = undefined }
       return { route, said };
     }
   }
-  throw new Refusal(501, 'This part isn’t in the preview yet. It is in the real system.');
+  throw new Refusal(501, 'This part is not in the preview yet');
 }
 
 function personNamed(username: string): Person {

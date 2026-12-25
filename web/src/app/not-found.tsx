@@ -1,12 +1,16 @@
 import Link from 'next/link';
+import button from '@/components/button.module.css';
 import { Notice } from '@/components/notice';
+import { words } from '@/lib/words';
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await words('start.notFound');
   return (
-    <Notice title="There is no such page">
-      <p>
-        The address may be old, or have a typing mistake. <Link href="/">Go to the start page</Link>
-      </p>
+    <Notice title={t('title')}>
+      <p>{t('text')}</p>
+      <Link className={`${button.main} ${button.big}`} href="/">
+        {t('home')}
+      </Link>
     </Notice>
   );
 }

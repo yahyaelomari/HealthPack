@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { searchPatients } from '@/app/(signed-in)/patient-search-action';
 import { PatientSearch } from '@/app/(signed-in)/patient-search';
 import type { Listed } from '@/lib/appointments';
-import { clinicTimes } from '@/lib/times';
+import { render, renderPage, screen, within } from '../../test/react';
 import { AppointmentSlip } from './appointment-slip';
 import { Navigation } from './navigation';
 import { NotLinked } from './not-linked';
@@ -42,12 +41,8 @@ describe('the menu', () => {
     const links = within(screen.getByRole('navigation')).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
       'Home',
-      'Book',
       'Appointments',
-      'Record',
-      'Lab results',
-      'Prescriptions',
-      'Documents',
+      'My record',
       'Chat',
       'Invoices',
       'Settings',
@@ -61,7 +56,12 @@ describe('the menu', () => {
     path.current = '/today';
     render(<Navigation roles={['PRACTITIONER']} />);
 
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Patients', 'Chat']);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Today',
+      'Patients',
+      'Laboratory',
+      'Chat',
+    ]);
     expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
   });
 
@@ -76,25 +76,22 @@ describe('the menu', () => {
   });
 });
 
-describe('the menu on a phone', () => {
-  it('opens with a button, and closes when a page was chosen', async () => {
-    path.current = '/privacy';
+describe('an entry of the menu', () => {
+  it.each([
+    ['/book', 'Appointments'],
+    ['/results/7', 'My record'],
+    ['/privacy', 'Settings'],
+  ])('is marked on %s too: %s', (address, name) => {
+    path.current = address;
     render(<Navigation roles={['PATIENT']} />);
-    const menu = screen.getByRole('button', { name: 'Menu' });
-    expect(menu).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
 
-    await userEvent.click(menu);
-    expect(menu).toHaveAttribute('aria-expanded', 'true');
-
-    await userEvent.click(screen.getByRole('link', { name: 'Documents' }));
-    expect(menu).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
   });
 });
 
 describe('tabs', () => {
-  it('mark the open page', () => {
-    render(<SettingsTabs current="/privacy" />);
+  it('mark the open page', async () => {
+    await renderPage(<SettingsTabs current="/privacy" />);
 
     const tabs = within(screen.getByRole('navigation', { name: 'Settings' })).getAllByRole('link');
     expect(tabs.map((tab) => [tab.textContent, tab.getAttribute('aria-current')])).toEqual([
@@ -105,11 +102,12 @@ describe('tabs', () => {
 });
 
 describe('a login that stands for no patient', () => {
-  it('is told what to do about it, or that the page is not theirs', () => {
-    const { rerender } = render(<NotLinked roles={['PATIENT']} />);
+  it('is told what to do about it, or that the page is not theirs', async () => {
+    const { unmount } = await renderPage(<NotLinked roles={['PATIENT']} />);
     expect(screen.getByRole('heading')).toHaveTextContent('Your login is not connected yet');
+    unmount();
 
-    rerender(<NotLinked roles={['PRACTITIONER']} />);
+    await renderPage(<NotLinked roles={['PRACTITIONER']} />);
     expect(screen.getByRole('heading')).toHaveTextContent('This page is for patients');
   });
 });
@@ -117,21 +115,25 @@ describe('a login that stands for no patient', () => {
 describe('the way through a long list', () => {
   const hrefFor = (number: number) => `/x?page=${number}`;
 
-  it('leads both ways from the middle', () => {
-    render(<Pager page={1} totalPages={3} hrefFor={hrefFor} />);
+  it('leads both ways from the middle', async () => {
+    await renderPage(<Pager page={1} totalPages={3} hrefFor={hrefFor} />);
 
     expect(screen.getByText('Page 2 of 3')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Newer' })).toHaveAttribute('href', '/x?page=1');
-    expect(screen.getByRole('link', { name: 'Older' })).toHaveAttribute('href', '/x?page=3');
+    expect(screen.getByRole('link', { name: 'Previous page' })).toHaveAttribute('href', '/x?page=1');
+    expect(screen.getByRole('link', { name: 'Next page' })).toHaveAttribute('href', '/x?page=3');
   });
 
-  it('has no dead ends', () => {
-    const { rerender, container } = render(<Pager page={0} totalPages={2} hrefFor={hrefFor} />);
-    expect(screen.queryByRole('link', { name: 'Newer' })).not.toBeInTheDocument();
-    rerender(<Pager page={1} totalPages={2} hrefFor={hrefFor} />);
-    expect(screen.queryByRole('link', { name: 'Older' })).not.toBeInTheDocument();
-    rerender(<Pager page={0} totalPages={1} hrefFor={hrefFor} />);
-    expect(container).toBeEmptyDOMElement();
+  it('has no dead ends', async () => {
+    const linksOf = async (page: number, totalPages: number) => {
+      const { unmount } = await renderPage(<Pager page={page} totalPages={totalPages} hrefFor={hrefFor} />);
+      const links = screen.queryAllByRole('link').map((link) => link.textContent);
+      unmount();
+      return links;
+    };
+
+    expect(await linksOf(0, 2)).toEqual(['Next page']);
+    expect(await linksOf(1, 2)).toEqual(['Previous page']);
+    expect(await linksOf(0, 1)).toEqual([]);
   });
 });
 
@@ -150,30 +152,37 @@ describe('an appointment', () => {
     version: 0,
     practitionerName: null,
   };
-  const times = clinicTimes('Europe/Paris', new Date('2026-12-23T12:00:00Z'));
 
-  it("is shown on the clinic's clock, also when the name can't be looked up", () => {
-    render(<AppointmentSlip appointment={appointment} times={times} />);
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-12-23T12:00:00Z'), toFake: ['Date'] });
+    vi.stubEnv('CLINIC_TIME_ZONE', 'Europe/Paris');
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is shown on the clinic's clock, also when the name can't be looked up", async () => {
+    await renderPage(<AppointmentSlip appointment={appointment} />);
 
     const slip = screen.getByRole('article');
-    expect(slip).toHaveTextContent('9:00until 9:30');
-    expect(slip).toHaveTextContent('Thursday 24 December');
+    expect(slip).toHaveTextContent('Thursday 24 December at 9:00');
+    expect(slip).toHaveTextContent('Until 9:30');
     expect(slip).toHaveTextContent('The name can’t be shown right now');
     expect(slip).toHaveTextContent('Waiting for the clinic to confirm');
   });
 
-  it('says why the patient wanted to come and why it was cancelled', () => {
+  it('says why the patient wanted to come and why it was cancelled', async () => {
     const cancelled: Listed = {
       ...appointment,
       status: 'CANCELLED',
       reason: 'Travel vaccination',
       cancelReason: 'The trip is off',
     };
-    render(<AppointmentSlip appointment={cancelled} times={times} />);
+    await renderPage(<AppointmentSlip appointment={cancelled} />);
 
     const slip = screen.getByRole('article');
     expect(slip).toHaveTextContent('Travel vaccination');
-    expect(slip).toHaveTextContent('Cancelled: The trip is off');
+    expect(slip).toHaveTextContent('CancelledThe trip is off');
   });
 });
 
@@ -194,25 +203,26 @@ describe('finding a patient', () => {
   }
 
   it('lists who was found, says who is not active, and that there are more', async () => {
-    vi.mocked(searchPatients).mockResolvedValue({ ok: true, data: { patients: [patient], total: 31 } });
+    vi.mocked(searchPatients).mockResolvedValue({ ok: true, data: { patients: [patient], total: 31, today: '2026-12-24' }, asked: 'Nov' });
 
     await searchFor('Nov');
 
-    expect(await screen.findByRole('listitem')).toHaveTextContent('Iris Novakborn 1980-02-03, record HP-000001, deceased');
+    expect(await screen.findByRole('listitem')).toHaveTextContent(/Iris NovakBorn 3 Feb 1980, \d+ years old\. Record HP-000001\. Deceased/);
     expect(screen.getByText(/Showing 1 of 31/)).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveValue('Nov');
     expect(vi.mocked(searchPatients).mock.calls[0]?.[1].get('lastName')).toBe('Nov');
   });
 
   it('says so when there is nobody, and when it went wrong', async () => {
-    vi.mocked(searchPatients).mockResolvedValueOnce({ ok: true, data: { patients: [], total: 0 } });
+    vi.mocked(searchPatients).mockResolvedValueOnce({ ok: true, data: { patients: [], total: 0, today: '2026-12-24' }, asked: 'Xyz' });
     await searchFor('Xyz');
     expect(await screen.findByText('Nobody with that last name.')).toBeInTheDocument();
 
     vi.mocked(searchPatients).mockResolvedValueOnce({
       ok: false,
       problem: { status: 503, detail: 'Please try again', correlationId: null },
+      asked: 'Xyz',
     });
-    await userEvent.type(screen.getByRole('searchbox'), 'Xyz');
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Please try again');
   });

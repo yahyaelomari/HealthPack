@@ -1,0 +1,182 @@
+{
+  "record": {
+    "title": "Votre dossier",
+    "number": "Numéro {mrn}"
+  },
+  "write": "Écrire à votre praticien",
+  "home": {
+    "hello": "Bonjour <bdi>{name}</bdi>",
+    "welcome": "Bonjour",
+    "next": "Votre prochain rendez-vous",
+    "look": "Voir",
+    "move": "Déplacer",
+    "another": "En prendre un autre",
+    "none": "Vous n’avez aucun rendez-vous à venir",
+    "danger": {
+      "title": "Une valeur d’analyse du {date} demande une attention rapide.",
+      "text": "La clinique est prévenue aussi. Si vous ne vous sentez pas bien, téléphonez.",
+      "look": "Voir le résultat"
+    },
+    "everything": "Tout",
+    "book": "Prendre rendez-vous",
+    "about": {
+      "book": "Trouver une heure libre",
+      "results": "Ce que le laboratoire a trouvé",
+      "prescriptions": "{count, plural, =0 {Vos médicaments et renouvellements} one {# à retirer} other {# à retirer}}",
+      "documents": "Les PDF de la clinique",
+      "chat": "Écrire à votre praticien",
+      "assistant": "Des questions sur vos documents",
+      "invoices": "Ce qu’il y a à payer",
+      "settings": "Messages et vie privée"
+    }
+  },
+  "book": {
+    "who": "Qui souhaitez-vous voir ?",
+    "when": "Quand cela vous convient-il ?",
+    "other": "Quelqu’un d’autre",
+    "steps": {
+      "label": "Étapes",
+      "who": "Qui",
+      "when": "Quand",
+      "why": "Pourquoi",
+      "choose": "À choisir",
+      "time": "Puis une heure",
+      "words": "Puis quelques mots"
+    },
+    "times": "Voir les heures libres",
+    "timesOf": "Voir les heures libres de {name}",
+    "nobody": "Personne ne prend encore de rendez-vous en ligne. Appelez la clinique.",
+    "this": "Réserver cette heure"
+  },
+  "appointments": {
+    "past": "Passés et annulés",
+    "none": "Vous n’avez pas encore de rendez-vous.",
+    "first": "Prendre le premier",
+    "look": "Voir",
+    "move": "Déplacer"
+  },
+  "appointment": {
+    "title": "Votre rendez-vous",
+    "all": "Tous vos rendez-vous",
+    "new": "Votre rendez-vous est pris",
+    "moved": "Votre rendez-vous est déplacé",
+    "cancelled": "Votre rendez-vous est annulé",
+    "message": "Vous recevez un message, de la manière que vous avez choisie, et un rappel la veille.",
+    "messageOnly": "Vous recevez aussi un message, de la manière que vous avez choisie.",
+    "home": "Retour à l’accueil",
+    "move": "Choisir une autre heure",
+    "confirmation": "Obtenir la confirmation",
+    "cancel": "Annuler ce rendez-vous",
+    "why": "Pourquoi ne pouvez-vous pas venir ?",
+    "cancelNow": "Annuler le rendez-vous"
+  },
+  "move": {
+    "title": "Déplacer votre rendez-vous",
+    "about": "Il reste fixé au {when} avec <bdi>{name}</bdi> tant que vous n’avez pas confirmé une nouvelle heure.",
+    "keep": "Le garder tel quel",
+    "here": "Le déplacer ici",
+    "tooLate": "Ce rendez-vous ne peut plus être déplacé.",
+    "new": "En prendre un nouveau"
+  },
+  "results": {
+    "none": "Il n’y a encore rien ici. Quand un praticien vous prescrit une analyse, vous pouvez la suivre ici.",
+    "ordered": "Demandée le {date}. {status}",
+    "see": "Voir les valeurs",
+    "seeOf": "Voir les valeurs : {name}, {date}",
+    "all": "Tous vos résultats d’analyses"
+  },
+  "result": {
+    "signed": "Le compte rendu signé",
+    "for": "Pour <bdi>{name}</bdi>",
+    "forNobody": "Pour un patient dont le nom ne peut pas être affiché pour le moment",
+    "urgent": "Une valeur demande une attention rapide",
+    "urgentText": "La clinique en est prévenue automatiquement. Si vous ne vous sentez pas bien, n’attendez pas un appel : téléphonez à la clinique ou au numéro d’urgence.",
+    "values": "Valeurs",
+    "meaning": "Une valeur hors de la normale n’est pas toujours un problème, et une valeur normale n’exclut pas tout. Demandez à votre praticien ce que les vôtres signifient pour vous."
+  },
+  "prescriptions": {
+    "none": "Il n’y a encore rien ici. Quand un praticien vous prescrit un médicament, vous le trouvez ici.",
+    "days": "{days, plural, one {Suffit pour # jour à chaque fois} other {Suffit pour # jours à chaque fois}}",
+    "stars": "{left, plural, =0 {Ne peut plus être retiré} one {Peut encore être retiré # fois} other {Peut encore être retiré # fois}}",
+    "questions": "Des questions sur un médicament, ou des effets indésirables ? Demandez à votre praticien ou au pharmacien avant de l’arrêter."
+  },
+  "documents": {
+    "signed": "Signés par la clinique : personne ne peut les modifier sans que cela se voie.",
+    "notSigned": "{date}, non signé",
+    "none": "Il n’y a encore rien ici. Le premier document sera la confirmation d’un rendez-vous par la clinique.",
+    "download": "Télécharger le PDF : {name}, {date}"
+  },
+  "invoices": {
+    "none": "Il n’y a rien à payer. Après une consultation, la clinique vérifie d’abord la facture, puis vous la trouvez ici.",
+    "number": "Facture <bdi>{number}</bdi>",
+    "pay": "Payer",
+    "payIt": "Voir la facture {number} et la payer",
+    "look": "Voir",
+    "lookAt": "Voir la facture {number}"
+  },
+  "invoice": {
+    "all": "Toutes vos factures",
+    "issued": "Émise le {date}",
+    "notYet": "Rien n’a encore été payé.",
+    "asked": "Nous avons demandé à <bdi>{insurer}</bdi> ce qu’ils prennent en charge. Vous pourrez payer le reste ici dès que nous aurons leur réponse.",
+    "denied": "<bdi>{insurer}</bdi> ne prend pas cela en charge.",
+    "deniedWhy": "<bdi>{insurer}</bdi> ne prend pas cela en charge. Leur réponse : <bdi>{reason}</bdi>",
+    "toPay": "{amount} à payer",
+    "pay": "Payer {amount}",
+    "goOn": "Continuer à payer {amount}",
+    "stripe": "Vous payez par carte sur une page de Stripe. HealthPack ne voit jamais le numéro de la carte.",
+    "waiting": "Merci. Nous attendons que Stripe confirme votre paiement. Cela ne prend qu’un instant.",
+    "longer": "Cela prend plus de temps que d’habitude. Vous n’avez pas à payer une seconde fois : revenez voir ici dans quelques minutes.",
+    "thanks": "Merci, c’est payé",
+    "receiptIs": "Le reçu est dans vos documents, signé.",
+    "receipt": "Obtenir le reçu"
+  },
+  "pay": {
+    "text": "Dans le vrai système, vous saisiriez maintenant votre carte sur la page de Stripe. Ici, aucun argent ne circule et aucune carte n’est nécessaire.",
+    "pretend": "Faire semblant de payer {amount}",
+    "pretendOnly": "Faire semblant de payer",
+    "dont": "Ne pas payer"
+  },
+  "messages": {
+    "about": "Nous vous écrivons quand un rendez-vous est pris, déplacé ou annulé, et la veille du rendez-vous.",
+    "how": "Comment pouvons-nous vous joindre ?",
+    "email": "Par e-mail",
+    "sms": "Par SMS",
+    "night": "Pas la nuit ?",
+    "quiet": "Retenir les messages pendant les heures calmes",
+    "from": "De",
+    "until": "À",
+    "quietUntil": "Au calme jusqu’à {time}",
+    "quietText": "Ce qui arrive la nuit attend le matin. Rien ne se perd.",
+    "device": {
+      "title": "Sur cet appareil",
+      "looking": "Vérification de ce navigateur…",
+      "impossible": "Ce navigateur ne peut pas les afficher. Sur un iPhone, ajoutez d’abord HealthPack à l’écran d’accueil et ouvrez-le depuis cet écran.",
+      "blocked": "Vous avez bloqué les messages de HealthPack dans ce navigateur. Vous pouvez les autoriser de nouveau dans ses réglages.",
+      "off": "Une courte notification sur cet appareil quand quelque chose change. Elle ne dit jamais l’objet de votre rendez-vous.",
+      "on": "Ce navigateur affiche une courte notification quand quelque chose change.",
+      "show": "Afficher les messages ici",
+      "stop": "Arrêter les messages ici"
+    }
+  },
+  "privacy": {
+    "about": "Vous décidez qui peut lire votre dossier, en dehors des personnes qui vous soignent.",
+    "assistant": "L’assistant IA",
+    "allowedSince": "Autorisé depuis le {moment}",
+    "notAllowedSince": "Non autorisé depuis le {moment}",
+    "never": "Non autorisé. Il ne peut rien lire qui vous concerne.",
+    "text": "Vous pouvez l’interroger sur vos comptes rendus d’analyses et vos autres documents, et il montre d’où vient chaque réponse dans le document. C’est un programme informatique et il peut se tromper. Il ne remplace pas votre praticien.",
+    "ifAllowed": "Si vous l’autorisez",
+    "points": {
+      "reads": "Il lit les documents que la clinique conserve pour vous, et ceux de personne d’autre.",
+      "sent": "Leur texte et vos questions sont envoyés aux entreprises qui font fonctionner l’IA, Anthropic et Voyage AI. Votre nom, votre date de naissance et vos coordonnées sont retirés avant. Presque tout est trouvé, mais un élément peut échapper.",
+      "kept": "Anthropic conserve ce qu’elle a reçu jusqu’à 30 jours, pour détecter les abus. Personne ne peut l’effacer plus tôt.",
+      "change": "Vous pouvez changer d’avis à tout moment. Il s’arrête alors aussitôt et efface tout ce qu’il avait lu et noté. Vos documents restent, de même que votre conversation avec lui dans la messagerie. Personne d’autre que vous ne peut l’ouvrir."
+    },
+    "allow": "Autoriser l’assistant",
+    "stop": "Ne plus l’autoriser",
+    "before": "Vos décisions précédentes",
+    "still": "Autorisé le {from}, toujours autorisé",
+    "stopped": "Autorisé le {from} et arrêté le {until}"
+  }
+}

@@ -25,7 +25,7 @@ const jar = vi.hoisted(() => ({ current: undefined as unknown }));
 vi.mock('next/headers', () => ({ cookies: async () => jar.current }));
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
 
-const times = clinicTimes('UTC', MORNING);
+const times = clinicTimes('UTC', 'en-GB', MORNING);
 
 let cookies: CookieJar;
 const become = (username: string) => be(username, cookies);
@@ -94,7 +94,7 @@ describe('a patient', () => {
     const id = path.replace('/appointments/', '').replace('?new', '');
 
     expect(good(await nextAppointment(PAT))).toMatchObject({ id, reason: 'Cough', status: 'REQUESTED', practitionerName: 'Dr. Jamie Doe' });
-    expect(await book(DOE, slot, form({}))).toMatchObject({ status: 409, detail: 'This slot is no longer available' });
+    expect(await book(DOE, slot, form({}))).toMatchObject({ status: 409, detail: 'This time is no longer free. Please pick another one.' });
 
     const other = await firstFree('2026-12-28');
     expect(await move(id, 7, DOE, other)).toMatchObject({ status: 409 });

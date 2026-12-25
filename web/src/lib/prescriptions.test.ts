@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gatewayWith, pageOf } from '../../test/gateway';
+import { english } from '../../test/words';
 import { prescriptionsOf, stateInWords } from './prescriptions';
 
 let gateway: Awaited<ReturnType<typeof gatewayWith>>;
@@ -46,6 +47,6 @@ describe("a patient's prescriptions", () => {
     { status: 'COMPLETED', timesDispensed: 1, refillsLeft: 0, words: 'Handed out, no refills left' },
     { status: 'CANCELLED', timesDispensed: 1, refillsLeft: 0, words: 'Cancelled' },
   ] as const)('say "$words"', ({ words, ...state }) => {
-    expect(stateInWords(state)).toBe(words);
+    expect(stateInWords(state, english)).toBe(words);
   });
 });

@@ -1,71 +1,63 @@
+.counted {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.counted strong {
+  display: block;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.amount {
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .late {
-  color: var(--danger);
+  color: var(--red-dark);
   font-weight: 600;
 }
 
-.form {
+.add {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 0.75rem 1rem;
+  gap: 0.75rem;
 }
 
-.form label {
-  display: grid;
-  gap: 0.25rem;
-  font-weight: 600;
+.add label:first-child {
+  flex: 1 1 15rem;
+  min-width: 0;
 }
 
-.form select,
-.form input {
-  min-height: 2.75rem;
-  max-width: 100%;
-  padding: 0 0.75rem;
-  background: var(--paper);
-  border: 1px solid var(--muted);
-  border-radius: var(--radius);
+.add label:nth-child(2) {
+  flex: 0 1 7rem;
 }
 
-.form input {
-  width: 6rem;
-}
-
-.steps {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.steps form:not(.form) {
+.issue {
   display: grid;
   justify-items: start;
-  gap: 0.5rem;
+  gap: 1rem;
 }
 
-.claims {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.short {
+  display: none;
 }
 
-.claims li {
-  padding: 1rem 1.25rem;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
+/* The word would push the amounts off the screen */
+@media (width < 40rem) {
+  .remove {
+    padding-inline: 0.6875rem;
+  }
 
-.stuck {
-  display: grid;
-  gap: 0.5rem;
-  padding: 1rem 1.25rem;
-  background: var(--warning-pale);
-  border: 1px solid var(--warning);
-  border-radius: var(--radius);
-}
+  .short {
+    display: flex;
+  }
 
-.stuck ul {
-  margin: 0;
-  padding-left: 1.25rem;
+  .long {
+    display: none;
+  }
 }

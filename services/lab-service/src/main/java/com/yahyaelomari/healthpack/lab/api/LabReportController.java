@@ -28,7 +28,10 @@ public class LabReportController {
     private final LabOrderService labOrders;
     private final LabReportService labReports;
 
-    /** What waits for a result: STAT before urgent before routine, and the oldest first. No other order is offered. */
+    /**
+     * What waits for a result, for the laboratory and for practitioners: STAT before urgent before routine, and the
+     * oldest first. No other order is offered.
+     */
     @GetMapping("/api/v1/lab-orders/waiting")
     public Page<WaitingOrderResponse> waiting(
             @RequestParam(defaultValue = "0") @Min(0) @Max(LAST_PAGE) int page,

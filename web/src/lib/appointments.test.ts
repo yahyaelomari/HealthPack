@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gatewayWith, pageOf, patientsNamed } from '../../test/gateway';
-import { type Appointment, appointment, appointmentsOf, freeWeek, isOpen, nextAppointment, practitioners, specialtyName } from './appointments';
+import { type Appointment, appointment, appointmentsOf, freeWeek, isOpen, nextAppointment, practitioners } from './appointments';
 import { dayOf } from './practice';
 import { clinicTimes } from './times';
 
@@ -89,7 +89,7 @@ describe("a patient's appointments", () => {
 });
 
 describe('a week of free times', () => {
-  const paris = clinicTimes('Europe/Paris');
+  const paris = clinicTimes('Europe/Paris', 'en-GB');
   const slot = (start: string) => ({ start, end: start });
 
   it("has seven days, sorted by the clinic's calendar", async () => {
@@ -139,7 +139,6 @@ describe('practitioners', () => {
 
     expect(await practitioners()).toMatchObject({ ok: true, data: [{ fullName: 'Dr Lena Moreau' }] });
     expect(gateway.asked()[0]).toBe('GET /api/v1/practitioners?size=100&sort=fullName&sort=id');
-    expect(specialtyName('GENERAL_PRACTICE')).toBe('General practice');
   });
 
   it('see their day with the names of the patients', async () => {

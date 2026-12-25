@@ -1,10 +1,10 @@
 .dialog {
-  max-width: 32rem;
-  padding: 1.75rem;
+  max-width: 40rem;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  color: var(--ink);
   border: 0;
-  border-radius: var(--radius);
-  background: var(--paper);
-  color: inherit;
+  border-radius: 24px;
+  font-size: 1.125rem;
 }
 
 .dialog[open] {
@@ -13,9 +13,30 @@
 }
 
 .dialog::backdrop {
-  background: rgb(23 48 43 / 60%);
+  background: url('/zellige/dark.svg') center / 15rem;
 }
 
-.phone {
+.dialog h2 {
+  font-size: clamp(1.625rem, 1.2rem + 2vw, 2.125rem);
+}
+
+.phones,
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem 1.5rem;
+}
+
+.phones a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ink);
+  font-weight: 600;
   white-space: nowrap;
+}
+
+.answers {
+  gap: 0.625rem;
+  margin-top: 0.5rem;
 }

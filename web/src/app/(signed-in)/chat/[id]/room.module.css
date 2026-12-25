@@ -1,61 +1,85 @@
 .room {
   display: grid;
-  gap: 0.6rem;
+  gap: 1.125rem;
 }
 
-.state,
-.typing {
-  min-height: 1.6rem;
-  color: var(--muted);
+.state {
+  font-weight: 500;
+}
+
+.state[data-here='true'] {
+  color: var(--emerald);
 }
 
 .log {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  height: 55vh;
-  min-height: 16rem;
+  height: clamp(20rem, 55vh, 40rem);
   margin: 0;
-  padding: 1.1rem;
+  padding: clamp(0.875rem, 2.5vw, 1.5rem);
   overflow-y: auto;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: var(--hair);
+  border-radius: var(--round);
+}
+
+/* A short conversation stands at the bottom, next to where one writes */
+.log > ol {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+  margin: auto 0 0;
+  padding: 0;
   list-style: none;
 }
 
 .mine,
 .theirs {
-  max-width: min(34rem, 85%);
-  padding: 0.6rem 0.9rem;
-  border-radius: var(--radius);
+  display: grid;
+  gap: 0.125rem;
+  max-width: min(36rem, 88%);
+  padding: 0.875rem 1.125rem;
+  border-radius: 18px;
 }
 
 .mine {
   align-self: flex-end;
-  background: var(--teal-pale);
+  background: var(--action);
+  border-end-end-radius: 4px;
+  color: var(--paper);
 }
 
 .theirs {
   align-self: flex-start;
-  background: var(--background);
+  background: var(--paper);
+  border-end-start-radius: 4px;
 }
 
 .mine > p,
 .theirs > p {
+  font-size: 1.125rem;
+  line-height: 1.45;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 .mine small,
 .theirs small {
+  font-size: 0.9375rem;
+}
+
+.theirs small {
   color: var(--muted);
 }
 
 .who {
-  color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
+}
+
+.typing {
+  color: var(--muted);
+  font-weight: 500;
 }
 
 .older,
@@ -66,50 +90,105 @@
   text-align: center;
 }
 
-.mine .refused {
-  color: var(--danger);
+.refused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
 }
 
 .refused button {
+  min-height: 2.75rem;
   padding: 0;
   background: none;
   border: 0;
-  color: inherit;
-  font: inherit;
   font-weight: 600;
   text-decoration: underline;
+  text-underline-offset: 0.18em;
   cursor: pointer;
 }
 
+.mine :focus-visible {
+  outline-color: var(--paper);
+}
+
 .sources {
-  margin: 0.4rem 0;
-  padding-left: 1.1rem;
-  font-size: 0.95rem;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.375rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sources li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.sources a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.sources q {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.source {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: var(--saffron);
+  clip-path: polygon(
+    98% 50%,
+    84% 64%,
+    84% 84%,
+    64% 84%,
+    50% 98%,
+    36% 84%,
+    16% 84%,
+    16% 64%,
+    2% 50%,
+    16% 36%,
+    16% 16%,
+    36% 16%,
+    50% 2%,
+    64% 16%,
+    84% 16%,
+    84% 36%
+  );
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 .failed {
-  padding: 0.8rem 1.1rem;
-  background: var(--warning-pale);
-  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem 1.125rem;
+  background: var(--saffron-pale);
+  border-radius: var(--round);
+}
+
+.about {
+  color: var(--muted);
 }
 
 .writer {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: 0.4rem 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
 }
 
-.writer label {
-  grid-column: 1 / -1;
-  font-weight: 600;
-}
-
-.writer textarea {
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  background: var(--paper);
-  border: 1px solid var(--muted);
-  border-radius: var(--radius);
-  resize: vertical;
+.writer > div {
+  flex: 1 1 20rem;
 }

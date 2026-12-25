@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { hold, release } from '@/app/(signed-in)/book/actions';
 import type { Problem } from '@/lib/answer';
+import { act, render, screen, waitFor, within } from '../../test/react';
 import { SlotPicker } from './slot-picker';
 
 const refresh = vi.fn();
@@ -39,7 +39,7 @@ const keptFor = (seconds: number) => ({
 });
 
 async function pickNine() {
-  await userEvent.click(screen.getByRole('button', { name: 'Thu 24 Dec, 9:00' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Thu 24 Dec at 9:00' }));
   return screen.findByRole('dialog');
 }
 
@@ -55,8 +55,8 @@ describe('the free times', () => {
     show();
 
     expect(screen.getAllByRole('button').map((one) => one.getAttribute('aria-label'))).toEqual([
-      'Thu 24 Dec, 9:00',
-      'Thu 24 Dec, 9:30',
+      'Thu 24 Dec at 9:00',
+      'Thu 24 Dec at 9:30',
     ]);
     expect(screen.getByText('Nothing free')).toBeInTheDocument();
   });
@@ -65,7 +65,7 @@ describe('the free times', () => {
     vi.mocked(hold).mockResolvedValue({ ok: false, problem: problem(409, 'That slot was just taken') });
     show();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Thu 24 Dec, 9:00' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Thu 24 Dec at 9:00' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('That slot was just taken');
     expect(refresh).toHaveBeenCalledOnce();
@@ -79,7 +79,7 @@ describe('a picked time', () => {
 
     const dialog = await pickNine();
     expect(hold).toHaveBeenCalledWith('p1', HELD);
-    expect(dialog).toHaveAccessibleName('Thu 24 Dec, 9:00');
+    expect(dialog).toHaveAccessibleName('Thu 24 Dec at 9:00');
     expect(within(dialog).getByRole('timer')).toHaveTextContent(/Kept for you for [45]:\d\d/);
     await userEvent.type(within(dialog).getByRole('textbox'), 'A cough');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Book this time' }));

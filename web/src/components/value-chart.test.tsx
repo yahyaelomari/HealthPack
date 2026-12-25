@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
+import { fireEvent, render, screen } from '../../test/react';
 import { type Point, ValueChart } from './value-chart';
 
 const DAY = 86_400_000;
@@ -9,10 +9,11 @@ const point = (id: string, day: number, value: number, outside = false): Point =
   id,
   time: day * DAY,
   value,
+  text: String(value),
   day: `Day ${day}`,
   axisDay: `D${day}`,
   words: outside ? 'Above normal' : 'Normal',
-  outside,
+  tone: outside ? 'saffron' : 'emerald',
 });
 const POINTS = [point('a', 0, 4.1), point('b', 5, 4.4), point('c', 10, 6.9, true)];
 

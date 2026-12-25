@@ -1,0 +1,111 @@
+/* Somebody who also works at night has a longer day, which scrolls by itself */
+.scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.week {
+  width: 100%;
+  min-width: 35rem;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0 0.5rem;
+}
+
+.names {
+  width: 7.25rem;
+}
+
+.week :is(th, td) {
+  padding: 0;
+}
+
+.week th {
+  font-weight: 600;
+  text-align: start;
+}
+
+.week thead td {
+  color: var(--muted);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.week tbody td {
+  height: 2.75rem;
+  background: var(--ground);
+}
+
+.week td:first-of-type {
+  border-start-start-radius: 8px;
+  border-end-start-radius: 8px;
+}
+
+.week td:last-of-type {
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+}
+
+.week tbody .off {
+  padding: 0 0.875rem;
+  color: var(--muted);
+}
+
+.period {
+  container-type: inline-size;
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  padding: 0;
+  overflow: hidden;
+  background: var(--emerald);
+  color: var(--paper);
+  border: 0;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.period:hover {
+  background: var(--emerald-light);
+}
+
+.period[aria-pressed='true'] {
+  background: var(--saffron);
+  color: var(--ink);
+}
+
+.period:focus-visible {
+  outline-offset: -3px;
+}
+
+.whole {
+  display: none;
+}
+
+/* When there is room for both, and not only for the beginning */
+@container (width >= 7rem) {
+  .whole {
+    display: inline;
+  }
+
+  .begin {
+    display: none;
+  }
+}
+
+@media (width < 40rem) {
+  .week {
+    min-width: 18.5rem;
+  }
+
+  .names {
+    width: 6rem;
+  }
+
+  .week thead td {
+    font-size: 0.85rem;
+  }
+}

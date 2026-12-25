@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { findPatient, goTo, newPatient, newPractitioner, part, type Patient, prescribe, startVisit } from '../clinic';
+import { findPatient, newPatient, newPractitioner, openTab, part, type Patient, prescribe, startVisit } from '../clinic';
 import { expect, pharmacist, test } from '../people';
 
 const TAKEN = 'nitroglycerin 0.4 MG Sublingual Tablet';
@@ -25,7 +25,7 @@ test('4 A prescription: two drugs that don’t go together, and one hand-out', a
   });
 
   await test.step('and goes through with a reason', async () => {
-    await prescriptions.getByLabel('Why is it needed anyway?').fill(REASON);
+    await prescriptions.getByLabel('If you prescribe it anyway: why?').fill(REASON);
     await prescriptions.getByRole('button', { name: 'Prescribe it in spite of the danger' }).click();
     await expect(prescriptions.getByRole('status').filter({ hasText: `Prescribed: ${DANGEROUS}` })).toBeVisible();
     await expect(saved).toContainText(`Prescribed in spite of another drug: ${REASON}`);
@@ -34,20 +34,20 @@ test('4 A prescription: two drugs that don’t go together, and one hand-out', a
   await test.step('the pharmacist reads the reason, and hands it out once with two clicks', async () => {
     const counter = await enter(pharmacist);
     const drug = await openDrug(counter, patient);
-    await expect(drug).toContainText('The first time, 2 refills left');
+    await expect(drug).toContainText(/The first time.*2 refills left/);
     await expect(drug).toContainText(REASON);
     await drug.getByRole('button', { name: `Hand out ${DANGEROUS}` }).dblclick();
     await expect(counter.getByRole('status')).toHaveText(`Handed out: ${DANGEROUS}`);
-    await expect(drug).toContainText('Handed out once before, 2 refills left');
+    await expect(drug).toContainText(/Handed out once before.*2 refills left/);
 
     // Not only on this page: also when somebody looks again
-    await counter.getByRole('button', { name: 'Next patient' }).click();
-    await expect(await openDrug(counter, patient)).toContainText('Handed out once before, 2 refills left');
+    await counter.getByRole('button', { name: 'Somebody else' }).click();
+    await expect(await openDrug(counter, patient)).toContainText(/Handed out once before.*2 refills left/);
   });
 
   await test.step('the patient sees the drug, and not the note between professionals', async () => {
     const patientsPage = await enter(patient.login);
-    await goTo(patientsPage, 'Prescriptions');
+    await openTab(patientsPage, 'Prescriptions');
     await expect(patientsPage.getByRole('heading', { name: DANGEROUS })).toBeVisible();
     await expect(patientsPage.getByText(REASON)).toBeHidden();
   });
@@ -55,6 +55,6 @@ test('4 A prescription: two drugs that don’t go together, and one hand-out', a
 
 async function openDrug(counter: Page, patient: Patient) {
   await findPatient(counter, patient);
-  await counter.getByRole('button', { name: `Open the prescriptions of ${patient.name}` }).click();
+  await counter.getByRole('button', { name: `Show the prescriptions of ${patient.name}` }).click();
   return counter.getByRole('listitem').filter({ has: counter.getByRole('heading', { name: DANGEROUS }) });
 }

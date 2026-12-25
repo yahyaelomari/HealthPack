@@ -6,6 +6,7 @@ import type { Answer, Problem } from '@/lib/answer';
 import type { Slot } from '@/lib/appointments';
 import { answerTo, scheduling } from '@/lib/gateway';
 import { me } from '@/lib/me';
+import { ownProblem } from '@/lib/problems';
 
 // Anyone with a login can call these with anything in them. The services check every value,
 // and whose appointment it is comes from the login, never from the form.
@@ -35,7 +36,7 @@ export async function book(practitionerId: string, slot: Slot, form: FormData): 
     return who.problem;
   }
   if (!who.data.patientId) {
-    return { status: 403, detail: 'This login is not linked to a patient.', correlationId: null };
+    return ownProblem(403, 'notLinked');
   }
   const reason = String(form.get('reason') ?? '').trim();
   const answer = await answerTo(

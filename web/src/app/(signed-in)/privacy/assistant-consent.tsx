@@ -1,57 +1,53 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useTranslations } from 'use-intl';
 import button from '@/components/button.module.css';
 import { ProblemNote } from '@/components/problem-note';
+import { STAR, Star } from '@/components/star';
 import { decideAboutAssistant } from './actions';
 import styles from './privacy.module.css';
 
+const POINTS = ['reads', 'sent', 'kept', 'change'] as const;
+
 /** Says what is true now, and offers the other choice. `since` is null when the patient never decided. */
 export function AssistantConsent({ granted, since }: Readonly<{ granted: boolean; since: string | null }>) {
+  const t = useTranslations('patient.privacy');
   const [problem, decide, busy] = useActionState(decideAboutAssistant, null);
   return (
     <section className={styles.card} aria-labelledby="assistant">
-      <h2 id="assistant">The AI assistant</h2>
-      <p>
-        You can ask it about your lab reports and other documents, and it shows where in a document each answer comes
-        from. It is a computer program and can be wrong. It doesn’t replace your practitioner.
-      </p>
-      <h3>If you allow it</h3>
-      <ul>
-        <li>It reads the documents the clinic keeps for you, and nobody else’s.</li>
-        <li>
-          The text of your documents and your questions are sent to the companies that run the AI, Anthropic and Voyage
-          AI. A program first takes out your name, date of birth and contact details. It finds nearly all of them, but
-          it can miss one.
-        </li>
-        <li>Anthropic keeps what it was sent for up to 30 days, to find misuse. Nobody can take that back earlier.</li>
-        <li>
-          You can change your mind at any time. The assistant then stops at once and deletes everything it had read and
-          noted. Your documents stay, and so does your conversation with it in the chat. Only you can open that.
-        </li>
-      </ul>
-      <form className={styles.decision} action={decide}>
-        <p role="status" className={granted ? styles.allowed : styles.notAllowed}>
-          {stateOf(granted, since)}
+      <Star icon="assistant" tone="white" edge="cobalt" size={120} />
+      <div className={styles.words}>
+        <h2 id="assistant">{t('assistant')}</h2>
+        <p role="status" className={styles.state}>
+          {granted && t('allowedSince', { moment: since ?? '' })}
+          {!granted && (since ? t('notAllowedSince', { moment: since }) : t('never'))}
         </p>
-        <button
-          className={granted ? button.danger : button.main}
-          type="submit"
-          name="decision"
-          value={granted ? 'withdraw' : 'allow'}
-          disabled={busy}
-        >
-          {granted ? 'Stop allowing it' : 'Allow the assistant'}
-        </button>
-      </form>
-      {problem && <ProblemNote problem={problem} />}
+        <p className={styles.text}>{t('text')}</p>
+        <h3>{t('ifAllowed')}</h3>
+        <ul className={styles.points}>
+          {POINTS.map((point) => (
+            <li key={point}>
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <path d={STAR} />
+              </svg>
+              <span>{t(`points.${point}`)}</span>
+            </li>
+          ))}
+        </ul>
+        <form action={decide}>
+          <button
+            className={`${granted ? button.danger : button.main} ${button.big}`}
+            type="submit"
+            name="decision"
+            value={granted ? 'withdraw' : 'allow'}
+            disabled={busy}
+          >
+            {t(granted ? 'stop' : 'allow')}
+          </button>
+        </form>
+        {problem && <ProblemNote problem={problem} />}
+      </div>
     </section>
   );
-}
-
-function stateOf(granted: boolean, since: string | null): string {
-  if (granted) {
-    return `Allowed since ${since}`;
-  }
-  return since ? `Not allowed since ${since}` : 'Not allowed. It can’t read anything of yours.';
 }

@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import button from '@/components/button.module.css';
+import { type ReactNode, useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { Icon } from '@/components/icon';
 import { goLive } from '@/lib/live';
 import { ticket } from './chat/actions';
 import { type Dangerous, dangerousIn } from './lab-alert-action';
@@ -18,6 +19,7 @@ interface Alert {
  * message that has to arrive; this one is only faster.
  */
 export function LabAlerts({ address }: Readonly<{ address: string }>) {
+  const t = useTranslations('doctor.alert');
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [loggedOut, setLoggedOut] = useState(false);
 
@@ -45,28 +47,33 @@ export function LabAlerts({ address }: Readonly<{ address: string }>) {
   }, [address]);
 
   const seen = (id: string) => setAlerts((before) => before.filter(({ labOrderId }) => labOrderId !== id));
+  const who = (chunks: ReactNode) => <bdi>{chunks}</bdi>;
   // Always there, because screen readers only announce what changes inside
   return (
-    <div role="alert" className={styles.alerts}>
+    <div role="alert">
       {loggedOut && (
-        <p className={styles.alert}>
-          Your login has ended, so dangerous lab results don’t show up here. Load the page again to log in.
-        </p>
+        <div className={styles.alert}>
+          <Icon name="alert" size={30} />
+          <p className={styles.words}>{t('loggedOut')}</p>
+        </div>
       )}
       {alerts.map(({ labOrderId, dangerous }) => (
         <section key={labOrderId} className={styles.alert}>
-          <div>
-            <h2>Dangerous lab result{dangerous?.patientName && `: ${dangerous.patientName}`}</h2>
-            {dangerous?.values.map(({ id, inWords }) => (
-              <p key={id}>{inWords}</p>
+          <Icon name="alert" size={30} />
+          <div className={styles.words}>
+            <h2>{dangerous?.patientName ? t.rich('titleFor', { name: dangerous.patientName, who }) : t('title')}</h2>
+            {dangerous?.values.map(({ id, name, measured, meaning }) => (
+              <p key={id}>
+                {t.rich('value', { name, value: measured, meaning, ltr: (chunks) => <bdi dir="ltr">{chunks}</bdi> })}
+              </p>
             ))}
           </div>
           <div className={styles.steps}>
-            <Link className={button.danger} href={`/results/${labOrderId}`}>
-              Open the report
+            <Link className={styles.open} href={`/results/${labOrderId}`}>
+              {t('open')}
             </Link>
-            <button className={button.quiet} type="button" onClick={() => seen(labOrderId)}>
-              I have seen it
+            <button className={styles.seen} type="button" onClick={() => seen(labOrderId)}>
+              {t('seen')}
             </button>
           </div>
         </section>

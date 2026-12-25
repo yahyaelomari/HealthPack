@@ -1,21 +1,9 @@
 import type { components } from '@/api/lab';
+import type { IconName } from '@/components/icon';
+import type { Tone } from '@/components/star';
+import type { Speak } from '@/words/speak';
 
-type Order = components['schemas']['LabOrderResponse'];
 type Value = components['schemas']['LabResultResponse'];
-
-const STATUS: Record<Order['status'], string> = {
-  ORDERED: 'Waiting for the laboratory',
-  RESULTED: 'The results are here',
-  CANCELLED: 'Cancelled',
-};
-
-const FLAG: Record<NonNullable<Value['flag']>, string> = {
-  NORMAL: 'Normal',
-  LOW: 'Below normal',
-  HIGH: 'Above normal',
-  CRITICAL_LOW: 'Far below normal',
-  CRITICAL_HIGH: 'Far above normal',
-};
 
 /** GraphQL sends decimal numbers as text. */
 interface Range {
@@ -23,20 +11,35 @@ interface Range {
   referenceHigh: number | string | null;
 }
 
-export const statusInWords = (status: Order['status']): string => STATUS[status];
-
 /** Nothing when nobody can say. That isn't the same as normal. */
-export const flagInWords = (flag: Value['flag']): string => (flag ? FLAG[flag] : 'No normal range given');
+export const flagInWords = (flag: Value['flag'], t: Speak): string => t(flag ? `flag.${flag}` : 'flag.none');
 
 export const isCritical = (flag: Value['flag']): boolean => flag === 'CRITICAL_LOW' || flag === 'CRITICAL_HIGH';
 
-/** "3.5 to 5.1", "up to 5.2", "from 60", or nothing */
-export function normalRange({ referenceLow: low, referenceHigh: high }: Range) {
+export const isOutside = (flag: Value['flag']): boolean => flag !== null && flag !== 'NORMAL';
+
+/** "3.5 to 5.1", "up to 5.2", "from 60", or nothing. `say` writes the numbers. */
+export function normalRange(
+  { referenceLow: low, referenceHigh: high }: Range,
+  t: Speak,
+  say: (value: number | string) => string,
+): string | null {
   if (low !== null && high !== null) {
-    return `${low} to ${high}`;
+    return t('range.between', { low: say(low), high: say(high) });
   }
   if (high !== null) {
-    return `up to ${high}`;
+    return t('range.upTo', { high: say(high) });
   }
-  return low === null ? null : `from ${low}`;
+  return low === null ? null : t('range.from', { low: say(low) });
+}
+
+/** The colour and the drawing of a value: how far it is from normal can be seen before it is read. */
+export function lookOfFlag(flag: Value['flag']): { icon: IconName; tone: Tone } {
+  if (flag === null) {
+    return { icon: 'question', tone: 'pale' };
+  }
+  if (isCritical(flag)) {
+    return { icon: 'attention', tone: 'red' };
+  }
+  return flag === 'NORMAL' ? { icon: 'check', tone: 'emerald' } : { icon: 'attention', tone: 'saffron' };
 }

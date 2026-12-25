@@ -34,7 +34,7 @@ write_realm() { # domain, folder, secret of the services, secret of the laborato
         | if .clientId == "healthpack-services" then .secret = env.SERVICES_SECRET
         elif .clientId == "healthpack-laboratory" then .secret = env.LABORATORY_SECRET
         elif .clientId == "healthpack-web" then
-          .redirectUris = [$app + "/login/callback"] | .webOrigins = [$app]
+          .baseUrl = $app + "/" | .redirectUris = [$app + "/login/callback"] | .webOrigins = [$app]
           | .attributes["post.logout.redirect.uris"] = $app + "/"
         else . end)' ../keycloak/healthpack-realm.json > "$2/healthpack-realm.json"
   chmod 644 "$2/healthpack-realm.json"   # Keycloak runs as another user. The folder above is closed

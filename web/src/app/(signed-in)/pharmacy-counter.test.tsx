@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PatientSummary } from '@/lib/practice';
+import { render, screen } from '../../../test/react';
 import { searchPatients } from './patient-search-action';
 import { handOut, type OpenPrescription, openPrescriptions } from './pharmacy-actions';
 import { PharmacyCounter } from './pharmacy-counter';
@@ -30,16 +30,18 @@ const prescription = (over: Partial<OpenPrescription> = {}) =>
     refillsLeft: 2,
     timesDispensed: 0,
     overrideReason: null,
+    issuedAt: '2026-12-22T10:00:00Z',
+    practitionerName: 'Dr Lena Moreau',
     ...over,
   }) as OpenPrescription;
 
 const problem = (status: number, detail: string) => ({ status, detail, correlationId: null });
 
 async function openPat() {
-  render(<PharmacyCounter />);
+  render(<PharmacyCounter zone="UTC" />);
   await userEvent.type(screen.getByLabelText('Last name'), 'Jones');
   await userEvent.click(screen.getByRole('button', { name: 'Search' }));
-  await userEvent.click(await screen.findByRole('button', { name: /prescriptions of Pat Jones, born 1980-02-01/ }));
+  await userEvent.click(await screen.findByRole('button', { name: /prescriptions of Pat Jones. Born 1 Feb 1980/ }));
   await screen.findByRole('heading', { name: 'Pat Jones' });
 }
 
@@ -48,13 +50,15 @@ const handOutButton = () => screen.getByRole('button', { name: 'Hand out lisinop
 beforeEach(() => {
   vi.mocked(handOut).mockReset().mockResolvedValue(null);
   vi.mocked(openPrescriptions).mockReset().mockResolvedValue({ ok: true, data: [prescription()] });
-  vi.mocked(searchPatients).mockReset().mockResolvedValue({ ok: true, data: { patients: [PAT], total: 1 } });
+  vi.mocked(searchPatients).mockReset().mockResolvedValue({ ok: true, data: { patients: [PAT], total: 1, today: '2026-12-24' }, asked: 'Jones' });
 });
 
 describe('at the counter of the pharmacy', () => {
   it('a prescription is handed out, and the list is loaded again', async () => {
     await openPat();
     expect(screen.getByText(/Ask for the date of birth/)).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent('Give 30, enough for 30 days. 1 tablet each morning');
+    expect(screen.getByText(/The first time/)).toHaveTextContent(/^From Dr Lena Moreau, .*22 December/);
     vi.mocked(openPrescriptions).mockResolvedValue({ ok: true, data: [] });
 
     await userEvent.click(handOutButton());
@@ -92,7 +96,8 @@ describe('at the counter of the pharmacy', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Load it again' }));
 
-    expect(await screen.findByText('Handed out once before, 1 refill left')).toBeInTheDocument();
+    expect(await screen.findByText(/Handed out once before/)).toBeInTheDocument();
+    expect(screen.getByText('1 refill left')).toBeInTheDocument();
     expect(handOutButton()).toBeInTheDocument();
   });
 
@@ -106,7 +111,7 @@ describe('at the counter of the pharmacy', () => {
 
   it('the next patient starts with an empty search', async () => {
     await openPat();
-    await userEvent.click(screen.getByRole('button', { name: 'Next patient' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Somebody else' }));
 
     expect(screen.getByLabelText('Last name')).toHaveValue('');
     expect(screen.queryByText('Pat Jones')).not.toBeInTheDocument();

@@ -1,23 +1,15 @@
-import type { Metadata } from 'next';
-import type { Practitioner } from '@/lib/appointments';
-import { specialtyName } from '@/lib/appointments';
+import { PageHead } from '@/components/page-head';
+import { titled, words } from '@/lib/words';
 import { NewPractitionerForm } from '../practitioner-forms';
 
-export const metadata: Metadata = { title: 'Register a practitioner' };
+export const generateMetadata = () => titled('practitionerNew');
 
-const SPECIALTIES: Practitioner['specialty'][] = [
-  'GENERAL_PRACTICE',
-  'CARDIOLOGY',
-  'DERMATOLOGY',
-  'PEDIATRICS',
-  'PSYCHIATRY',
-];
-
-export default function NewPractitioner() {
+export default async function NewPractitioner() {
+  const t = await words('titles');
   return (
     <>
-      <h1>Register a practitioner</h1>
-      <NewPractitionerForm specialties={SPECIALTIES.map((value) => ({ value, name: specialtyName(value) }))} />
+      <PageHead title={t('practitionerNew')} back={{ href: '/practitioners', label: t('practitioners') }} />
+      <NewPractitionerForm />
     </>
   );
 }

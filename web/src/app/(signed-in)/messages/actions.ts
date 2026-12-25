@@ -4,14 +4,13 @@ import { revalidatePath } from 'next/cache';
 import type { Answer, Problem } from '@/lib/answer';
 import { answerTo, notifications } from '@/lib/gateway';
 import { me } from '@/lib/me';
+import { ownProblem } from '@/lib/problems';
 
 /** What a browser's PushSubscription.toJSON() holds, as far as the service needs it. */
 export interface BrowserAddress {
   endpoint: string;
   keys: { p256dh: string; auth: string };
 }
-
-const NOT_LINKED: Problem = { status: 403, detail: 'This login is not linked to a patient.', correlationId: null };
 
 export type Saved = { saved: true } | { saved: false; problem: Problem };
 
@@ -76,5 +75,8 @@ async function whoseMessages(): Promise<Answer<string>> {
   if (!who.ok) {
     return who;
   }
-  return who.data.patientId ? { ok: true, data: who.data.patientId } : { ok: false, problem: NOT_LINKED };
+  if (!who.data.patientId) {
+    return { ok: false, problem: await ownProblem(403, 'notLinked') };
+  }
+  return { ok: true, data: who.data.patientId };
 }

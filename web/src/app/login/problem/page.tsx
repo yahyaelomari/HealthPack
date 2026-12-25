@@ -1,34 +1,22 @@
-import type { Metadata } from 'next';
+import button from '@/components/button.module.css';
 import { Notice } from '@/components/notice';
+import { titled, words } from '@/lib/words';
 
-export const metadata: Metadata = { title: 'Login problem' };
+export const generateMetadata = () => titled('loginProblem');
 
-const REASONS: Record<string, { title: string; text: string }> = {
-  unavailable: {
-    title: 'Logging in is not possible right now',
-    text: 'The login service does not answer. Please try again in a few minutes.',
-  },
-  expired: {
-    title: 'That login took too long',
-    text: 'For your safety a login has to be finished within half an hour, in the browser where it began.',
-  },
-};
-
-const REFUSED = {
-  title: 'You are not logged in',
-  text: 'The login was stopped, or its answer did not match. Nothing was changed.',
-};
+const KNOWN = ['unavailable', 'expired'] as const;
 
 export default async function LoginProblem({ searchParams }: PageProps<'/login/problem'>) {
   const { why } = await searchParams;
-  const reason = (typeof why === 'string' && Object.hasOwn(REASONS, why) && REASONS[why]) || REFUSED;
+  const reason = KNOWN.find((known) => known === why) ?? 'refused';
+  const t = await words('start.login');
   return (
-    <Notice title={reason.title}>
-      <p>{reason.text}</p>
-      <p>
-        {/* A plain link: the login leaves this app, which Next.js can't do within a page. */}
-        <a href="/login">Log in again</a>
-      </p>
+    <Notice title={t(`${reason}.title`)} picture="late">
+      <p>{t(`${reason}.text`)}</p>
+      {/* A plain link: the login leaves this app, which Next.js can't do within a page. */}
+      <a className={`${button.main} ${button.big}`} href="/login">
+        {t('again')}
+      </a>
     </Notice>
   );
 }

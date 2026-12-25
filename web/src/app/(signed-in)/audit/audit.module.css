@@ -2,61 +2,101 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  padding: 1rem 1.1rem;
-  background: var(--teal-pale);
-  border-radius: var(--radius);
+  gap: 1rem 1.25rem;
 }
 
-.check > div:first-child {
-  flex: 1 1 20rem;
+.finding {
+  flex: 1 1 15rem;
+  min-width: 0;
 }
 
-.check[data-broken='true'] {
-  background: var(--danger-pale);
+.finding h2 {
+  font-size: 1.5rem;
 }
 
-.check[data-broken='true'] strong {
-  color: var(--danger);
-}
-
-.form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem 1rem;
-}
-
-.form label {
+.filter {
   display: grid;
-  gap: 0.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 1rem 0.875rem;
+  align-items: end;
+  width: 100%;
+}
+
+.filter label:first-of-type {
+  grid-column: 1 / -1;
+}
+
+.filter button {
+  justify-self: start;
+}
+
+.chain {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chain li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 0.5rem;
+}
+
+/* From the tip of one tile to the tip of the next, however long the words next to it are */
+.chain li[data-chained='true']::before {
+  position: absolute;
+  inset-block: 4rem -0.5rem;
+  inset-inline-start: 2.0625rem;
+  width: 0.375rem;
+  background: var(--ink);
+  content: '';
+}
+
+.chain li > svg {
+  grid-row: 1 / span 4;
+}
+
+.chain li > :not(svg) {
+  grid-column: 2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chain strong {
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
-.form select,
-.form input {
-  min-height: 2.75rem;
-  max-width: 100%;
-  padding: 0 0.75rem;
-  background: var(--paper);
-  border: 1px solid var(--muted);
-  border-radius: var(--radius);
-  font-weight: 400;
-}
-
-.only {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
-}
-
-@media (width >= 40rem) {
-  .when {
-    white-space: nowrap;
-  }
+.chain a {
+  display: inline-block;
+  padding-block: 0.625rem;
 }
 
 .quiet {
   color: var(--muted);
+}
+
+@media (width >= 56rem) {
+  .filter {
+    grid-template-columns: minmax(0, 1fr) 13rem 13rem auto;
+  }
+
+  .filter label:first-of-type {
+    grid-column: auto;
+  }
+
+  .chain li {
+    grid-template-columns: 3.5rem minmax(0, 1fr) 13rem 10rem 11rem;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .chain li > svg,
+  .chain li > :not(svg) {
+    grid-row: auto;
+    grid-column: auto;
+  }
 }

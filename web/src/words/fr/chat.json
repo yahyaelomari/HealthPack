@@ -1,0 +1,67 @@
+{
+  "names": {
+    "assistant": "Assistant IA",
+    "practitioner": "Votre praticien",
+    "patient": "Un patient"
+  },
+  "list": {
+    "toPatient": "Écrire à un patient",
+    "none": "Aucune conversation pour l’instant.",
+    "emergency": "Personne ne surveille la messagerie toute la journée. En cas d’urgence, appelez le numéro d’urgence de votre pays.",
+    "unread": "{count, plural, one {# nouveau} other {# nouveaux}}",
+    "here": "En ligne",
+    "ended": "Terminée",
+    "assistantDoes": "Répond à partir de vos propres documents, et montre où il l’a lu",
+    "ask": "Interroger",
+    "askAssistant": "Interroger l’assistant IA"
+  },
+  "new": {
+    "title": "À qui souhaitez-vous écrire ?",
+    "about": "Les praticiens avec qui vous avez, ou avez eu, un rendez-vous.",
+    "none": "Dès que vous avez un rendez-vous, vous pouvez écrire ici à ce praticien.",
+    "write": "Écrire",
+    "writeTo": "Écrire à {name}",
+    "writeToBorn": "Écrire à {name}. {born}"
+  },
+  "room": {
+    "all": "Toutes les conversations",
+    "with": "Conversation avec {name}",
+    "state": {
+      "loggedOut": "Votre session est terminée. Rechargez la page pour vous reconnecter.",
+      "elsewhere": "C’est ouvert à trop d’endroits. Revenez à cette page pour continuer ici.",
+      "connecting": "Connexion…",
+      "connected": "Connecté",
+      "here": "En ligne",
+      "away": "N’est pas là pour le moment, et reçoit une notification quand vous écrivez",
+      "assistant": "Un programme. Il ne lit que vos propres documents, et il peut se tromper"
+    },
+    "messages": "Messages",
+    "older": "Afficher les messages plus anciens",
+    "nothing": "Rien n’a encore été écrit.",
+    "askAbout": "Posez des questions sur vos propres documents, par exemple sur le sens d’un compte rendu d’analyses. L’assistant peut se tromper, et il ne remplace pas votre praticien.",
+    "you": "Vous",
+    "onItsWay": "En cours d’envoi",
+    "notSent": "Non envoyé : {why}",
+    "again": "Réessayer",
+    "writing": "L’assistant écrit…",
+    "typing": "{name} écrit…",
+    "read": "<when>{moment}</when>, lu",
+    "sources": "Où c’est écrit",
+    "page": "Page {page} de votre document",
+    "failed": {
+      "consent": "L’assistant n’a pas le droit de lire vos documents. Vous pouvez l’autoriser dans les réglages, sous Vie privée.",
+      "limit": "C’étaient toutes les questions pour aujourd’hui. Vous pourrez en poser d’autres demain.",
+      "unavailable": "L’assistant ne peut pas répondre pour le moment. Réessayez dans quelques minutes."
+    },
+    "openPrivacy": "Ouvrir Vie privée",
+    "switchOff": "Vous pouvez désactiver l’assistant dans les <settings>réglages</settings>.",
+    "ended": "Cette conversation est terminée.",
+    "endedForPatient": "Cette conversation est terminée. Votre praticien peut la rouvrir.",
+    "yourMessage": "Votre message",
+    "yourQuestion": "Votre question",
+    "send": "Envoyer",
+    "record": "Ouvrir le dossier",
+    "end": "Terminer cette conversation",
+    "reopen": "La rouvrir"
+  }
+}

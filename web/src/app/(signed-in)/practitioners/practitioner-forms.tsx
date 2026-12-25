@@ -1,47 +1,57 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useTranslations } from 'use-intl';
 import type { components } from '@/api/scheduling';
 import button from '@/components/button.module.css';
 import styles from '@/components/fields.module.css';
+import { Icon } from '@/components/icon';
 import { ProblemNote } from '@/components/problem-note';
 import { register, saveContact } from './actions';
 
 type Schemas = components['schemas'];
 
-export function NewPractitionerForm({
-  specialties,
-}: Readonly<{ specialties: { value: Schemas['PractitionerResponse']['specialty']; name: string }[] }>) {
+const SPECIALTIES: Schemas['PractitionerResponse']['specialty'][] = [
+  'GENERAL_PRACTICE',
+  'CARDIOLOGY',
+  'DERMATOLOGY',
+  'PEDIATRICS',
+  'PSYCHIATRY',
+];
+
+export function NewPractitionerForm() {
+  const t = useTranslations();
   const [sent, send, busy] = useActionState(register, null);
   const values = sent?.values ?? {};
   return (
     <form className={styles.form} action={send}>
       <div className={styles.fields}>
         <label>
-          Name
-          <input name="fullName" defaultValue={values.fullName} maxLength={200} autoComplete="off" required />
-          <small>As patients should read it, such as Dr Lena Moreau</small>
+          {t('office.practitioner.name')}
+          <input name="fullName" defaultValue={values.fullName} maxLength={200} autoComplete="off" dir="auto" required />
+          <small>{t('office.practitioner.nameHint')}</small>
         </label>
         <label>
-          Specialty
+          {t('office.practitioner.specialty')}
           <select key={values.specialty} name="specialty" defaultValue={values.specialty}>
-            {specialties.map(({ value, name }) => (
+            {SPECIALTIES.map((value) => (
               <option key={value} value={value}>
-                {name}
+                {t(`specialty.${value}`)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Registration number
-          <input name="npi" defaultValue={values.npi} maxLength={20} autoComplete="off" required />
-          <small>The NPI, or the number of the medical council</small>
+          {t('office.practitioner.npi')}
+          <input name="npi" defaultValue={values.npi} maxLength={20} autoComplete="off" dir="ltr" required />
+          <small>{t('office.practitioner.npiHint')}</small>
         </label>
       </div>
       {sent?.problem && <ProblemNote problem={sent.problem} />}
       <div className={styles.end}>
         <button className={button.main} type="submit" disabled={busy}>
-          Register
+          <Icon name="check" />
+          {t('office.form.register')}
         </button>
       </div>
     </form>
@@ -52,42 +62,45 @@ export function ContactForm({
   id,
   contact,
 }: Readonly<{ id: string; contact: Schemas['PractitionerContactResponse'] }>) {
+  const t = useTranslations();
   const [sent, send, busy] = useActionState(saveContact.bind(null, id), null);
   return (
     <form className={styles.form} action={send} aria-labelledby="contact">
-      <h2 id="contact">Where messages go</h2>
-      <p>A dangerous lab value is sent here at any hour. Patients never see this.</p>
+      <h2 id="contact">{t('office.contact.title')}</h2>
+      <p>{t('office.contact.about')}</p>
       <div className={styles.fields}>
         <label>
-          Email
+          {t('office.form.email')}
           <input
             name="email"
             type="email"
             defaultValue={sent?.values.email ?? contact.email ?? ''}
             maxLength={254}
             autoComplete="off"
+            dir="ltr"
             required
           />
         </label>
         <label>
-          Phone
+          {t('office.form.phone')}
           <input
             name="phone"
             type="tel"
             defaultValue={sent?.values.phone ?? contact.phone ?? ''}
             pattern="\+[1-9][0-9 \(\)\.\-]{6,30}"
-            title="With the country, such as +212 600 000000"
+            title={t('office.contact.phoneHint')}
             autoComplete="off"
+            dir="ltr"
           />
-          <small>With the country, such as +212 600 000000</small>
+          <small>{t('office.contact.phoneHint')}</small>
         </label>
       </div>
       {sent?.problem && <ProblemNote problem={sent.problem} />}
       <div className={styles.end}>
         <button className={button.main} type="submit" disabled={busy}>
-          Save
+          {t('common.save')}
         </button>
-        <p role="status">{sent?.saved && !busy && 'Saved'}</p>
+        <p role="status">{sent?.saved && !busy && t('common.saved')}</p>
       </div>
     </form>
   );

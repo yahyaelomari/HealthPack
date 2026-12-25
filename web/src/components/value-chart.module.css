@@ -2,10 +2,6 @@
   display: grid;
   gap: 0.75rem;
   margin: 0;
-  padding: 1.25rem;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
 }
 
 .chart figcaption {
@@ -23,11 +19,15 @@
   color: var(--muted);
 }
 
-/* The width comes from the page and never from the drawing inside, which follows it */
+/*
+ * The width comes from the page and never from the drawing inside, which follows it. Time runs from left to right in
+ * every language, as on a monitor.
+ */
 .plot {
   min-width: 0;
   overflow: hidden;
   border-radius: 4px;
+  direction: ltr;
 }
 
 .plot svg {
@@ -37,18 +37,23 @@
 }
 
 .normal {
-  fill: var(--teal-pale);
+  fill: var(--emerald-pale);
 }
 
 .grid {
-  stroke: var(--line);
-  stroke-width: 1;
+  stroke: var(--hair);
+  stroke-width: 1.5;
 }
 
 .label,
 .tick {
   fill: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
+}
+
+.label {
+  fill: var(--emerald);
+  font-weight: 600;
 }
 
 .tick {
@@ -62,22 +67,26 @@
 
 .line {
   fill: none;
-  stroke: var(--teal);
-  stroke-width: 2;
+  stroke: var(--action);
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.dot,
-.outside {
+.star {
+  fill: var(--action);
   stroke: var(--paper);
-  stroke-width: 2;
+  stroke-width: 8;
 }
 
-.dot {
-  fill: var(--teal);
+.star[data-tone='saffron'] {
+  fill: var(--saffron);
 }
 
-.outside {
-  fill: var(--danger);
+.star[data-tone='red'] {
+  fill: var(--red);
+}
+
+.star[data-tone='pale'] {
+  fill: var(--field);
 }

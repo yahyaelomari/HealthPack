@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import type { Problem } from '@/lib/answer';
 import { freeWeek, type Practitioner, type Slot } from '@/lib/appointments';
-import { type ClinicTimes, parseDay, plusDays, shortDay } from '@/lib/times';
+import { clock } from '@/lib/clock';
+import { parseDay, plusDays } from '@/lib/times';
+import { words } from '@/lib/words';
 import button from './button.module.css';
 import { ProblemNote } from './problem-note';
 import { SlotPicker } from './slot-picker';
@@ -13,7 +15,6 @@ interface Props {
   practitioner: Practitioner;
   /** From the address bar, so it can be anything */
   from: unknown;
-  times: ClinicTimes;
   hrefFor: (day: string) => string;
   finish: (practitionerId: string, slot: Slot, form: FormData) => Promise<Problem | undefined>;
   finishLabel: string;
@@ -21,7 +22,9 @@ interface Props {
 }
 
 /** One week of a practitioner's free times, with the way to the weeks around it. */
-export async function WeekPicker({ practitioner, from, times, hrefFor, finish, finishLabel, asksForReason }: Props) {
+export async function WeekPicker({ practitioner, from, hrefFor, finish, finishLabel, asksForReason }: Props) {
+  const [t, times] = await Promise.all([words('weeks'), clock()]);
+  const { shortDay } = times;
   const today = times.isoDay(new Date());
   const asked = parseDay(from) ?? today;
   const first = asked < today ? today : asked;
@@ -30,25 +33,25 @@ export async function WeekPicker({ practitioner, from, times, hrefFor, finish, f
 
   return (
     <div className={styles.week}>
-      <nav className={styles.weeks} aria-label="Weeks">
+      <nav className={styles.weeks} aria-label={t('label')}>
         {first > today && (
           <Link className={button.quiet} href={hrefFor(before < today ? today : before)}>
-            Earlier
+            {t('earlier')}
           </Link>
         )}
         <h2>
-          {shortDay(first)} to {shortDay(plusDays(first, WEEK - 1))}
+          {t('range', { from: shortDay(first), until: shortDay(plusDays(first, WEEK - 1)) })}
         </h2>
         <Link className={button.quiet} href={hrefFor(plusDays(first, WEEK))}>
-          Later
+          {t('later')}
         </Link>
       </nav>
       {week.ok ? (
         <>
           {week.data.nextFree && (
             <p>
-              Nothing is free this week. <Link href={hrefFor(week.data.nextFree)}>Go to {shortDay(week.data.nextFree)}</Link>,
-              the next day with a free time.
+              {t('full')}{' '}
+              <Link href={hrefFor(week.data.nextFree)}>{t('next', { day: shortDay(week.data.nextFree) })}</Link>
             </p>
           )}
           <SlotPicker

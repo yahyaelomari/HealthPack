@@ -1,21 +1,63 @@
 :root {
-  --ink: #17302b;
-  --muted: #51655f;
-  --line: #d5dfdc;
-  --paper: #ffffff;
-  --background: #f3f6f5;
-  --teal: #0f6b5c;
-  --teal-dark: #0a4f44;
-  --teal-pale: #e2f0ed;
-  --danger: #a3261b;
-  --danger-pale: #fbeceb;
-  --warning: #7a4a00;
-  --warning-pale: #fdf3e0;
+  --emerald: #0b5d48;
+  --emerald-light: #0f7359;
+  --cobalt: #2340a7;
+  --saffron: #f4b61f;
+  --red: #b8321c;
+  --red-dark: #8c2413;
+  --ink: #0c2620;
 
+  --paper: #ffffff;
+  --ground: #eef4f1;
+  --emerald-pale: #dceee7;
+  --cobalt-pale: #e1e8fb;
+  --saffron-pale: #fff3d0;
+  --red-pale: #fbe3dd;
+
+  --muted: #3d5750;
+  --line: #c9d6d1;
+  --hair: #dfe8e4;
+  --field: #7d938c;
+
+  /* Each role has a colour. These are for whoever isn't logged in, and for a practitioner. */
+  --role: var(--emerald);
+  --on-role: var(--paper);
+  --role-line: #7fb5a4;
+  --action: var(--emerald);
+  --action-dark: #083f31;
+  --wall: url('/zellige/doctor.svg');
+
+  --round: 20px;
   --radius: 10px;
-  --page: 64rem;
+  --page: 75rem;
+  --side: max(3vw, 1rem);
 
   color-scheme: light;
+}
+
+[data-role='patient'] {
+  --role: var(--cobalt);
+  --role-line: #8fa3e6;
+  --action: var(--cobalt);
+  --action-dark: #172c78;
+  --wall: url('/zellige/patient.svg');
+}
+
+[data-role='pharmacist'] {
+  --role: var(--saffron);
+  --on-role: var(--ink);
+  --role-line: var(--ink);
+  --action: var(--ink);
+  --action-dark: #000000;
+  --wall: url('/zellige/pharmacist.svg');
+}
+
+[data-role='admin'] {
+  --role: var(--ink);
+  --role-line: #6f8a83;
+  --action: var(--ink);
+  --action-dark: #000000;
+  --wall: url('/zellige/admin.svg');
 }
 
 *,
@@ -26,27 +68,47 @@
 
 body {
   margin: 0;
-  background: var(--background);
+  background: var(--ground);
   color: var(--ink);
-  font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  font-family: 'Readex Pro Variable', 'Segoe UI', Tahoma, system-ui, sans-serif;
   font-size: 1.0625rem;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 h1,
 h2,
 h3 {
   margin: 0;
+  font-weight: 700;
   line-height: 1.2;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.1rem);
+  font-size: clamp(2rem, 1.4rem + 2vw, 2.625rem);
+  letter-spacing: -0.015em;
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: 1.4375rem;
+}
+
+h3 {
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+/* Arabic letters hold on to each other, and need more room above and below. */
+:lang(ar) {
+  letter-spacing: 0;
+}
+
+:lang(ar) body {
+  line-height: 1.65;
+}
+
+:lang(ar) :is(h1, h2, h3) {
+  line-height: 1.4;
 }
 
 p {
@@ -54,7 +116,7 @@ p {
 }
 
 a {
-  color: var(--teal-dark);
+  color: var(--action);
   text-underline-offset: 0.18em;
 }
 
@@ -66,8 +128,14 @@ textarea {
   color: inherit;
 }
 
+/* Numbers of a table or a scale stand below each other. */
+table,
+time {
+  font-variant-numeric: tabular-nums;
+}
+
 :focus-visible {
-  outline: 3px solid var(--teal);
+  outline: 3px solid var(--action);
   outline-offset: 2px;
 }
 

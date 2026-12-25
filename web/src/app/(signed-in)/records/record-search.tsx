@@ -1,15 +1,17 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'use-intl';
 import button from '@/components/button.module.css';
 import { PatientSearch } from '../patient-search';
 
 export function RecordSearch() {
+  const t = useTranslations('doctor.find');
   return (
     <PatientSearch
-      actionFor={({ id, fullName, birthDate }) => (
-        <Link className={button.quiet} href={`/records/${id}`} aria-label={`Record of ${fullName}, born ${birthDate}`}>
-          Open the record
+      actionFor={({ id, fullName }, born) => (
+        <Link className={button.main} href={`/records/${id}`} aria-label={t('openOf', { name: fullName, born })}>
+          {t('open')}
         </Link>
       )}
     />

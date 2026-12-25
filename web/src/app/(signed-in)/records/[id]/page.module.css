@@ -1,8 +1,4 @@
-.closed {
-  padding: 1rem 1.25rem;
-  font-weight: 600;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-left: 0.4rem solid currentcolor;
-  border-radius: var(--radius);
+/* A number with hyphens would be broken at one of them, and read in the wrong order in Arabic */
+.number {
+  white-space: nowrap;
 }

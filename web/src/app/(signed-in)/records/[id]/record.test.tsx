@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ValueCourse } from '@/components/value-course';
+import { renderPage, screen, within } from '../../../../../test/react';
 import { gatewayWith, me } from '../../../../../test/gateway';
 import OwnRecord from '../../record/page';
 import Record from './page';
@@ -74,19 +73,20 @@ const params = (more: object = {}) => ({
 it('shows a practitioner everything on one page, and where to go on', async () => {
   gateway = await answering();
 
-  render(await Record(params()));
+  await renderPage(Record(params()));
 
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pat Jones');
-  expect(screen.getByText(/^Born 17 May 1990, \d+ years old\. Record P-2026-000117$/)).toBeInTheDocument();
+  expect(screen.getByText(/^Born/)).toHaveTextContent(/^Born 17 May 1990, \d+ years old\. Record P-2026-000117$/);
   expect(screen.getByText('Record a death')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Start a visit' })).toHaveAttribute('href', '/visits/new?patient=x1');
   const values = part('Lab values');
   expect(values.getByRole('link', { name: 'Potassium' })).toHaveAttribute('href', '/records/x1/values/2823-3');
   expect(values.getByText('Far above normal')).toBeInTheDocument();
   expect(values.getByText(/Normal: 3.5 to 5.1/)).toBeInTheDocument();
-  expect(part('Drugs taken now').getByText(/Lasts until .*, 1 refill left/)).toBeInTheDocument();
-  expect(part('Drugs taken now').getByText('Not picked up yet, no refills left')).toBeInTheDocument();
-  expect(part('Coming up').getByText('Dr Lena Moreau')).toBeInTheDocument();
+  const [lisinopril, metformin] = part('Drugs taken now').getAllByRole('listitem');
+  expect(lisinopril).toHaveTextContent(/^lisinopril 10 MG.*Lasts until .*15 January.*1 refill left$/);
+  expect(metformin).toHaveTextContent(/^metformin 500 MG.*Not picked up yet.*No refills left$/);
+  expect(part('Coming up').getByText(/Dr Lena Moreau/)).toBeInTheDocument();
   expect(part('What happened lately').getByRole('link')).toHaveAttribute('href', '/visits/e1');
   expect(screen.getByText('Listens to x1')).toBeInTheDocument();
 });
@@ -97,7 +97,7 @@ it.each([
 ])('starts no visit for a patient who $what, and still shows the record', async ({ over, says }) => {
   gateway = await answering({ closed: true, ...over });
 
-  render(await Record(params()));
+  await renderPage(Record(params()));
 
   expect(screen.getByText(says)).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Start a visit' })).not.toBeInTheDocument();
@@ -108,7 +108,7 @@ it.each([
 it('shows the patient the same, without what only a practitioner can open', async () => {
   gateway = await answering();
 
-  render(await OwnRecord());
+  await renderPage(OwnRecord());
 
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your record');
   expect(part('Lab values').getByRole('link')).toHaveAttribute('href', '/results/values/2823-3');
@@ -122,11 +122,11 @@ it('shows the rest when one part is missing, and says so when a part is empty', 
     { message: 'Lab results can’t be read right now', path: ['patient', 'labValues'] },
   ]);
 
-  render(await Record(params()));
+  await renderPage(Record(params()));
 
   expect(part('Lab values').getByRole('alert')).toHaveTextContent('Lab results can’t be read right now');
   expect(part('Drugs taken now').getByText('None.')).toBeInTheDocument();
-  expect(part('Coming up').getByText('Check-up')).toBeInTheDocument();
+  expect(part('Coming up').getByText(/Check-up/)).toBeInTheDocument();
 });
 
 it('shows a practitioner one value over time', async () => {
@@ -134,8 +134,7 @@ it('shows a practitioner one value over time', async () => {
     'GET /api/v1/lab-results': { body: { content: [], page: { size: 100, number: 0, totalElements: 0, totalPages: 0 } } },
   });
 
-  const { props } = await ValueOverTime(params());
-  render(await ValueCourse(props));
+  await renderPage(ValueOverTime(params()));
 
   expect(screen.getByRole('link', { name: 'Back to the record' })).toHaveAttribute('href', '/records/x1');
   expect(gateway.asked()[0]).toContain('patientId=x1&code=2823-3');
@@ -144,7 +143,7 @@ it('shows a practitioner one value over time', async () => {
 it('is nothing for a login without a patient', async () => {
   gateway = await gatewayWith({ 'GET /api/v1/identity/me': me({ roles: ['ADMIN'], patientId: null }) });
 
-  render(await OwnRecord());
+  await renderPage(OwnRecord());
 
   expect(screen.getByRole('heading')).toHaveTextContent('This page is for patients');
 });

@@ -1,9 +1,10 @@
-import type { Metadata } from 'next';
+import { settings } from '@/lib/settings';
+import { titled } from '@/lib/words';
 import { PharmacyCounter } from '../pharmacy-counter';
 
-export const metadata: Metadata = { title: 'Hand out' };
+export const generateMetadata = () => titled('counter');
 
 /** The start of a pharmacist. */
 export default function Counter() {
-  return <PharmacyCounter />;
+  return <PharmacyCounter zone={settings().clinicTimeZone} />;
 }

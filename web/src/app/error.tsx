@@ -1,23 +1,23 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import button from '@/components/button.module.css';
 import { Notice } from '@/components/notice';
 
 /** For bugs. What a service refuses is shown in its place on the page, not here. */
 export default function UnexpectedError({ error, retry }: Readonly<{ error: Error & { digest?: string }; retry: () => void }>) {
+  const t = useTranslations();
   return (
-    <Notice title="This page could not be shown">
-      <p>Something went wrong on our side. Trying again often helps.</p>
+    <Notice title={t('start.broken.title')} picture="fallen">
+      <p>{t('start.broken.text')}</p>
+      <button className={`${button.main} ${button.big}`} type="button" onClick={retry}>
+        {t('start.broken.again')}
+      </button>
       {error.digest && (
-        <p>
-          Reference for the help desk: <code>{error.digest}</code>
-        </p>
+        <small>
+          {t('problem.reference')} <code dir="ltr">{error.digest}</code>
+        </small>
       )}
-      <p>
-        <button className={button.main} type="button" onClick={retry}>
-          Try again
-        </button>
-      </p>
     </Notice>
   );
 }

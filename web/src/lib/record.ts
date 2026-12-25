@@ -1,7 +1,8 @@
 import 'server-only';
 import type { ResultOf } from 'gql.tada';
-import type { Answer, Problem } from './answer';
+import type { Answer } from './answer';
 import { ask, graphql } from './bff';
+import { ownProblem } from './problems';
 
 const RECORD = graphql(`
   query Record($id: ID!) {
@@ -66,12 +67,6 @@ type Parts = 'upcomingAppointments' | 'prescriptions' | 'labValues' | 'timeline'
 /** Each part comes from a service of its own, and says for itself when that one doesn't answer. */
 export type PatientRecord = Omit<Patient, Parts> & { [P in Parts]: Answer<NonNullable<Patient[P]>> };
 
-const UNEXPLAINED: Problem = {
-  status: 500,
-  detail: 'This part can’t be shown right now. Please try again.',
-  correlationId: null,
-};
-
 /** Everything about a patient, with one question instead of five. */
 export async function recordOf(id: string): Promise<Answer<PatientRecord>> {
   const answer = await ask(RECORD, { id });
@@ -80,11 +75,12 @@ export async function recordOf(id: string): Promise<Answer<PatientRecord>> {
   }
   const { data, problems } = answer.data;
   const { patient } = data;
+  const unexplained = await ownProblem(500, 'partMissing');
   if (!patient) {
-    return { ok: false, problem: problems['patient'] ?? UNEXPLAINED };
+    return { ok: false, problem: problems['patient'] ?? unexplained };
   }
   const part = <T>(name: Parts, found: T | null): Answer<T> =>
-    found === null ? { ok: false, problem: problems[`patient.${name}`] ?? UNEXPLAINED } : { ok: true, data: found };
+    found === null ? { ok: false, problem: problems[`patient.${name}`] ?? unexplained } : { ok: true, data: found };
   return {
     ok: true,
     data: {

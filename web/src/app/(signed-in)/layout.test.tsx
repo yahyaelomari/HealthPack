@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { me } from '@/lib/me';
+import { me, type Role } from '@/lib/me';
 import { type Settings, settings } from '@/lib/settings';
+import { renderPage, screen } from '../../../test/react';
 import SignedIn from './layout';
 
 vi.mock('@/lib/me', () => ({ me: vi.fn() }));
@@ -10,7 +10,7 @@ vi.mock('@/lib/settings', () => ({ settings: vi.fn() }));
 vi.mock('@/components/navigation', () => ({ Navigation: () => null }));
 vi.mock('./lab-alerts', () => ({ LabAlerts: () => null }));
 
-const page = async () => render(await SignedIn({ children: 'What the page shows' }));
+const page = () => renderPage(SignedIn({ children: 'What the page shows' }));
 
 describe('every page', () => {
   beforeEach(() => {
@@ -36,6 +36,23 @@ describe('every page', () => {
 
     expect(screen.queryByRole('note')).toBeNull();
     expect(screen.getByText('What the page shows')).toBeTruthy();
+  });
+
+  it.each([
+    [['PATIENT'], 'patient'],
+    [['PATIENT', 'PRACTITIONER'], 'practitioner'],
+    [['PHARMACIST'], 'pharmacist'],
+    [['ADMIN', 'PATIENT'], 'admin'],
+  ] as [Role[], string][])('has the colours of what somebody does here: %s', async (roles, colours) => {
+    vi.mocked(settings).mockReturnValue({} as Settings);
+    vi.mocked(me).mockResolvedValue({
+      ok: true,
+      data: { subject: 's1', username: 'x', roles, patientId: null, practitionerId: null },
+    });
+
+    await page();
+
+    expect(screen.getByRole('main').closest('[data-role]')?.getAttribute('data-role')).toBe(colours);
   });
 
   it('says in the preview that it is one, and leads out of it', async () => {

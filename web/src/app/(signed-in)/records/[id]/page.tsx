@@ -1,16 +1,22 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import button from '@/components/button.module.css';
+import { Card, Row } from '@/components/card';
+import { Icon } from '@/components/icon';
 import { LiveRecord } from '@/components/live-record';
+import { PageHead } from '@/components/page-head';
 import { PatientRecordView } from '@/components/patient-record';
 import { ProblemNote } from '@/components/problem-note';
-import { recordOf } from '@/lib/record';
-import { settings } from '@/lib/settings';
-import { ageOn, clinicTimes, dateOnly } from '@/lib/times';
+import { NameStar, Star, toneOf } from '@/components/star';
+import { clock } from '@/lib/clock';
+import { type PatientRecord, recordOf } from '@/lib/record';
+import { ageOn, type ClinicTimes } from '@/lib/times';
+import { allWords, titled } from '@/lib/words';
+import type { Speak } from '@/words/speak';
+import { WriteTo } from '../../chat/chat-buttons';
 import styles from './page.module.css';
 import { RecordDeath } from './record-death';
 
-export const metadata: Metadata = { title: 'Record' };
+export const generateMetadata = () => titled('patientRecord');
 
 /** What a practitioner reads before and during a visit. */
 export default async function Record({ params }: PageProps<'/records/[id]'>) {
@@ -19,36 +25,62 @@ export default async function Record({ params }: PageProps<'/records/[id]'>) {
   if (!answer.ok) {
     return <ProblemNote problem={answer.problem} />;
   }
+  const [t, times] = await Promise.all([allWords(), clock()]);
   const { firstName, lastName, mrn, birthDate, deceasedOn, closed } = answer.data;
-  const today = clinicTimes(settings().clinicTimeZone).isoDay(new Date());
+  const name = `${firstName} ${lastName}`;
+  const today = times.isoDay(new Date());
+  const born =
+    birthDate &&
+    (deceasedOn
+      ? t('age.born', { date: times.dateOnly(birthDate) })
+      : t('age.bornAndAge', {
+          date: times.dateOnly(birthDate),
+          age: t('age.years', { years: ageOn(today, birthDate) }),
+        }));
   return (
     <>
-      <div>
-        <h1>
-          {firstName} {lastName}
-        </h1>
-        <p>
-          {birthDate && `Born ${dateOnly(birthDate)}${deceasedOn ? '' : `, ${ageOn(today, birthDate)}`}. `}
-          {mrn && `Record ${mrn}`}
-        </p>
-      </div>
-      {closed ? (
-        <p className={styles.closed}>
-          {deceasedOn
-            ? `Died on ${dateOnly(deceasedOn)}${birthDate ? `, ${ageOn(deceasedOn, birthDate)}` : ''}.`
-            : 'This record is closed.'}{' '}
-          Nothing new can be recorded.
-        </p>
-      ) : (
-        <p>
-          <Link className={button.main} href={`/visits/new?patient=${id}`}>
-            Start a visit
-          </Link>
-        </p>
+      <PageHead
+        back={{ href: '/records', label: t('doctor.record.other') }}
+        lead={<NameStar name={name} tone={toneOf(id)} size={104} />}
+        title={name}
+        about={
+          <>
+            {born && `${born}. `}
+            {mrn && <span className={styles.number}>{t('age.record', { mrn })}</span>}
+          </>
+        }
+      >
+        {!closed && (
+          <>
+            <Link className={`${button.main} ${button.big}`} href={`/visits/new?patient=${id}`}>
+              <Icon name="stethoscope" />
+              {t('doctor.record.start')}
+            </Link>
+            <WriteTo whom={{ patientId: id }} label={t('doctor.record.write')} about={t('doctor.record.writeTo', { name })} />
+          </>
+        )}
+      </PageHead>
+      {closed && (
+        <Card shade="saffron">
+          <Row>
+            <Star icon="lock" tone="saffron" size={44} />
+            <strong>{whyClosed(answer.data, t, times)}</strong>
+          </Row>
+        </Card>
       )}
       <LiveRecord patientId={id} />
       <PatientRecordView record={answer.data} valuesAt={`/records/${id}/values`} visitsAt="/visits" />
-      {!deceasedOn && <RecordDeath id={id} name={`${firstName} ${lastName}`} today={today} />}
+      {!deceasedOn && <RecordDeath id={id} name={name} today={today} />}
     </>
   );
+}
+
+function whyClosed({ deceasedOn, birthDate }: PatientRecord, t: Speak, times: ClinicTimes): string {
+  if (!deceasedOn) {
+    return t('doctor.record.closed');
+  }
+  const date = times.dateOnly(deceasedOn);
+  return birthDate
+    ? t('doctor.record.diedAged', { date, age: t('age.years', { years: ageOn(deceasedOn, birthDate) }) })
+    : t('doctor.record.died', { date });
 }

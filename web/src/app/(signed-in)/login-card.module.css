@@ -1,0 +1,19 @@
+.state {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* The card has room around it already */
+.state > form {
+  padding: 0;
+}
+
+.user {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.user code {
+  display: block;
+}

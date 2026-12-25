@@ -1,15 +1,22 @@
-import type { Metadata } from 'next';
+import Link from 'next/link';
+import button from '@/components/button.module.css';
+import { Card, Row } from '@/components/card';
+import type { IconName } from '@/components/icon';
 import { NotLinked } from '@/components/not-linked';
+import { PageHead } from '@/components/page-head';
 import { Pager } from '@/components/pager';
 import { ProblemNote } from '@/components/problem-note';
+import { Refills } from '@/components/refills';
+import { Star, type Tone } from '@/components/star';
+import { RecordTabs } from '@/components/tabs';
+import { clock } from '@/lib/clock';
 import { me } from '@/lib/me';
 import { pageNumber } from '@/lib/pages';
-import { prescriptionsOf, stateInWords } from '@/lib/prescriptions';
-import { settings } from '@/lib/settings';
-import { clinicTimes } from '@/lib/times';
+import { type Prescription, prescriptionsOf, stateInWords } from '@/lib/prescriptions';
+import { allWords, titled } from '@/lib/words';
 import styles from './page.module.css';
 
-export const metadata: Metadata = { title: 'Your prescriptions' };
+export const generateMetadata = () => titled('prescriptions');
 
 export default async function Prescriptions({ searchParams }: PageProps<'/prescriptions'>) {
   const [who, { page }] = await Promise.all([me(), searchParams]);
@@ -19,38 +26,89 @@ export default async function Prescriptions({ searchParams }: PageProps<'/prescr
   if (!who.data.patientId) {
     return <NotLinked roles={who.data.roles} />;
   }
-  const answer = await prescriptionsOf(who.data.patientId, pageNumber(page));
+  const [answer, t] = await Promise.all([prescriptionsOf(who.data.patientId, pageNumber(page)), allWords()]);
   if (!answer.ok) {
     return <ProblemNote problem={answer.problem} />;
   }
   const { prescriptions, page: shown, totalPages } = answer.data;
-  const times = clinicTimes(settings().clinicTimeZone);
   return (
     <>
-      <h1>Your prescriptions</h1>
+      <PageHead title={t('patient.record.title')} />
+      <RecordTabs current="/prescriptions" />
       {prescriptions.length === 0 ? (
-        <p>There is nothing here yet. When a practitioner prescribes something, you find it here.</p>
+        <Card>
+          <p>{t('patient.prescriptions.none')}</p>
+        </Card>
       ) : (
         <ul className={styles.list}>
           {prescriptions.map((one) => (
-            <li key={one.id} data-status={one.status.toLowerCase()}>
-              <div className={styles.head}>
-                <h2>{one.display}</h2>
-                <p className={styles.state}>{stateInWords(one)}</p>
-              </div>
-              <p className={styles.dosage}>{one.dosage}</p>
-              {one.status === 'CANCELLED' && one.cancelReason && <p>Reason: {one.cancelReason}</p>}
-              <p className={styles.origin}>
-                {one.practitionerName ? `From ${one.practitionerName}, ` : 'From '}
-                {times.day(one.issuedAt)}. Enough for {one.daysSupply === 1 ? '1 day' : `${one.daysSupply} days`} each
-                time.
-              </p>
+            <li key={one.id}>
+              <Drug prescription={one} />
             </li>
           ))}
         </ul>
       )}
-      <p>Questions about a medicine, or side effects? Ask your practitioner or the pharmacist before you stop it.</p>
+      <Card>
+        <Row>
+          <Star icon="question" tone="saffron" size={52} />
+          <p className={styles.questions}>{t('patient.prescriptions.questions')}</p>
+          <Link className={button.quiet} href="/chat/new">
+            {t('patient.write')}
+          </Link>
+        </Row>
+      </Card>
       <Pager page={shown} totalPages={totalPages} hrefFor={(number) => `/prescriptions?page=${number}`} />
     </>
+  );
+}
+
+function lookOf({ status, timesDispensed }: Prescription): { icon: IconName; tone: Tone } {
+  switch (status) {
+    case 'ACTIVE':
+      return { icon: 'pill', tone: timesDispensed === 0 ? 'saffron' : 'emerald' };
+    case 'COMPLETED':
+      return { icon: 'check', tone: 'pale' };
+    case 'CANCELLED':
+      return { icon: 'cross', tone: 'pale' };
+  }
+}
+
+async function Drug({ prescription }: Readonly<{ prescription: Prescription }>) {
+  const [t, times] = await Promise.all([allWords(), clock()]);
+  const { display, dosage, status, timesDispensed, refillsLeft, cancelReason, practitionerName, issuedAt, daysSupply } =
+    prescription;
+  // The first time isn't a refill
+  const left = status === 'ACTIVE' && timesDispensed === 0 ? refillsLeft + 1 : refillsLeft;
+  return (
+    <Card>
+      <div className={styles.drug}>
+        <Star {...lookOf(prescription)} size={68} />
+        <div>
+          <h2>
+            <bdi>{display}</bdi>
+          </h2>
+          <p className={status === 'CANCELLED' ? styles.gone : undefined}>
+            <bdi>{dosage}</bdi>
+          </p>
+        </div>
+      </div>
+      <p className={styles.state}>{stateInWords(prescription, t)}</p>
+      {status !== 'CANCELLED' && (
+        <Refills used={timesDispensed} left={left} label={t('patient.prescriptions.stars', { left })} />
+      )}
+      {status === 'CANCELLED' && cancelReason && <p>{t('common.reason', { reason: cancelReason })}</p>}
+      <div className={styles.origin}>
+        <p>
+          {practitionerName && (
+            <>
+              <bdi>{practitionerName}</bdi>
+              {t('common.comma')}
+            </>
+          )}
+          {times.day(issuedAt)}
+        </p>
+        <p>{t('patient.prescriptions.days', { days: daysSupply })}</p>
+      </div>
+    </Card>
   );
 }

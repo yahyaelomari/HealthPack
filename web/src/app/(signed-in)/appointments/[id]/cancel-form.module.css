@@ -1,0 +1,4 @@
+/* Next to the other buttons while it is closed, and a row of its own with the question in it */
+.cancel[open] {
+  flex: 1 1 100%;
+}

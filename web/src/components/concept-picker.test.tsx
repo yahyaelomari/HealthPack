@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { findConcepts } from '@/lib/concepts';
+import { render, screen } from '../../test/react';
 import { ConceptPicker } from './concept-picker';
 
 vi.mock('@/lib/concepts', () => ({ findConcepts: vi.fn() }));

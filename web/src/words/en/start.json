@@ -1,0 +1,132 @@
+{
+  "parts": {
+    "label": "On this page",
+    "pieces": "What each piece does",
+    "try": "Try it",
+    "contact": "Contact"
+  },
+  "title": "Fifteen pieces, one hospital",
+  "about": "Appointments, lab results and prescriptions usually live in systems that don’t talk. In HealthPack each is a piece of its own, and they fit.",
+  "enter": "Walk in",
+  "wall": "A wall of Moroccan zellige whose last tiles are still being laid",
+  "piece": {
+    "gateway": {
+      "name": "The door",
+      "does": "Checks who you are"
+    },
+    "identity": {
+      "name": "Permission",
+      "does": "Who may see which record"
+    },
+    "patient": {
+      "name": "Patients",
+      "does": "Who they are"
+    },
+    "scheduling": {
+      "name": "Appointments",
+      "does": "Nobody gets the same time twice"
+    },
+    "clinical": {
+      "name": "Visits",
+      "does": "What the doctor found"
+    },
+    "lab": {
+      "name": "Laboratory",
+      "does": "Values, and alarms"
+    },
+    "pharmacy": {
+      "name": "Pharmacy",
+      "does": "Drugs that don’t go together"
+    },
+    "billing": {
+      "name": "Invoices",
+      "does": "Cards and insurance"
+    },
+    "terminology": {
+      "name": "Medical codes",
+      "does": "75,000 diagnoses"
+    },
+    "bff": {
+      "name": "One question",
+      "does": "Asks all the others at once"
+    },
+    "document": {
+      "name": "Documents",
+      "does": "Signed PDFs"
+    },
+    "notification": {
+      "name": "Notices",
+      "does": "Email, SMS, phone"
+    },
+    "audit": {
+      "name": "The logbook",
+      "does": "Shows every later change"
+    },
+    "chat": {
+      "name": "Chat",
+      "does": "Live, both ways"
+    },
+    "ai": {
+      "name": "Assistant",
+      "does": "Reads only your papers"
+    }
+  },
+  "who": {
+    "title": "Who are you today?",
+    "preview": "A preview with invented people. What you do as one of them, the others see. It stays in this browser and is gone after a day.",
+    "demo": "A demo with invented people. What you do as one of them, the others see.",
+    "password": "Everybody has this password:",
+    "login": "Login:",
+    "bothSides": "To see the chat from both sides, log in as the doctor here and as the patient in a private window.",
+    "othersRead": "Others can read what you write, so don’t type anything real. Everything is thrown away regularly.",
+    "doctor": {
+      "name": "The doctor",
+      "does": "See today’s appointments, write a visit, order tests and prescribe"
+    },
+    "patient": {
+      "name": "The patient",
+      "does": "Book an appointment, and read a year of visits, lab results and prescriptions"
+    },
+    "pharmacist": {
+      "name": "The pharmacist",
+      "does": "Find a patient’s prescriptions and hand out what is due"
+    },
+    "admin": {
+      "name": "The administrator",
+      "does": "Register people, check and issue invoices, and see who changed what"
+    }
+  },
+  "before": {
+    "title": "The real system is asleep",
+    "what": "What you see next is only the front end, with simulated data. The real one, with its 15 services and their databases, runs on my computer when somebody asks for it.",
+    "try": "You can try everything here. It stays in this browser and is gone after a day.",
+    "ask": "Would you like to try the real one? Write to me or call, and I’ll switch it on:",
+    "understood": "I understand, open the preview",
+    "contact": "Contact me"
+  },
+  "notFound": {
+    "title": "This piece is missing",
+    "text": "There is no such page. The address may be old, or have a typing mistake.",
+    "home": "Go to the start page"
+  },
+  "broken": {
+    "title": "Something fell off the wall",
+    "text": "This page could not be shown, and it’s our fault. Trying again often helps.",
+    "again": "Try again"
+  },
+  "login": {
+    "unavailable": {
+      "title": "Logging in is not possible right now",
+      "text": "The login service does not answer. Please try again in a few minutes."
+    },
+    "expired": {
+      "title": "That login took too long",
+      "text": "For your safety a login has to be finished within half an hour, in the browser where it began."
+    },
+    "refused": {
+      "title": "You are not logged in",
+      "text": "The login was stopped, or its answer did not match. Nothing was changed."
+    },
+    "again": "Log in again"
+  }
+}

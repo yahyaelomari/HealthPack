@@ -68,10 +68,11 @@ describe('what I write', () => {
   });
 
   it('can be refused, and sent again', () => {
-    const refused = after(start, written, { type: 'refused', clientId: 'c1', detail: 'Too fast' });
-    expect(refused.drafts[0]?.refused).toBe('Too fast');
+    const problem = { status: 429, detail: 'Too fast', correlationId: null };
+    const refused = after(start, written, { type: 'refused', clientId: 'c1', problem });
+    expect(refused.drafts[0]?.refused).toEqual(problem);
     expect(after(refused, { type: 'again', clientId: 'c1' }).drafts[0]?.refused).toBeNull();
-    expect(after(start, { type: 'refused', clientId: 'other', detail: 'x' })).toEqual(start);
+    expect(after(start, { type: 'refused', clientId: 'other', problem })).toEqual(start);
   });
 });
 

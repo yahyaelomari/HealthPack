@@ -1,20 +1,21 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import button from '@/components/button.module.css';
+import { Icon, type IconName } from '@/components/icon';
 import { ProblemNote } from '@/components/problem-note';
+import { NameStar, Star, type Tone } from '@/components/star';
 import type { Answer } from '@/lib/answer';
-import { statusInWords } from '@/lib/lab-words';
-import { settings } from '@/lib/settings';
-import { clinicTimes, dateOnly } from '@/lib/times';
+import { clock, figures } from '@/lib/clock';
+import { named } from '@/lib/terms';
 import { unitInWords } from '@/lib/units';
-import { CONDITION_STATUS, PRIORITIES, VISIT_STATUS, VISIT_TYPES } from '@/lib/visit-words';
 import { visitRecord } from '@/lib/visits';
+import { allWords, titled } from '@/lib/words';
 import { cancelPrescription, cancelTest, cancelVisit } from '../actions';
 import { Diagnose, Finish, Measure, OrderTest, Resolve, WithReason } from './forms';
 import { Prescribe } from './prescribe';
 import styles from './visit.module.css';
 
-export const metadata: Metadata = { title: 'Visit' };
+export const generateMetadata = () => titled('visit');
 
 /** Where a practitioner writes down a visit while it goes on. Afterwards it can only be read. */
 export default async function Visit({ params }: PageProps<'/visits/[id]'>) {
@@ -23,107 +24,165 @@ export default async function Visit({ params }: PageProps<'/visits/[id]'>) {
   if (!answer.ok) {
     return <ProblemNote problem={answer.problem} />;
   }
+  const [t, times, say] = await Promise.all([allWords(), clock(), figures()]);
   const { encounter, patientName, observations, conditions, labOrders, prescriptions } = answer.data;
   const { type, status, startedAt, reason, cancelReason } = encounter;
   const isOpen = status === 'IN_PROGRESS';
-  const times = clinicTimes(settings().clinicTimeZone);
+  const name = patientName ?? t('common.nameMissing');
+  const officialName = (display: string) => named(display, (term) => t(`terms.${term}`));
   return (
     <>
-      <h1>{patientName ?? 'A patient whose name can’t be shown right now'}</h1>
-      <div>
-        <p>
-          {VISIT_TYPES[type]}, {times.day(startedAt)} at {times.time(startedAt)}. {VISIT_STATUS[status]}.
-        </p>
-        {reason && <p>Reason: {reason}</p>}
-        {cancelReason && <p>Cancelled because: {cancelReason}</p>}
-        <p>
-          <Link href={`/records/${encounter.patientId}`}>Open the record</Link>
-        </p>
+      <div className={styles.top}>
+        <NameStar name={name} tone="saffron" size={88} />
+        <div className={styles.about}>
+          <h1>{name}</h1>
+          <p>
+            {t('doctor.visit.about', {
+              type: t(`visitType.${type}`),
+              when: t('common.at', { day: times.day(startedAt), time: times.time(startedAt) }),
+              status: t(`visitStatus.${status}`),
+            })}
+          </p>
+          {reason && <p>{t('common.reason', { reason })}</p>}
+          {cancelReason && <p>{t('doctor.visit.cancelled', { reason: cancelReason })}</p>}
+        </div>
+        <div className={styles.steps}>
+          <Link className={styles.record} href={`/records/${encounter.patientId}`}>
+            {t('doctor.visit.record')}
+          </Link>
+          {isOpen && (
+            // Down to where it says what follows, because there is no way back
+            <a className={styles.finish} href="#finish">
+              <Icon name="check" />
+              {t('doctor.visit.finish')}
+            </a>
+          )}
+        </div>
       </div>
-      <Part title="Measurements" answer={observations} none="Nothing measured." form={isOpen && <Measure id={id} />}>
-        {(one) => (
-          <li key={one.id}>
-            <span>{one.display}</span>
-            <strong>
-              {one.value} {unitInWords(one.unit)}
-            </strong>
-          </li>
-        )}
-      </Part>
-      <Part title="Diagnoses" answer={conditions} none="No diagnosis." form={isOpen && <Diagnose id={id} />}>
-        {(one) => (
-          <li key={one.id}>
-            <span>
-              {one.display}
-              {one.onsetDate && <small>since {dateOnly(one.onsetDate)}</small>}
-            </span>
-            <span>{CONDITION_STATUS[one.clinicalStatus]}</span>
-            {one.clinicalStatus !== 'RESOLVED' && <Resolve id={one.id} about={one.display} />}
-          </li>
-        )}
-      </Part>
-      <Part title="Lab tests" answer={labOrders} none="No test ordered." form={isOpen && <OrderTest id={id} />}>
-        {(one) => (
-          <li key={one.id}>
-            <span>
-              {one.display}
-              <small>
-                {PRIORITIES[one.priority]}
-                {one.cancelReason && `. ${one.cancelReason}`}
-              </small>
-            </span>
-            <span>{statusInWords(one.status)}</span>
-            {one.status === 'ORDERED' && (
-              <WithReason
-                action={cancelTest.bind(null, one.id)}
-                open="Cancel"
-                about={one.display}
-                question="Why is the test not needed?"
-                submit="Cancel the test"
-              />
-            )}
-          </li>
-        )}
-      </Part>
-      <Part
-        title="Prescriptions"
-        answer={prescriptions}
-        none="Nothing prescribed."
-        form={isOpen && <Prescribe id={id} />}
-      >
-        {(one) => (
-          <li key={one.id}>
-            <span>
-              {one.display}
-              <small>
-                {one.dosage}. {one.quantity} for {one.daysSupply} {one.daysSupply === 1 ? 'day' : 'days'},{' '}
-                {one.refills === 0 ? 'no refills' : `${one.refills} ${one.refills === 1 ? 'refill' : 'refills'}`}
-                {one.overrideReason && `. Prescribed in spite of another drug: ${one.overrideReason}`}
-                {one.cancelReason && `. Cancelled: ${one.cancelReason}`}
-              </small>
-            </span>
-            {one.status === 'ACTIVE' && (
-              <WithReason
-                action={cancelPrescription.bind(null, one.id)}
-                open="Cancel"
-                about={one.display}
-                question="Why should the patient stop? They can read this."
-                submit="Cancel the prescription"
-              />
-            )}
-          </li>
-        )}
-      </Part>
+      <div className={styles.parts}>
+        <Part
+          title={t('doctor.measure.title')}
+          icon="heart"
+          tone="cobalt"
+          answer={observations}
+          none={t('doctor.measure.none')}
+          form={isOpen && <Measure id={id} />}
+        >
+          {(one) => (
+            <li key={one.id}>
+              <strong className={styles.what}>{officialName(one.display)}</strong>
+              <bdi className={styles.value} dir="ltr">
+                <strong>{say(one.value)}</strong> {unitInWords(one.unit)}
+              </bdi>
+            </li>
+          )}
+        </Part>
+        <Part
+          title={t('record.diagnoses')}
+          icon="book"
+          tone="emerald"
+          answer={conditions}
+          none={t('doctor.diagnose.none')}
+          form={isOpen && <Diagnose id={id} />}
+        >
+          {(one) => (
+            <li key={one.id}>
+              <span className={styles.what}>
+                <strong>
+                  <bdi>{one.display}</bdi>
+                </strong>
+                {one.onsetDate && <small>{t('doctor.diagnose.since', { date: times.dateOnly(one.onsetDate) })}</small>}
+              </span>
+              <span className={styles.state}>{t(`conditionStatus.${one.clinicalStatus}`)}</span>
+              {one.clinicalStatus !== 'RESOLVED' && <Resolve id={one.id} about={one.display} />}
+            </li>
+          )}
+        </Part>
+        <Part
+          title={t('doctor.order.title')}
+          icon="flask"
+          tone="red"
+          answer={labOrders}
+          none={t('doctor.order.none')}
+          form={isOpen && <OrderTest id={id} />}
+        >
+          {(one) => (
+            <li key={one.id}>
+              <span className={styles.what}>
+                <strong>
+                  <bdi>{officialName(one.display)}</bdi>
+                </strong>
+                <small>
+                  {t(`priority.${one.priority}`)}. {t(`labStatus.${one.status}`)}
+                </small>
+                {one.cancelReason && <small dir="auto">{one.cancelReason}</small>}
+              </span>
+              {one.status === 'RESULTED' && (
+                <Link
+                  className={button.quiet}
+                  href={`/results/${one.id}`}
+                  aria-label={t('common.of', { name: t('doctor.order.values'), value: officialName(one.display) })}
+                >
+                  {t('doctor.order.values')}
+                </Link>
+              )}
+              {one.status === 'ORDERED' && (
+                <WithReason
+                  action={cancelTest.bind(null, one.id)}
+                  open={t('doctor.order.cancel')}
+                  about={officialName(one.display)}
+                  question={t('doctor.order.why')}
+                  submit={t('doctor.order.submit')}
+                />
+              )}
+            </li>
+          )}
+        </Part>
+        <Part
+          title={t('doctor.drug.title')}
+          icon="pill"
+          tone="saffron"
+          answer={prescriptions}
+          none={t('doctor.drug.none')}
+          form={isOpen && <Prescribe id={id} />}
+        >
+          {(one) => (
+            <li key={one.id}>
+              <span className={styles.what}>
+                <strong>
+                  <bdi>{one.display}</bdi>
+                </strong>
+                <small>
+                  <bdi>{one.dosage}</bdi>.{' '}
+                  {t('doctor.drug.supply', { quantity: one.quantity, days: one.daysSupply, refills: one.refills })}
+                </small>
+                {one.overrideReason && <small>{t('doctor.drug.inSpite', { reason: one.overrideReason })}</small>}
+                {one.cancelReason && <small>{t('doctor.drug.cancelled', { reason: one.cancelReason })}</small>}
+              </span>
+              {one.status === 'ACTIVE' && (
+                <WithReason
+                  action={cancelPrescription.bind(null, one.id)}
+                  isGrave
+                  open={t('doctor.drug.stop')}
+                  about={one.display}
+                  question={t('doctor.drug.why')}
+                  submit={t('doctor.drug.submit')}
+                />
+              )}
+            </li>
+          )}
+        </Part>
+      </div>
       {isOpen && (
-        <div className={styles.end}>
-          <Finish id={id} />
+        <div className={styles.end} id="finish">
+          <p>{t('doctor.visit.last')}</p>
           <WithReason
             action={cancelVisit.bind(null, id)}
-            open="This visit didn’t happen"
-            about="this visit"
-            question="What happened instead?"
-            submit="Cancel the visit"
+            open={t('doctor.visit.never')}
+            question={t('doctor.visit.neverWhy')}
+            submit={t('doctor.visit.neverSubmit')}
           />
+          <Finish id={id} />
         </div>
       )}
     </>
@@ -132,12 +191,16 @@ export default async function Visit({ params }: PageProps<'/visits/[id]'>) {
 
 function Part<T>({
   title,
+  icon,
+  tone,
   answer,
   none,
   form,
   children,
 }: Readonly<{
   title: string;
+  icon: IconName;
+  tone: Tone;
   answer: Answer<T[]>;
   none: string;
   form: ReactNode;
@@ -145,9 +208,12 @@ function Part<T>({
 }>) {
   return (
     <section className={styles.part} aria-label={title}>
-      <h2>{title}</h2>
+      <div className={styles.title}>
+        <Star icon={icon} tone={tone} size={56} />
+        <h2>{title}</h2>
+      </div>
       {!answer.ok && <ProblemNote problem={answer.problem} />}
-      {answer.ok && answer.data.length === 0 && !form && <p>{none}</p>}
+      {answer.ok && answer.data.length === 0 && !form && <p className={styles.none}>{none}</p>}
       {answer.ok && answer.data.length > 0 && <ul>{answer.data.map(children)}</ul>}
       {form}
     </section>

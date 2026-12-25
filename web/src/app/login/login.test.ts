@@ -166,6 +166,7 @@ describe('logging out', () => {
     expect(whereTo(response).href).toContain(`${keycloak.url}/logout?`);
     expect(whereTo(response).searchParams.get('id_token_hint')).toBe('id-1');
     expect(whereTo(response).searchParams.get('post_logout_redirect_uri')).toBe(`${APP}/`);
+    expect(whereTo(response).searchParams.get('ui_locales')).toBe('en');
     keep(jar, response);
     expect(jar.values.size).toBe(0);
   });

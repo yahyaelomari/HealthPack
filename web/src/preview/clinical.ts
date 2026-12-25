@@ -53,7 +53,7 @@ on('post', '/api/v1/encounters', (call, { patientId, practitionerId, appointment
 on('post', '/api/v1/encounters/{encounterId}/observations', (call, { code, value, unit, recordedAt }) => {
   const encounterId = openVisit(call, call.part('encounterId')).id;
   if (!Number.isFinite(value)) {
-    throw new Refusal(400, 'The value has to be a number');
+    throw new Refusal(400, 'value: must be a number');
   }
   const { world, now } = call;
   const display = known(code);
@@ -95,9 +95,6 @@ on('post', '/api/v1/encounters/{encounterId}/conditions', (call, { code, onsetDa
 on('post', '/api/v1/conditions/{id}/resolve', (call) => {
   only(call, 'PRACTITIONER');
   const condition = found(call.world.conditions, call.part('id'), 'condition');
-  if (condition.clinicalStatus === 'RESOLVED') {
-    throw new Refusal(409, 'This diagnosis is resolved already');
-  }
   return changed(condition, call.now, { clinicalStatus: 'RESOLVED' });
 });
 
@@ -130,7 +127,7 @@ export function openVisit(call: Call, id: string): Encounter {
 export function known(code: string): string {
   const { display } = coded(code);
   if (display === code) {
-    throw new Refusal(400, `The code ${code} does not exist`);
+    throw new Refusal(400, `code: ${code} does not exist`);
   }
   return display;
 }

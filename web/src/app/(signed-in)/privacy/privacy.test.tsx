@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '../../../../test/react';
 import { decideAboutAssistant } from './actions';
 import { AssistantConsent } from './assistant-consent';
 
@@ -50,7 +50,7 @@ describe('the decision about the assistant', () => {
 
   it('says plainly what leaves the clinic', () => {
     render(<AssistantConsent granted={false} since={null} />);
-    expect(screen.getByText(/are sent to the companies that run the AI/)).toHaveTextContent('it can miss one');
+    expect(screen.getByText(/go to the companies that run the AI/)).toHaveTextContent('it can miss one');
     expect(screen.getByText(/keeps what it was sent for up to 30 days/)).toBeInTheDocument();
     expect(screen.getByText(/You can change your mind/)).toHaveTextContent('so does your conversation');
   });

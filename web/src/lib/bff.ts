@@ -4,6 +4,7 @@ import { initGraphQLTada, type TadaDocumentNode } from 'gql.tada';
 import type { introspection } from '@/api/bff';
 import type { Answer, Problem } from './answer';
 import { answerTo, asCaller } from './gateway';
+import { problem } from './problems';
 import { settings } from './settings';
 
 /** Queries are checked against openapi/bff.graphql: a field that doesn't exist fails the build. */
@@ -37,9 +38,11 @@ export async function ask<T, V>(document: TadaDocumentNode<T, V>, variables: V):
   }
   const { data, errors = [] } = answer.data;
   if (!data) {
-    return { ok: false, problem: problemOf(errors[0]) };
+    return { ok: false, problem: await problemOf(errors[0]) };
   }
-  const problems = Object.fromEntries(errors.map((error) => [(error.path ?? []).join('.'), problemOf(error)]));
+  const problems = Object.fromEntries(
+    await Promise.all(errors.map(async (error) => [(error.path ?? []).join('.'), await problemOf(error)] as const)),
+  );
   return { ok: true, data: { data, problems } };
 }
 
@@ -55,10 +58,6 @@ async function post(query: string, variables: unknown) {
   return response.ok ? { data: body as never, response } : { error: body, response };
 }
 
-function problemOf(error: GraphQLError | undefined): Problem {
-  return {
-    status: STATUS[error?.extensions?.classification ?? ''] ?? 500,
-    detail: error?.message || 'Something went wrong on our side. Please try again.',
-    correlationId: null,
-  };
+function problemOf(error: GraphQLError | undefined): Promise<Problem> {
+  return problem(STATUS[error?.extensions?.classification ?? ''] ?? 500, error?.message || null);
 }

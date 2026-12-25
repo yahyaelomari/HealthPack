@@ -2,67 +2,72 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useId, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { useTranslations } from 'use-intl';
 import type { Role } from '@/lib/me';
+import type { Words } from '@/words/words';
+import { Icon, type IconName } from './icon';
 import styles from './navigation.module.css';
 
 interface Entry {
   href: string;
-  label: string;
+  name: keyof Words['menu'];
+  icon: IconName;
   role: Role;
   /** Other pages that belong to this entry. */
-  also?: string;
+  also?: string[];
 }
 
 const PAGES: Entry[] = [
-  { href: '/home', label: 'Home', role: 'PATIENT' },
-  { href: '/book', label: 'Book', role: 'PATIENT' },
-  { href: '/appointments', label: 'Appointments', role: 'PATIENT' },
-  { href: '/record', label: 'Record', role: 'PATIENT' },
-  { href: '/results', label: 'Lab results', role: 'PATIENT' },
-  { href: '/prescriptions', label: 'Prescriptions', role: 'PATIENT' },
-  { href: '/documents', label: 'Documents', role: 'PATIENT' },
-  { href: '/chat', label: 'Chat', role: 'PATIENT' },
-  { href: '/invoices', label: 'Invoices', role: 'PATIENT' },
-  { href: '/messages', label: 'Settings', role: 'PATIENT', also: '/privacy' },
-  { href: '/today', label: 'Today', role: 'PRACTITIONER', also: '/visits' },
-  { href: '/records', label: 'Patients', role: 'PRACTITIONER' },
-  { href: '/chat', label: 'Chat', role: 'PRACTITIONER' },
-  { href: '/counter', label: 'Hand out', role: 'PHARMACIST' },
-  { href: '/patients', label: 'Patients', role: 'ADMIN' },
-  { href: '/practitioners', label: 'Practitioners', role: 'ADMIN' },
-  { href: '/billing', label: 'Billing', role: 'ADMIN' },
-  { href: '/audit', label: 'Audit log', role: 'ADMIN' },
+  { href: '/home', name: 'home', icon: 'home', role: 'PATIENT' },
+  { href: '/appointments', name: 'appointments', icon: 'calendar', role: 'PATIENT', also: ['/book'] },
+  { href: '/record', name: 'record', icon: 'heart', role: 'PATIENT', also: ['/results', '/prescriptions', '/documents'] },
+  { href: '/chat', name: 'chat', icon: 'chat', role: 'PATIENT' },
+  { href: '/invoices', name: 'invoices', icon: 'card', role: 'PATIENT' },
+  { href: '/messages', name: 'settings', icon: 'gear', role: 'PATIENT', also: ['/privacy'] },
+  { href: '/today', name: 'today', icon: 'calendar', role: 'PRACTITIONER', also: ['/visits'] },
+  { href: '/records', name: 'patients', icon: 'people', role: 'PRACTITIONER' },
+  { href: '/laboratory', name: 'laboratory', icon: 'flask', role: 'PRACTITIONER' },
+  { href: '/chat', name: 'chat', icon: 'chat', role: 'PRACTITIONER' },
+  { href: '/counter', name: 'counter', icon: 'pill', role: 'PHARMACIST' },
+  { href: '/patients', name: 'patients', icon: 'people', role: 'ADMIN' },
+  { href: '/practitioners', name: 'practitioners', icon: 'stethoscope', role: 'ADMIN' },
+  { href: '/billing', name: 'billing', icon: 'card', role: 'ADMIN' },
+  { href: '/sent', name: 'sent', icon: 'mail', role: 'ADMIN' },
+  { href: '/audit', name: 'audit', icon: 'shield', role: 'ADMIN' },
 ];
 
-/** More entries than this get a row of their own, and a phone shows them behind a button. */
+/** More entries than this get a row of their own, on all but the widest screens. */
 const FEW = 4;
 
 /** Shows what a role has pages for. It hides nothing that matters: the services check every request. */
 export function Navigation({ roles }: Readonly<{ roles: Role[] }>) {
+  const t = useTranslations('menu');
   const path = usePathname();
-  const list = useId();
-  const [open, setOpen] = useState(false);
+  const here = useRef<HTMLAnchorElement>(null);
   const mine = PAGES.filter((page) => roles.includes(page.role));
   // Somebody who works here and is a patient too has one chat, not two
   const pages = mine.filter(({ href }, at) => mine.findIndex((page) => page.href === href) === at);
-  const current = pages.find(({ href, also }) => isOpen(path, href) || (also !== undefined && isOpen(path, also)));
+  const current = pages.find(({ href, also = [] }) => [href, ...also].some((page) => isOpen(path, page)));
+
+  // On a phone the entries are one long row
+  useEffect(() => {
+    // In braces: newer browsers answer with a promise, which an effect must not return
+    here.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [current]);
+
   return (
-    <nav className={pages.length > FEW ? styles.many : styles.few} aria-label="Main">
-      <button
-        className={styles.menu}
-        type="button"
-        aria-expanded={open}
-        aria-controls={list}
-        onClick={() => setOpen(!open)}
-      >
-        Menu
-      </button>
-      <ul id={list} className={styles.list} data-open={open}>
+    <nav className={styles.menu} aria-label={t('label')} data-many={pages.length > FEW}>
+      <ul>
         {pages.map((page) => (
           <li key={page.href}>
-            <Link href={page.href} aria-current={page === current ? 'page' : undefined} onClick={() => setOpen(false)}>
-              {page.label}
+            <Link
+              ref={page === current ? here : undefined}
+              href={page.href}
+              aria-current={page === current ? 'page' : undefined}
+            >
+              <Icon name={page.icon} />
+              {t(page.name)}
             </Link>
           </li>
         ))}

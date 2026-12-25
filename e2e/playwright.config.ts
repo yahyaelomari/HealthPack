@@ -1,4 +1,7 @@
 import { defineConfig } from '@playwright/test';
+import { reading } from './language';
+
+const SITE = 'https://healthpack.test';
 
 /**
  * scripts/e2e.sh starts this in a container next to the setup, and gives it the certificate that the setup made up for
@@ -17,7 +20,8 @@ export default defineConfig({
   // Long enough for a service that does something for the first time, and for what travels through Kafka
   expect: { timeout: 30_000 },
   use: {
-    baseURL: 'https://healthpack.test',
+    baseURL: SITE,
+    storageState: reading('en', SITE),
     locale: 'en-GB',
     timezoneId: 'Europe/Paris',
     actionTimeout: 30_000,

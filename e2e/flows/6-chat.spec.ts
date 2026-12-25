@@ -16,13 +16,13 @@ test('6 Chat: a patient and a practitioner write to each other live', async ({ e
     await expect(patientsPage.getByRole('heading', { name: practitioner.name })).toBeVisible();
 
     await goTo(page, 'Chat');
-    await page.getByRole('link', { name: 'Write to someone' }).click();
+    await page.getByRole('link', { name: 'Write to a patient' }).click();
     await findPatient(page, patient);
     await page.getByRole('button', { name: `Write to ${patient.name}` }).click();
     await expect(page.getByRole('heading', { name: patient.name })).toBeVisible();
     // Each one sees that the other one came
-    await expect(page.getByText(`${patient.name} is here`)).toBeVisible();
-    await expect(patientsPage.getByText(`${practitioner.name} is here`)).toBeVisible();
+    await expect(page.getByRole('status').getByText('Is here', { exact: true })).toBeVisible();
+    await expect(patientsPage.getByRole('status').getByText('Is here', { exact: true })).toBeVisible();
   });
 
   await test.step('what one writes, the other one reads at once', async () => {
@@ -63,7 +63,7 @@ test('6 The assistant: only while the patient allows it, and honest when it isnâ
 
   await test.step('the patient takes it back', async () => {
     await goTo(page, 'Settings');
-    await page.getByRole('link', { name: 'Privacy' }).click();
+    await page.getByRole('link', { name: 'Privacy', exact: true }).click();
     await page.getByRole('button', { name: 'Stop allowing it' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Not allowed since' })).toBeVisible();
     await expect(page.getByRole('listitem').filter({ hasText: 'Allowed on' })).toContainText('and stopped on');
@@ -75,7 +75,7 @@ test('6 The assistant: only while the patient allows it, and honest when it isnâ
   await test.step('a practitioner canâ€™t decide that, and has no assistant', async () => {
     const other = await enter(practitioner.login);
     await goTo(other, 'Chat');
-    await expect(other.getByRole('link', { name: 'Write to someone' })).toBeVisible();
+    await expect(other.getByRole('link', { name: 'Write to a patient' })).toBeVisible();
     await expect(other.getByRole('button', { name: 'Ask the AI assistant' })).toBeHidden();
     await other.goto('/privacy');
     await expect(other.getByRole('heading', { name: 'This page is for patients' })).toBeVisible();
@@ -88,7 +88,7 @@ test('6 The assistant: only while the patient allows it, and honest when it isnâ
   }
 
   async function ask(question: string): Promise<void> {
-    await page.getByLabel('Your message').fill(question);
+    await page.getByLabel('Your question').fill(question);
     await page.getByRole('button', { name: 'Send' }).click();
     await expect(page.getByRole('log').getByText(question)).toBeVisible();
   }

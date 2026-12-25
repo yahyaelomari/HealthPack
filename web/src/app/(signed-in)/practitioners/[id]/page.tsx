@@ -1,16 +1,19 @@
-import type { Metadata } from 'next';
+import { Columns } from '@/components/card';
+import { PageHead } from '@/components/page-head';
 import { ProblemNote } from '@/components/problem-note';
-import { practitioner, specialtyName } from '@/lib/appointments';
+import { NameStar, toneOf } from '@/components/star';
+import { practitioner } from '@/lib/appointments';
 import { answerTo, scheduling } from '@/lib/gateway';
-import { LinkLogin } from '../../link-login';
+import { allWords, titled } from '@/lib/words';
+import { LoginCard } from '../../login-card';
 import { HoursForm } from '../hours-form';
 import { ContactForm } from '../practitioner-forms';
 
-export const metadata: Metadata = { title: 'Practitioner' };
+export const generateMetadata = () => titled('practitioner');
 
 /** When a practitioner works, where messages reach them, and which login is theirs. */
 export default async function PractitionerDetails({ params, searchParams }: PageProps<'/practitioners/[id]'>) {
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const [{ id }, query, t] = await Promise.all([params, searchParams, allWords()]);
   const [who, hours, contact] = await Promise.all([
     practitioner(id),
     answerTo(
@@ -20,25 +23,36 @@ export default async function PractitionerDetails({ params, searchParams }: Page
     ),
     answerTo(scheduling().GET('/api/v1/practitioners/{id}/contact', { params: { path: { id } } })),
   ]);
+  const back = { href: '/practitioners', label: t('titles.practitioners') };
   if (!who.ok) {
     return (
       <>
-        <h1>Practitioner</h1>
+        <PageHead title={t('titles.practitioner')} back={back} />
         <ProblemNote problem={who.problem} />
       </>
     );
   }
   const { fullName, specialty, npi } = who.data;
+  const about = { specialty: t(`specialty.${specialty}`), npi };
   return (
     <>
-      <h1>{fullName}</h1>
-      <p>
-        {query.new !== undefined && 'Registered. '}
-        {specialtyName(specialty)}, registration number {npi}.
-      </p>
-      {hours.ok ? <HoursForm id={id} hours={hours.data} /> : <ProblemNote problem={hours.problem} />}
-      {contact.ok ? <ContactForm id={id} contact={contact.data} /> : <ProblemNote problem={contact.problem} />}
-      <LinkLogin type="PRACTITIONER" targetId={id} />
+      <PageHead
+        title={fullName}
+        about={
+          query.new === undefined ? t('office.practitioner.about', about) : t('office.practitioner.registered', about)
+        }
+        back={back}
+        lead={<NameStar name={fullName} tone={toneOf(id)} size={104} />}
+      />
+      <Columns
+        main={hours.ok ? <HoursForm id={id} hours={hours.data} /> : <ProblemNote problem={hours.problem} />}
+        aside={
+          <>
+            {contact.ok ? <ContactForm id={id} contact={contact.data} /> : <ProblemNote problem={contact.problem} />}
+            <LoginCard type="PRACTITIONER" targetId={id} />
+          </>
+        }
+      />
     </>
   );
 }

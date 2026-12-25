@@ -1,0 +1,16 @@
+.open {
+  width: 100%;
+  padding-top: 1.125rem;
+  border-top: 2px solid var(--hair);
+}
+
+/* Four short fields next to each other */
+.open > div {
+  flex-basis: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(7.75rem, 1fr));
+  gap: 1rem 0.75rem;
+}
+
+.note {
+  color: var(--muted);
+}

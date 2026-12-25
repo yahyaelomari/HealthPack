@@ -1,0 +1,21 @@
+.refills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.refills path {
+  stroke: var(--emerald);
+  stroke-width: 7;
+  transform: scale(0.92);
+  transform-origin: center;
+}
+
+.left path {
+  fill: var(--emerald);
+}
+
+.used path {
+  fill: var(--paper);
+  stroke: var(--field);
+}

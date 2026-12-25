@@ -215,7 +215,7 @@ export function coded(code: string): { display: string; unit: string } {
 const clocks = new Map<string, ClinicTimes>();
 /** Making one takes longer than everything else here, and each action that is played again needs it. */
 export function clockIn(zone: string): ClinicTimes {
-  const clock = clocks.get(zone) ?? clinicTimes(zone);
+  const clock = clocks.get(zone) ?? clinicTimes(zone, 'en-GB');
   clocks.set(zone, clock);
   return clock;
 }

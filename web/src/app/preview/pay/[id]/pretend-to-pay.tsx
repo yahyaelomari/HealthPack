@@ -2,23 +2,32 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { useTranslations } from 'use-intl';
 import button from '@/components/button.module.css';
+import { Row } from '@/components/card';
+import { Icon } from '@/components/icon';
 import { ProblemNote } from '@/components/problem-note';
 import { pretendToPay } from './actions';
 
-export function PretendToPay({ payment, invoice }: Readonly<{ payment: string; invoice: string }>) {
+export function PretendToPay({
+  payment,
+  invoice,
+  amount,
+}: Readonly<{ payment: string; invoice: string; amount: string | null }>) {
+  const t = useTranslations('patient.pay');
   const [problem, pay, paying] = useActionState(pretendToPay.bind(null, payment, invoice), null);
   return (
     <form action={pay}>
       {problem && <ProblemNote problem={problem} />}
-      <p>
-        <button className={button.main} type="submit" disabled={paying}>
-          Pretend to pay
-        </button>{' '}
+      <Row>
+        <button className={`${button.main} ${button.big}`} type="submit" disabled={paying}>
+          <Icon name="card" />
+          {amount === null ? t('pretendOnly') : t('pretend', { amount })}
+        </button>
         <Link className={button.quiet} href={`/invoices/${encodeURIComponent(invoice)}`}>
-          Go back
+          {t('dont')}
         </Link>
-      </p>
+      </Row>
     </form>
   );
 }

@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Book and follow your appointments at the clinic.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#f3f6f5',
-    theme_color: '#0f6b5c',
+    background_color: '#eef4f1',
+    theme_color: '#0b5d48',
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
