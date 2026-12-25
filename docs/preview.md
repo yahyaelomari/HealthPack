@@ -6,7 +6,7 @@ The whole system runs on [a computer that isn't always on](own-computer.md). The
 
 1. The first page asks the real system whether it is on (`/health`, at most 2.5 seconds).
 2. **It is on:** the visitor goes there and is told nothing.
-3. **It is off:** a message says that this is only the front end with simulated data, and whom to ask for the real system. After "I understand, open the preview" the visitor chooses to be the doctor, the patient, the pharmacist or the administrator.
+3. **It is off:** a message says that this is only the front end with simulated data, and whom to ask for the real system. It is in Arabic at first, with the three languages at its top. After "I understand, open the preview" the visitor chooses to be the doctor, the patient, the pharmacist or the administrator.
 4. Every page then has a "Preview" label. "Be somebody else" keeps what was done, so an appointment that the patient books is in the doctor's day. "Start over" forgets it.
 
 Some things happen by themselves, as in the real system: the laboratory answers after half a minute, and its first potassium value is a dangerous one. In the chat a prepared answer comes after some seconds, and says that it is one.

@@ -29,6 +29,22 @@ test('9 The preview: says what it is, and whom to ask for the real system', asyn
   await expect(dialog, 'only the button closes it').toBeVisible();
 });
 
+test('9 The preview: whoever doesn’t read Arabic finds their language before anything else', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto('/');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('النظام الحقيقي في وضع السكون');
+  await expect(dialog, 'no language looks chosen by its ring').toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'العربية' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Français' }).click();
+
+  await expect(dialog.getByRole('heading')).toHaveText('Le vrai système est en veille');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await context.close();
+});
+
 test('9 The preview: an invoice is paid without a card, and its receipt is a PDF', async ({ context }) => {
   const page = await arrive(context, 'The patient');
   await page.goto('/invoices');
