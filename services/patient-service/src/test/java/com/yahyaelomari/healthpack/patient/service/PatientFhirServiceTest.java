@@ -45,7 +45,7 @@ class PatientFhirServiceTest {
     @Test
     void knownIdReturnsRealFhirJsonWithResourceTypeMrnAndBirthDate() {
         UUID id = UUID.randomUUID();
-        var patient = Patient.builder()
+        var patient = Patient.builder().today(LocalDate.now())
                 .mrn("P-2026-000001")
                 .firstName("John")
                 .lastName("Doe")

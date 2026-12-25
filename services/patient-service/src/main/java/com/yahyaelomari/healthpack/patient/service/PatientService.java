@@ -22,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -39,6 +40,7 @@ public class PatientService {
     private final PatientMapper patientMapper;
     private final MrnGenerator mrnGenerator;
     private final PatientFacts facts;
+    private final Clock clinicClock;
 
     public PatientResponse register(RegisterPatientRequest request) {
         Patient patient = Patient.builder()
@@ -48,16 +50,17 @@ public class PatientService {
                 .birthDate(request.birthDate())
                 .gender(request.gender())
                 .contact(toContactInfo(request.contact()))
+                .today(today())
                 .build();
 
         Patient saved = patientRepository.save(patient);
         facts.registered(saved);
-        return patientMapper.toResponse(saved);
+        return patientMapper.toResponse(saved, today());
     }
 
     @Transactional(readOnly = true)
     public PatientResponse findById(UUID id) {
-        return patientMapper.toResponse(getOrThrow(id));
+        return patientMapper.toResponse(getOrThrow(id), today());
     }
 
     public PatientResponse update(UUID id, UpdatePatientRequest request, long expectedVersion) {
@@ -67,7 +70,7 @@ public class PatientService {
             throw new PatientVersionConflictException();
         }
 
-        patient.updateDemographics(request.firstName(), request.lastName(), request.birthDate(), request.gender());
+        patient.updateDemographics(request.firstName(), request.lastName(), request.birthDate(), request.gender(), today());
         patient.updateContact(toContactInfo(request.contact()));
 
         return save(patient, facts::updated);
@@ -81,7 +84,7 @@ public class PatientService {
 
     public PatientResponse recordDeath(UUID id, LocalDate dateOfDeath) {
         Patient patient = getOrThrow(id);
-        patient.recordDeath(dateOfDeath);
+        patient.recordDeath(dateOfDeath, today());
         return save(patient, facts::died);
     }
 
@@ -104,7 +107,11 @@ public class PatientService {
         if (saved.getVersion() != before) { // the same values again change nothing, so there is nothing to tell
             fact.accept(saved);
         }
-        return patientMapper.toResponse(saved);
+        return patientMapper.toResponse(saved, today());
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clinicClock);
     }
 
     private Patient getOrThrow(UUID id) {

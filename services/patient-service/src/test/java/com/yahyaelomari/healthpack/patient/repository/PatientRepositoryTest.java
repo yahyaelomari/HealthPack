@@ -95,18 +95,18 @@ class PatientRepositoryTest extends AbstractIntegrationTest {
 
         Patient secondReader = patientRepository.findById(id).orElseThrow();
 
-        secondReader.updateDemographics("Jane", "Doe", secondReader.getBirthDate(), secondReader.getGender());
+        secondReader.updateDemographics("Jane", "Doe", secondReader.getBirthDate(), secondReader.getGender(), LocalDate.now());
         patientRepository.saveAndFlush(secondReader);
 
         // firstReader still thinks the version is the one it read before
         // secondReader's write landed — exactly the case @Version exists to catch.
-        firstReader.updateDemographics("Janet", "Doe", firstReader.getBirthDate(), firstReader.getGender());
+        firstReader.updateDemographics("Janet", "Doe", firstReader.getBirthDate(), firstReader.getGender(), LocalDate.now());
         assertThatThrownBy(() -> patientRepository.saveAndFlush(firstReader))
                 .isInstanceOf(ObjectOptimisticLockingFailureException.class);
     }
 
     private static Patient newPatient(String mrn) {
-        return Patient.builder()
+        return Patient.builder().today(LocalDate.now())
                 .mrn(mrn)
                 .firstName("John")
                 .lastName("Doe")

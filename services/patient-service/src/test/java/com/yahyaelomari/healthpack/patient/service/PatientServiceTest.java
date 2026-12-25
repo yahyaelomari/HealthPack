@@ -15,8 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,6 +48,9 @@ class PatientServiceTest {
 
     @Mock
     private PatientFacts facts;
+
+    @Spy
+    private Clock clinicClock = Clock.systemUTC();
 
     @InjectMocks
     private PatientService patientService;
@@ -102,7 +107,7 @@ class PatientServiceTest {
     }
 
     private Patient existingPatient() {
-        return Patient.builder()
+        return Patient.builder().today(LocalDate.now())
                 .mrn("P-2026-000001")
                 .firstName("John")
                 .lastName("Doe")
