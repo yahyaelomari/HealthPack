@@ -14,6 +14,7 @@ It needs 10 GB of free memory and about ten minutes. Most of that is starting: o
 | | What somebody sees at the end |
 |---|---|
 | 1 Booking | A patient books a time, and a second one can't take it any more. The practitioner confirms it, and the patient has an email and a signed PDF |
+| 1 Booking in Arabic | Another patient does the same from right to left, and the practitioner reads it in English |
 | 2 A visit | It starts from the appointment, with a measurement and a diagnosis. The patient reads both in their record |
 | 3 A dangerous lab value | A laboratory reports it from outside. The practitioner gets an alert on the page they have open, and the patient's open record shows the value without being loaded again |
 | 4 A prescription | A drug that must not be taken with another one is stopped. With a reason it goes through, and two clicks at the pharmacy hand it out once |
@@ -21,7 +22,7 @@ It needs 10 GB of free memory and about ten minutes. Most of that is starting: o
 | 6 Chat | A patient and a practitioner write to each other live |
 | 6 The assistant | It answers only while the patient allows it. This setup has no keys for it, so then it says that it isn't available |
 | 7 A death, a closed record | The coming appointments are cancelled, and no visit can be started, not even by typing its address |
-| 8 The demo | The public logins of [free-server.md](free-server.md) are shown to visitors and have something to look at, and a visitor can't change their password |
+| 8 The demo | The public logins of [free-server.md](free-server.md) are shown to visitors and have something to look at, and a visitor can't change their password. Whoever chose no language reads Arabic, on the login page too |
 
 ## How it works
 
@@ -57,6 +58,7 @@ rm -r infra/production/generated/try      # its passwords and keys, or the secre
 
 - Do what a person does, and check what a person sees. No SQL, and no call to a service that a visitor couldn't make.
 - Find things by role, label or text. If that is hard, a screen reader has the same problem, and the page should change.
+- The browser of the tests has chosen English (`e2e/language.ts`), except where a flow says otherwise: `enter(login, 'ar')`. The words of the other languages are compared by the web app's own tests.
 - Never wait for a number of seconds. Say what should appear, and Playwright waits for it. What is made in the background, such as a PDF, needs `reloadUntil`.
 - `e2e/clinic.ts` has the steps that several flows share, `e2e/people.ts` the logins, and `e2e/outside.ts` the laboratory and the mailbox.
 - All names, dates and values are invented.

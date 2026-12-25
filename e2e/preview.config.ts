@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { defineConfig } from '@playwright/test';
+import { reading } from './language';
 
 const SITE = 'http://localhost:3030';
 
@@ -15,6 +16,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   use: {
     baseURL: SITE,
+    storageState: reading('en', SITE),
     locale: 'en-GB',
     timezoneId: 'Europe/Paris',
     actionTimeout: 15_000,

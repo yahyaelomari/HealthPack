@@ -1,5 +1,6 @@
 import { closeSync, openSync, readFileSync } from 'node:fs';
 import { test as base, type Browser, expect, type Page } from '@playwright/test';
+import { reading } from './language';
 
 /** A user in Keycloak. scripts/e2e.sh makes them with Keycloak's own command line, as the clinic would. */
 export interface Login {
@@ -47,16 +48,23 @@ export function freshLogin(kind: 'patients' | 'practitioners'): Login {
   return free;
 }
 
+/** What somebody sees who logs in: Keycloak's page, and then the app. */
+const WORDS = {
+  en: { login: 'Login or email address', password: 'Password', logIn: 'Log in', logOut: 'Log out' },
+  ar: { login: 'اسم الدخول أو البريد الإلكتروني', password: 'كلمة المرور', logIn: 'تسجيل الدخول', logOut: 'تسجيل الخروج' },
+};
+type Language = keyof typeof WORDS;
+
 /** Everybody has a browser of their own: other cookies, other login. */
-export type Enter = (login: Login) => Promise<Page>;
+export type Enter = (login: Login, language?: Language) => Promise<Page>;
 
 export const test = base.extend<{ enter: Enter }>({
   enter: async ({ browser }, use) => {
     const visitors: Visitor[] = [];
-    await use(async (login) => {
-      const visitor = await openBrowser(browser);
+    await use(async (login, language = 'en') => {
+      const visitor = await openBrowser(browser, language);
       visitors.push(visitor);
-      await logIn(visitor.page, login);
+      await logIn(visitor.page, login, language);
       return visitor.page;
     });
     await Promise.all(visitors.map(({ page }) => page.context().close()));
@@ -73,21 +81,23 @@ interface Visitor {
   broken: string[];
 }
 
-async function openBrowser(browser: Browser): Promise<Visitor> {
-  const context = await browser.newContext();
+async function openBrowser(browser: Browser, language: Language): Promise<Visitor> {
+  const { baseURL = '' } = base.info().project.use;
+  const context = await browser.newContext({ storageState: reading(language, baseURL) });
   const page = await context.newPage();
   const broken: string[] = [];
   page.on('pageerror', ({ message }) => broken.push(message));
   return { page, broken };
 }
 
-async function logIn(page: Page, { username, password = logins.password }: Login): Promise<void> {
+async function logIn(page: Page, { username, password = logins.password }: Login, language: Language): Promise<void> {
+  const words = WORDS[language];
   // Not the start page: a demo shows its public logins there first
   await page.goto('/login');
-  await page.getByLabel('Username or email').fill(username);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
-  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+  await page.getByLabel(words.login).fill(username);
+  await page.getByLabel(words.password, { exact: true }).fill(password);
+  await page.getByRole('button', { name: words.logIn }).click();
+  await expect(page.getByRole('button', { name: words.logOut })).toBeVisible();
 }
 
 export { expect };

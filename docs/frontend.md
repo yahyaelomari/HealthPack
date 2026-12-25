@@ -1,6 +1,6 @@
 # The web app
 
-One Next.js app in `web/`, used by patients, practitioners and administrators. It talks only to `edge-gateway` (:8500), never to a service directly.
+One Next.js app in `web/`, used by patients, practitioners, pharmacists and administrators, in Arabic, French and English. It talks only to `edge-gateway` (:8500), never to a service directly.
 
 ## Running it
 
@@ -33,13 +33,29 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 - When a login ends while a page is open, its buttons still reach our server (`src/proxy.ts`). The gateway refuses the call, and the page says that the login has ended without losing what was typed.
 - `me()` says who is logged in and whose data to load. It only picks what to show. Who may see what is decided by the gateway and the services.
 
+## Languages
+
+Arabic is what everybody gets who hasn't chosen, then French and English. Why it is built this way: [ADR 22](adr/0022-three-languages-arabic-first.md).
+
+- The words are in `src/words/<language>/<area>.json`. A page on the server asks for its part with `words('patient.book')`, a client component with `useTranslations('patient.book')`. A key that doesn't exist is a type error, and `words.test.ts` fails when a language lacks one.
+- `clock()`, `amounts()` and `figures()` write days, money and measured values the way the reader's language does.
+- `POST /language` keeps the choice in the cookie `healthpack-language`.
+- Styles use the beginning and the end of a line (`margin-inline-start`), never left and right. A value with its unit, a phone number or a code stands in `<bdi dir="ltr">`.
+- A sentence of a service that a page can show belongs into `src/lib/service-sentences.ts`, with its translation in `problems.json`.
+
+## The look
+
+Zellige, the tile work of Morocco: eight-pointed stars, and one colour for each role, so that nobody mistakes whose page it is. Patients have cobalt, practitioners emerald, pharmacists saffron, administrators ink. The colours are in `src/app/globals.css`, the stars in `src/components/star.tsx`, and `scripts/zellige.mjs` draws the walls in `public/zellige/`. The login page of Keycloak has the same look from `infra/keycloak/theme/`.
+
+A colour never says something alone: a dangerous value has a star with a mark, and words.
+
 ## Pages
 
 "Plan item" is the position in the project's commit plan, not a commit number.
 
 | Who | Page | Plan item |
 |---|---|---|
-| Patient | ✅ Home: the next appointment | 28 |
+| Patient | ✅ Home: the next appointment, what is ready to pick up, and a dangerous lab value of the last two weeks | 28 |
 | Patient | ✅ Book: practitioner, week of free times, confirm | 29 |
 | Patient | ✅ Appointments: move, cancel | 29 |
 | Patient | ✅ Lab results: a report, and one value over time with its normal range | 73 |
@@ -55,11 +71,14 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 | Practitioner | ✅ Visit: observations, conditions, orders, prescriptions | 55, 73 |
 | Practitioner | ✅ Find a patient, read the whole record, and start a visit without an appointment | 55 |
 | Practitioner | ✅ A dangerous lab result, live on any page, and the report behind it | 55 |
+| Practitioner | ✅ Laboratory: every test that still waits for a result, the most urgent first | new |
 | Pharmacist | ✅ Hand out: find the patient, see what is ready, hand it out | 73 |
 | Practitioner | ✅ Record a death: the coming appointments are cancelled, and nobody gets a message about them | 55 |
 | Administrator | ✅ Find a patient, close their record or open it again | 29 |
 | Administrator | ✅ Billing: check a draft, add what was done, issue it or make it void, ask an insurer, and see the payments that need a person | 75 |
-| Administrator | ✅ Register patients and practitioners, working hours, login links | 55 |
+| Administrator | ✅ Register patients and practitioners, working hours, login links, and taking a login away | 55 |
+| Administrator | ✅ Sent: which messages and documents went out, wait or failed | new |
+| Administrator | ✅ A patient’s details as a FHIR file | new |
 | Administrator | ✅ Audit log: who changed what, whether the log itself was changed, and one patient’s history as a file | 76 |
 
 ## Booking, step by step
@@ -90,4 +109,4 @@ It needs Keycloak, the gateway and the services whose pages you open. After `scr
 - A form with `onSubmit` keeps its button off until `useLoaded()` is true. Before the scripts run, the browser would send the form by itself, with every value in the address.
 - The service worker keeps no copy of any page, because clinics share computers. Without a connection it shows one page that says so.
 - Works with a keyboard and a screen reader, on a phone first.
-- Styles are CSS modules with the colours in `src/app/globals.css`, the same as in the emails and PDFs. No `style` attributes: the content security policy blocks them.
+- Styles are CSS modules with the colours in `src/app/globals.css`. No `style` attributes: the content security policy blocks them.

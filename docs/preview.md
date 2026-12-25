@@ -17,6 +17,7 @@ Some things happen by themselves, as in the real system: the laboratory answers 
 - The rules of the services are there too: a time can be booked once, a finished visit is closed, a dangerous pair of drugs is stopped, an invoice is paid once. They are written a second time and much shorter, so they are an imitation, not a proof that the services work.
 - The answers have the types of `web/openapi/`. When an API changes, the preview no longer compiles until it follows.
 - **What a visitor does stays in their own browser**, as a list of actions in an encrypted cookie. For each request the app begins with the same invented people and plays the list again. After a day, or when the cookie is full, it starts over. Why: [ADR 21](adr/0021-the-preview-keeps-nothing.md).
+- Its people write in the language of the reader: the sentences are in `web/src/preview/written.ts`. What a visitor types stays as it is, unless it is one of these sentences to the letter.
 - A document is a PDF without a signature, and says that it is a preview. The payment page asks for no card.
 
 ## Settings
