@@ -31,7 +31,11 @@ const letters = () =>
   Array.from({ length: 7 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');
 
 export async function goTo(page: Page, entry: string): Promise<void> {
-  const link = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: entry, exact: true });
+  await follow(page, page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: entry, exact: true }));
+}
+
+/** Clicks a link and waits until its page is there. Whoever reloads sooner stays on the page before it. */
+async function follow(page: Page, link: Locator): Promise<void> {
   const address = await link.getAttribute('href');
   await link.click();
   await page.waitForURL(({ pathname }) => pathname === address);
@@ -213,7 +217,7 @@ export async function reloadUntil(page: Page, seen: Locator, patience = 60_000):
 /** One of the pages of a patient's record. */
 export async function openTab(page: Page, tab: string): Promise<void> {
   await goTo(page, 'My record');
-  await page.getByRole('navigation', { name: 'My record' }).getByRole('link', { name: tab, exact: true }).click();
+  await follow(page, page.getByRole('navigation', { name: 'My record' }).getByRole('link', { name: tab, exact: true }));
 }
 
 /** The patient opens one of their documents. It has to be a whole PDF with a signature in it. */
