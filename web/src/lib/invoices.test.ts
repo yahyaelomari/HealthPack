@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gatewayWith, pageOf, patientsNamed } from '../../test/gateway';
 import { invoicesIn, invoicesOf, isLate, prices, stateInWords } from './invoices';
-import { inWords } from './money';
+import { english } from '../../test/words';
+import { moneyIn } from './money';
+import { clinicTimes } from './times';
 
 let gateway: Awaited<ReturnType<typeof gatewayWith>>;
 vi.mock('next/headers', () => ({ cookies: async () => gateway.cookies }));
@@ -50,12 +52,14 @@ describe('invoices', () => {
     { status: 'PAID', dueOn: '2026-12-22', words: 'Paid', late: false },
     { status: 'VOID', dueOn: '2026-12-22', words: 'Void, nothing to pay', late: false },
   ] as const)('say "$words"', ({ words, late, ...state }) => {
-    expect(stateInWords(state, '2026-12-23')).toBe(words);
+    expect(stateInWords(state, '2026-12-23', english, clinicTimes('Europe/Paris', 'en-GB'))).toBe(words);
     expect(isLate(state, '2026-12-23')).toBe(late);
   });
 
   it('show amounts with their currency', () => {
-    expect(inWords({ cents: 125_000, currency: 'EUR' })).toBe('€1,250.00');
-    expect(inWords({ cents: 5, currency: 'EUR' })).toBe('€0.05');
+    const invoiced = { cents: 125_000, currency: 'EUR' };
+    expect(moneyIn('en-GB')(invoiced)).toBe('€1,250.00');
+    expect(moneyIn('en-GB')({ cents: 5, currency: 'EUR' })).toBe('€0.05');
+    expect(moneyIn('fr-FR')(invoiced)).toBe('1\u202f250,00\u00a0€');
   });
 });

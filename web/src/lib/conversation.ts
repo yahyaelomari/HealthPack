@@ -1,4 +1,5 @@
 import type { components } from '@/api/chat';
+import type { Problem } from './answer';
 
 export type Message = components['schemas']['MessageResponse'];
 export type Side = Message['sender'];
@@ -18,7 +19,7 @@ export interface Draft {
   clientId: string;
   body: string;
   /** Why the service refused it, or null while it is on its way. */
-  refused: string | null;
+  refused: Problem | null;
 }
 
 export interface Conversation {
@@ -42,7 +43,7 @@ export type Change =
   | { type: 'frame'; frame: RoomFrame }
   | { type: 'written'; clientId: string; body: string }
   | { type: 'again'; clientId: string }
-  | { type: 'refused'; clientId: string; detail: string }
+  | { type: 'refused'; clientId: string; problem: Problem }
   | { type: 'here'; online: boolean | null }
   | { type: 'typing-over' };
 
@@ -74,7 +75,7 @@ export function changed(now: Conversation, change: Change): Conversation {
     case 'again':
       return withDraft(now, change.clientId, null);
     case 'refused':
-      return withDraft(now, change.clientId, change.detail);
+      return withDraft(now, change.clientId, change.problem);
     case 'here':
       return { ...now, online: change.online };
     case 'typing-over':
@@ -148,6 +149,6 @@ function readUntil({ messages, mine }: Conversation, id: string): Message[] {
   return messages.map((one, index) => (index <= last && one.sender === mine ? { ...one, read: true } : one));
 }
 
-function withDraft(now: Conversation, wanted: string, refused: string | null): Conversation {
+function withDraft(now: Conversation, wanted: string, refused: Problem | null): Conversation {
   return { ...now, drafts: now.drafts.map((one) => (one.clientId === wanted ? { ...one, refused } : one)) };
 }

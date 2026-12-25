@@ -1,9 +1,10 @@
 import 'server-only';
 import type { components } from '@/api/billing';
+import type { Speak } from '@/words/speak';
 import type { Answer } from './answer';
 import { answerTo, billing } from './gateway';
 import { patientNames } from './practice';
-import { dateOnly } from './times';
+import type { ClinicTimes } from './times';
 
 type Schemas = components['schemas'];
 export type Invoice = Schemas['InvoiceResponse'];
@@ -65,19 +66,26 @@ async function find(query: {
 }
 
 /** What is left to do about it. `today` is the day at the clinic. */
-export function stateInWords({ status, dueOn }: Pick<Invoice, 'status' | 'dueOn'>, today: string): string {
+export function stateInWords(
+  { status, dueOn }: Pick<Invoice, 'status' | 'dueOn'>,
+  today: string,
+  t: Speak,
+  times: Pick<ClinicTimes, 'dateOnly'>,
+): string {
   switch (status) {
     case 'DRAFT':
-      return 'Draft, the patient can’t see it yet';
+      return t('invoiceState.draft');
     case 'PAID':
-      return 'Paid';
+      return t('invoiceState.paid');
     case 'VOID':
-      return 'Void, nothing to pay';
+      return t('invoiceState.void');
     case 'ISSUED':
       if (dueOn === null) {
-        return 'To pay';
+        return t('invoiceState.due');
       }
-      return isLate({ status, dueOn }, today) ? `Was due on ${dateOnly(dueOn)}` : `To pay by ${dateOnly(dueOn)}`;
+      return t(isLate({ status, dueOn }, today) ? 'invoiceState.late' : 'invoiceState.dueOn', {
+        date: times.dateOnly(dueOn),
+      });
   }
 }
 

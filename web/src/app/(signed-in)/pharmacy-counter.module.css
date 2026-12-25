@@ -1,37 +1,108 @@
+/* Looks like the way back on other pages, but there is no page to go back to */
+.other {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+/* A number with hyphens would be broken at one of them, and read in the wrong order in Arabic */
+.number {
+  white-space: nowrap;
+}
+
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.125rem;
+  background: var(--saffron-pale);
+  border-radius: 14px;
+  font-weight: 600;
+}
+
+.done {
+  color: var(--emerald);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.done:empty {
+  position: absolute;
+}
+
 .list {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.list li {
+.list > li {
   display: grid;
-  justify-items: start;
-  gap: 0.5rem;
-  padding: 1rem 1.25rem;
+  gap: 1rem;
+  padding: 1.5rem;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--round);
 }
 
-.list h2 {
-  font-size: 1.1rem;
+.drug {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
 }
 
-.done {
-  color: var(--teal-dark);
+.about {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: 0.125rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.about h2 {
+  font-size: 1.6875rem;
+}
+
+.about p {
+  font-size: 1.125rem;
+}
+
+.about .before {
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+.give {
+  display: grid;
+  flex: 0 1 17rem;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.refills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
   font-weight: 600;
 }
 
-.times {
-  color: var(--muted);
-}
-
 .warning {
-  padding: 0.6rem 0.9rem;
-  background: var(--warning-pale);
-  color: var(--warning);
-  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem 1.125rem;
+  background: var(--red-pale);
+  border-radius: 14px;
+  font-weight: 600;
 }

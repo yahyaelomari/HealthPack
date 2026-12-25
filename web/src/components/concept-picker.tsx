@@ -1,6 +1,7 @@
 'use client';
 
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import type { Answer } from '@/lib/answer';
 import { type Concept, type ConceptKind, findConcepts } from '@/lib/concepts';
 import styles from './concept-picker.module.css';
@@ -19,6 +20,7 @@ export function ConceptPicker({
   label,
   onChoose,
 }: Readonly<{ kind: ConceptKind; label: string; onChoose?: (concept: Concept) => void }>) {
+  const t = useTranslations('concepts');
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
@@ -28,8 +30,8 @@ export function ConceptPicker({
   const list = found?.ok ? found.data : [];
 
   useEffect(() => {
-    input.current?.setCustomValidity(chosen ? '' : 'Please choose one from the list');
-  }, [chosen]);
+    input.current?.setCustomValidity(chosen ? '' : t('choose'));
+  }, [chosen, t]);
 
   useEffect(() => {
     if (chosen || text.trim().length < SHORTEST) {
@@ -87,7 +89,8 @@ export function ConceptPicker({
         type="text"
         role="combobox"
         autoComplete="off"
-        placeholder="Type a part of the name"
+        placeholder={t('placeholder')}
+        dir="auto"
         maxLength={100}
         aria-autocomplete="list"
         aria-expanded={list.length > 0}
@@ -99,7 +102,8 @@ export function ConceptPicker({
         onBlur={() => setFound(null)}
       />
       <input type="hidden" name="code" value={chosen?.code ?? ''} />
-      <ul id={`${id}-list`} role="listbox" aria-label={label} hidden={list.length === 0}>
+      {/* The official lists are in English, whatever the page is in */}
+      <ul id={`${id}-list`} role="listbox" aria-label={label} hidden={list.length === 0} lang="en" dir="ltr">
         {list.map((concept, position) => (
           <li
             key={concept.code}
@@ -115,7 +119,7 @@ export function ConceptPicker({
         ))}
       </ul>
       <p className={styles.count} role="status">
-        {found?.ok && (list.length === 0 ? 'Nothing found. Try another word.' : `${list.length} found`)}
+        {found?.ok && (list.length === 0 ? t('nothing') : t('found', { count: list.length }))}
       </p>
       {found && !found.ok && <ProblemNote problem={found.problem} />}
     </div>

@@ -1,0 +1,132 @@
+{
+  "parts": {
+    "label": "Sur cette page",
+    "pieces": "Le rôle de chaque pièce",
+    "try": "Essayer",
+    "contact": "Contact"
+  },
+  "title": "Quinze pièces, un seul hôpital",
+  "about": "Rendez-vous, analyses et ordonnances vivent souvent dans des systèmes qui ne se parlent pas. Dans HealthPack, chacun est une pièce à part, et toutes s’emboîtent.",
+  "enter": "Entrer",
+  "wall": "Un mur de zellige marocain dont on pose encore les derniers carreaux",
+  "piece": {
+    "gateway": {
+      "name": "La porte",
+      "does": "Vérifie qui vous êtes"
+    },
+    "identity": {
+      "name": "Les autorisations",
+      "does": "Qui peut voir quel dossier"
+    },
+    "patient": {
+      "name": "Les patients",
+      "does": "Qui ils sont"
+    },
+    "scheduling": {
+      "name": "Les rendez-vous",
+      "does": "Jamais deux fois le même créneau"
+    },
+    "clinical": {
+      "name": "Les consultations",
+      "does": "Ce que le médecin a trouvé"
+    },
+    "lab": {
+      "name": "Le laboratoire",
+      "does": "Des valeurs et des alertes"
+    },
+    "pharmacy": {
+      "name": "La pharmacie",
+      "does": "Les médicaments incompatibles"
+    },
+    "billing": {
+      "name": "Les factures",
+      "does": "Cartes et assurances"
+    },
+    "terminology": {
+      "name": "Les codes médicaux",
+      "does": "75 000 diagnostics"
+    },
+    "bff": {
+      "name": "Une seule question",
+      "does": "Interroge toutes les autres à la fois"
+    },
+    "document": {
+      "name": "Les documents",
+      "does": "Des PDF signés"
+    },
+    "notification": {
+      "name": "Les notifications",
+      "does": "E-mail, SMS, téléphone"
+    },
+    "audit": {
+      "name": "Le journal",
+      "does": "Révèle toute modification après coup"
+    },
+    "chat": {
+      "name": "La messagerie",
+      "does": "En direct, dans les deux sens"
+    },
+    "ai": {
+      "name": "L’assistant",
+      "does": "Ne lit que vos documents"
+    }
+  },
+  "who": {
+    "title": "Qui êtes-vous aujourd’hui ?",
+    "preview": "Un aperçu avec des personnes inventées. Ce que vous faites avec l’une, les autres le voient. Tout reste dans ce navigateur et disparaît après un jour.",
+    "demo": "Une démo avec des personnes inventées. Ce que vous faites avec l’une, les autres le voient.",
+    "password": "Tout le monde a ce mot de passe :",
+    "login": "Identifiant :",
+    "bothSides": "Pour voir la messagerie des deux côtés, connectez-vous ici comme médecin et en navigation privée comme patient.",
+    "othersRead": "D’autres peuvent lire ce que vous écrivez : n’entrez rien de réel. Tout est effacé régulièrement.",
+    "doctor": {
+      "name": "Le médecin",
+      "does": "Voir les rendez-vous du jour, rédiger une consultation, demander des analyses et prescrire"
+    },
+    "patient": {
+      "name": "Le patient",
+      "does": "Prendre rendez-vous et lire un an de consultations, d’analyses et d’ordonnances"
+    },
+    "pharmacist": {
+      "name": "Le pharmacien",
+      "does": "Trouver les ordonnances d’un patient et délivrer ce qui est dû"
+    },
+    "admin": {
+      "name": "L’administrateur",
+      "does": "Inscrire des personnes, vérifier et émettre les factures, voir qui a modifié quoi"
+    }
+  },
+  "before": {
+    "title": "Le vrai système est en veille",
+    "what": "Vous allez voir seulement l’interface, avec des données simulées. Le vrai système, avec ses 15 services et leurs bases de données, tourne sur mon ordinateur quand quelqu’un le demande.",
+    "try": "Vous pouvez tout essayer ici. Tout reste dans ce navigateur et disparaît après un jour.",
+    "ask": "Vous voulez essayer le vrai ? Écrivez-moi ou appelez, et je l’allume :",
+    "understood": "J’ai compris, ouvrir l’aperçu",
+    "contact": "Me contacter"
+  },
+  "notFound": {
+    "title": "Il manque cette pièce",
+    "text": "Cette page n’existe pas. L’adresse est peut-être ancienne ou contient une faute de frappe.",
+    "home": "Aller à l’accueil"
+  },
+  "broken": {
+    "title": "Une pièce est tombée du mur",
+    "text": "Cette page n’a pas pu être affichée, et c’est notre faute. Réessayer suffit souvent.",
+    "again": "Réessayer"
+  },
+  "login": {
+    "unavailable": {
+      "title": "Connexion impossible pour le moment",
+      "text": "Le service de connexion ne répond pas. Réessayez dans quelques minutes."
+    },
+    "expired": {
+      "title": "Cette connexion a pris trop de temps",
+      "text": "Par sécurité, une connexion doit être terminée en une demi-heure, dans le navigateur où elle a commencé."
+    },
+    "refused": {
+      "title": "La connexion n’a pas abouti",
+      "text": "La connexion a été interrompue ou sa réponse ne correspondait pas. Rien n’a été modifié."
+    },
+    "again": "Se reconnecter"
+  }
+}

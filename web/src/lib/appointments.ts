@@ -112,12 +112,6 @@ export async function practitioners(): Promise<Answer<Practitioner[]>> {
   return answer.ok ? { ok: true, data: answer.data.content } : answer;
 }
 
-/** "GENERAL_PRACTICE" as people write it: "General practice" */
-export function specialtyName(specialty: Practitioner['specialty']): string {
-  const words = specialty.toLowerCase().replaceAll('_', ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 /** The first one still to come. A hundred are more than anyone has ahead of them. */
 export async function nextAppointment(patientId: string): Promise<Answer<Listed | null>> {
   const answer = await answerTo(

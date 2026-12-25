@@ -1,30 +1,19 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
+import { useTranslations } from 'use-intl';
 import button from '@/components/button.module.css';
+import { Card } from '@/components/card';
 import { ProblemNote } from '@/components/problem-note';
 import type { Problem } from '@/lib/answer';
 import { type BrowserAddress, forgetBrowser, pushKey, rememberBrowser } from './actions';
-import styles from './messages.module.css';
 
 type State = 'looking' | 'impossible' | 'blocked' | 'off' | 'on';
 
-const TEXT: Record<State, string> = {
-  looking: 'Checking this browser…',
-  impossible: 'This browser can’t show them. On an iPhone, first add HealthPack to the home screen and open it from there.',
-  blocked: 'You have blocked messages from HealthPack in this browser. You can allow them again in its settings.',
-  off: 'A short note on this device when something changes. It never says what your appointment is about.',
-  on: 'This browser shows you a short note when something changes.',
-};
-
-const BROWSER_REFUSED: Problem = {
-  status: 0,
-  detail: 'This browser did not agree to show messages. Please try again.',
-  correlationId: null,
-};
-
 /** Messages in this one browser. Each browser is asked for itself, so this isn't part of the form. */
 export function BrowserMessages() {
+  const t = useTranslations('patient.messages.device');
+  const problems = useTranslations('problems');
   const [state, setState] = useState<State>('looking');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, startWork] = useTransition();
@@ -46,27 +35,30 @@ export function BrowserMessages() {
   function run(work: () => Promise<Problem | null>) {
     setProblem(null);
     startWork(async () => {
-      setProblem(await work().catch(() => BROWSER_REFUSED));
+      setProblem(await work().catch(() => ({ status: 0, detail: problems('browserRefused'), correlationId: null })));
       setState(await currentState());
     });
   }
 
   return (
-    <section className={styles.browser}>
-      <h2>On this device</h2>
-      <p>{TEXT[state]}</p>
+    <Card title={t('title')}>
+      <p>{t(state)}</p>
       {state === 'off' && (
-        <button className={button.quiet} type="button" disabled={busy} onClick={() => run(turnOn)}>
-          Show messages here
-        </button>
+        <div>
+          <button className={button.quiet} type="button" disabled={busy} onClick={() => run(turnOn)}>
+            {t('show')}
+          </button>
+        </div>
       )}
       {state === 'on' && (
-        <button className={button.quiet} type="button" disabled={busy} onClick={() => run(turnOff)}>
-          Stop messages here
-        </button>
+        <div>
+          <button className={button.quiet} type="button" disabled={busy} onClick={() => run(turnOff)}>
+            {t('stop')}
+          </button>
+        </div>
       )}
       {problem && <ProblemNote problem={problem} />}
-    </section>
+    </Card>
   );
 }
 

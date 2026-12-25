@@ -1,0 +1,296 @@
+{
+  "patients": {
+    "new": "Register a new patient",
+    "open": "Open",
+    "openFor": "Open {name}. {born}",
+    "happened": "What happened",
+    "happenedFor": "What happened to the records of {name}. {born}"
+  },
+  "patient": {
+    "about": "Record {mrn}. {status}",
+    "registered": "Registered. Record {mrn}. {status}",
+    "fhir": "FHIR file"
+  },
+  "form": {
+    "who": "Who it is",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "birthDate": "Birth date",
+    "gender": "Gender",
+    "reach": "How to reach them",
+    "email": "Email",
+    "phone": "Phone",
+    "phoneHint": "Digits, and spaces or + ( ) . / - between them",
+    "line1": "Address",
+    "line2": "Address, second line",
+    "city": "City",
+    "postalCode": "Postal code",
+    "country": "Country",
+    "countryHint": "Two letters, such as MA or FR",
+    "register": "Register",
+    "registerOther": "No, it is someone else: register",
+    "alike": {
+      "title": "Is it one of these people?",
+      "why": "They have the same last name and birth date.",
+      "open": "Yes, open this one",
+      "openFor": "Yes, open this one: {name}, record {mrn}"
+    }
+  },
+  "close": {
+    "title": "Close the record",
+    "about": "For somebody who doesn’t come here any more. Nothing new can be booked or written for them. Everything in the record stays, and you can open it again.",
+    "start": "Close it",
+    "sure": "Yes, close the record"
+  },
+  "reopen": {
+    "title": "Open the record again",
+    "about": "For somebody who comes back. They can book again, and everything that was in the record is still there.",
+    "start": "Open it again",
+    "sure": "Yes, open the record"
+  },
+  "login": {
+    "title": "Login",
+    "since": "A login is connected since {date}.",
+    "user": "ID of the user in Keycloak:",
+    "start": "Take the login away",
+    "PATIENT": "This person then can’t open their record any more, from that moment on. Nothing in the record changes, and a login can be connected again.",
+    "PRACTITIONER": "Their day, their visits and their chats then close to this login, from that moment on. With the role of a practitioner it can still read records, so switch that role off in Keycloak too. A login can be connected again.",
+    "sure": "Yes, take it away",
+    "how": "To give this person a login, make a user for them in Keycloak and copy its ID here.",
+    "id": "ID of the user",
+    "link": "Connect this login"
+  },
+  "practitioners": {
+    "none": "Nobody is registered yet.",
+    "openFor": "Open {name}"
+  },
+  "practitioner": {
+    "name": "Name",
+    "nameHint": "As patients should read it, such as Dr Lena Moreau",
+    "specialty": "Specialty",
+    "npi": "Registration number",
+    "npiHint": "The NPI, or the number of the medical council",
+    "about": "{specialty}, registration number {npi}",
+    "registered": "Registered. {specialty}, registration number {npi}"
+  },
+  "contact": {
+    "title": "Where alarms go",
+    "about": "A dangerous lab value is sent here at any hour. Patients never see this.",
+    "phoneHint": "With the country, such as +212 600 000000"
+  },
+  "hours": {
+    "title": "Working hours",
+    "none": "None yet, so nobody can book an appointment.",
+    "off": "Not here",
+    "days": {
+      "MONDAY": "Monday",
+      "TUESDAY": "Tuesday",
+      "WEDNESDAY": "Wednesday",
+      "THURSDAY": "Thursday",
+      "FRIDAY": "Friday",
+      "SATURDAY": "Saturday",
+      "SUNDAY": "Sunday"
+    },
+    "range": "{from} to {until}",
+    "period": "{day}, {from} to {until}, {minutes} minutes each. Change",
+    "hint": "Press hours to change them.",
+    "day": "Day",
+    "from": "From",
+    "until": "Until",
+    "minutes": "Minutes each",
+    "add": "Add hours",
+    "remove": "Remove",
+    "removeFor": "Remove {day}, {from} until {until}",
+    "stay": "Appointments that are booked already stay as they are.",
+    "save": "Save the week",
+    "unsaved": "Not saved yet"
+  },
+  "billing": {
+    "states": "Invoices by state",
+    "state": {
+      "DRAFT": "To check",
+      "ISSUED": "Not paid yet",
+      "PAID": "Paid",
+      "VOID": "Void"
+    },
+    "none": {
+      "DRAFT": "No draft waits. The next finished visit makes one.",
+      "ISSUED": "Every invoice is paid.",
+      "PAID": "No invoice was paid yet.",
+      "VOID": "No invoice was made void."
+    },
+    "count": {
+      "DRAFT": "{count, plural, =0 {No drafts} one {# draft} other {# drafts}}",
+      "ISSUED": "{count, plural, =0 {No invoices} one {# invoice} other {# invoices}}"
+    },
+    "counted": {
+      "DRAFT": "to check",
+      "ISSUED": "not paid yet"
+    },
+    "draft": "Draft of {date}. The patient can’t see it yet",
+    "about": "{number}. {state}",
+    "voidDraft": "Draft of {date}. {state}",
+    "check": "Check it",
+    "checkFor": "Check it: draft for {name}, {amount}",
+    "open": "Open",
+    "openFor": "Open the invoice for {name}, {amount}",
+    "stuck": {
+      "title": "Payments that need you",
+      "text": "HealthPack couldn’t find out how these ended. Please look them up in Stripe.",
+      "payment": "A payment of {amount}",
+      "started": "Started on {date}"
+    }
+  },
+  "invoice": {
+    "draft": "Draft of an invoice",
+    "number": "Invoice {number}",
+    "madeOn": "For <name>{who}</name>. Made on {date}. {state}",
+    "issuedOn": "For <name>{who}</name>. Issued on {date}. {state}",
+    "nameless": "a patient whose name can’t be shown right now",
+    "nothing": "Nothing is on it yet.",
+    "what": "What was done",
+    "times": "How many",
+    "price": "{what}, {amount}",
+    "add": "Add it",
+    "remove": "Remove",
+    "removeFor": "Remove: {what}",
+    "ready": "Ready?",
+    "readyText": "Once it is issued, the patient sees it, it has its number, and its lines can’t change any more.",
+    "issue": "Issue the invoice",
+    "void": {
+      "title": "Make it void",
+      "about": "The patient sees the reason. It can’t be taken back.",
+      "start": "Make this invoice void",
+      "startDraft": "Nobody has to pay this",
+      "why": "Why does nobody have to pay it?",
+      "sure": "Make it void"
+    }
+  },
+  "claim": {
+    "title": "Insurance",
+    "ask": "What does the insurance say?",
+    "member": "Member number {number}",
+    "OPEN": "Sent on {date}. Waiting for their answer",
+    "ACCEPTED": "They pay {amount}",
+    "DENIED": "They pay nothing",
+    "said": "They say: {reason}",
+    "start": "Ask an insurer to pay",
+    "about": "Until their answer is entered here, the patient can’t pay this invoice.",
+    "insurer": "Insurer",
+    "memberNumber": "The patient’s number there",
+    "save": "Save the claim",
+    "answer": {
+      "legend": "What does {insurer} answer?",
+      "pays": "They pay",
+      "nothing": "They pay nothing",
+      "covered": "How much, in {currency}",
+      "reason": "Their reason, which the patient sees too",
+      "reasonOptional": "Their reason, which the patient sees too (optional)",
+      "save": "Save the answer"
+    }
+  },
+  "sent": {
+    "about": "Messages and documents, and what became of them.",
+    "kinds": "What was sent out",
+    "messages": "Messages",
+    "documents": "Documents",
+    "empty": "Nothing yet.",
+    "none": "Nothing fits.",
+    "when": "When",
+    "what": "What",
+    "whom": "For",
+    "state": "State",
+    "everyState": "Every state",
+    "show": "Show",
+    "at": "{date}, {time}",
+    "PATIENT": "The patient",
+    "PRACTITIONER": "The practitioner",
+    "failed": {
+      "messages": "{count, plural, one {# message could not be sent} other {# messages could not be sent}}",
+      "messagesText": "The address may be wrong or missing. It is among the details of the person.",
+      "documents": "{count, plural, one {# document could not be made} other {# documents could not be made}}",
+      "documentsText": "Nobody tries it again by itself. Somebody has to look into it.",
+      "show": "Show what failed"
+    },
+    "template": {
+      "APPOINTMENT_BOOKED": "Appointment booked",
+      "APPOINTMENT_MOVED": "Appointment moved",
+      "APPOINTMENT_CANCELLED": "Appointment cancelled",
+      "APPOINTMENT_REMINDER": "Reminder of an appointment",
+      "LAB_RESULT_CRITICAL": "Dangerous lab value",
+      "CHAT_MESSAGE": "New chat message",
+      "PAYMENT_RECEIVED": "Payment received"
+    },
+    "filter": {
+      "messages": {
+        "PENDING": "On its way",
+        "SENT": "Sent",
+        "FAILED": "Not sent, it failed",
+        "EXPIRED": "Not sent, too late",
+        "SUPPRESSED": "Not sent, not wanted"
+      },
+      "documents": {
+        "PENDING": "Being made",
+        "COMPLETE": "Ready",
+        "FAILED": "Could not be made"
+      }
+    },
+    "message": {
+      "PENDING": "On its way",
+      "waits": "Waits until {when}",
+      "SENT": "Sent",
+      "FAILED": "Not sent. Every try failed, or there is no address",
+      "EXPIRED": "Not sent. It was too late to be useful",
+      "SUPPRESSED": "Not sent. This person doesn’t want such messages"
+    },
+    "document": {
+      "PENDING": "Being made",
+      "again": "{count, plural, one {Being made. # try failed so far} other {Being made. # tries failed so far}}",
+      "COMPLETE": "Ready",
+      "FAILED": "{count, plural, one {Could not be made. Tried once} other {Could not be made. Tried # times}}"
+    }
+  },
+  "audit": {
+    "about": "Every change to a record, and who made it. Reading isn’t noted. Each entry is chained to the one before.",
+    "chain": {
+      "label": "Is the log complete?",
+      "whole": "The chain is whole",
+      "checked": "{count, plural, one {# entry checked on {when}.} other {# entries checked on {when}.}}",
+      "nothing": "Nothing was changed or removed.",
+      "unchecked": "The log hasn’t been checked yet",
+      "uncheckedText": "So nobody knows whether an entry was changed or removed.",
+      "missing": "Entry {position, number} is missing",
+      "changed": "Entry {position, number} was changed",
+      "replaced": "Entry {position, number} is another one than at an earlier check",
+      "wrong": "Entry {position, number} is wrong: {problem}",
+      "trusted": "{count, plural, one {The entry before it can be trusted.} other {The # entries before it can be trusted.}}",
+      "found": "Found on {when}. HealthPack itself never does that, so leave the database as it is and find out who did.",
+      "check": "Check now",
+      "again": "Check again",
+      "checking": "Checking…",
+      "cut": "Entry {position, number} is missing, but it was here at an earlier check",
+      "end": "Entry {position, number} is missing, or the noted end of the log was changed"
+    },
+    "filter": {
+      "what": "What",
+      "everything": "Everything",
+      "from": "From",
+      "until": "Until",
+      "show": "Show"
+    },
+    "onlyPatient": "Only the records of <name>{who}</name>",
+    "onePatient": "Only the records of one patient",
+    "download": "Download the whole history",
+    "everyPatient": "Show every patient",
+    "onlyYou": "Only what you did",
+    "onlyLogin": "Only what the login <id>{login}</id> did",
+    "everyLogin": "Show every login",
+    "none": "Nothing happened that fits.",
+    "entries": "Entries, newest first",
+    "automatic": "Automatic",
+    "you": "You",
+    "login": "Login <id>{login}</id>",
+    "noPatient": "Not about a patient",
+    "at": "{date}, {time}"
+  }
+}

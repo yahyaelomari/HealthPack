@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gatewayWith, pageOf, patientsNamed } from '../../test/gateway';
 import { entriesFor, hrefOf, lastCheck, wantedIn } from './audit';
+import { english } from '../../test/words';
 import { factInWords } from './audit-words';
 import { clinicTimes } from './times';
 
@@ -10,7 +11,7 @@ afterEach(() => gateway?.server.close());
 
 const PAT = 'bbbbbbbb-0000-4000-8000-000000000001';
 const DOE = 'aaaaaaaa-0000-4000-8000-000000000002';
-const paris = clinicTimes('Europe/Paris');
+const paris = clinicTimes('Europe/Paris', 'en-GB');
 const entry = (over: object) => ({ position: 7, type: 'encounter.started', patientId: PAT, actor: DOE, ...over });
 
 describe('the address bar', () => {
@@ -86,8 +87,8 @@ describe('the entries', () => {
   });
 
   it('are named in plain words, and a new kind by its own name', () => {
-    expect(factInWords('encounter.started')).toBe('Visit started');
-    expect(factInWords('robot.built')).toBe('robot.built');
+    expect(factInWords('encounter.started', english)).toBe('Visit started');
+    expect(factInWords('robot.built', english)).toBe('robot.built');
   });
 });
 

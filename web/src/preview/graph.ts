@@ -25,7 +25,7 @@ export function answerQuestion(call: Call, { query, variables }: { query: string
     case 'FindLabTests':
       return { panels: search(call, 'PANEL', text), single: search(call, 'MEASUREMENT', text) };
     default:
-      throw new Refusal(501, 'The preview has no answer to this question yet');
+      throw new Refusal(501, 'This part is not in the preview yet');
   }
 }
 
@@ -139,7 +139,7 @@ function search(call: Call, category: Category, typed: string) {
   only(call, 'PRACTITIONER');
   const text = typed.trim().toLowerCase();
   if (text.length < 2) {
-    throw new Refusal(400, 'Please type at least two characters');
+    throw new Refusal(400, 'Search with 2 to 100 characters');
   }
   const words = text.split(/\s+/);
   const rank = ([code = '', display = '']: string[]) => {

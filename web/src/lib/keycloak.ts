@@ -1,5 +1,6 @@
 import 'server-only';
 import * as oidc from 'openid-client';
+import { language } from './language';
 import type { Session } from './session';
 import { settings } from './settings';
 
@@ -55,6 +56,8 @@ export async function startLogin(
     code_challenge_method: 'S256',
     state: pending.state,
     nonce: pending.nonce,
+    // Its page speaks the language that this app was told to speak
+    ui_locales: await language(),
     ...(username && { login_hint: username }),
   });
   return { url, pending };
@@ -88,6 +91,7 @@ export async function logoutUrl(session: Session): Promise<URL> {
   return oidc.buildEndSessionUrl(await keycloak(), {
     id_token_hint: session.idToken,
     post_logout_redirect_uri: `${settings().appUrl}/`,
+    ui_locales: await language(),
   });
 }
 

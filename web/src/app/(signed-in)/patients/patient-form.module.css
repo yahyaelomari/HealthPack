@@ -1,0 +1,14 @@
+.question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.question div {
+  flex: 1 1 15rem;
+}
+
+.question p {
+  color: var(--muted);
+}

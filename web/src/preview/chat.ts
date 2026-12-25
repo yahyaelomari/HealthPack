@@ -61,10 +61,10 @@ on('post', '/api/v1/chat/rooms/{id}/messages', (call, { body, clientId }) => {
     return known;
   }
   if (room.status === 'CLOSED') {
-    throw new Refusal(409, 'This conversation was ended');
+    throw new Refusal(409, 'This chat is closed and takes no more messages');
   }
   if (room.type === 'ASSISTANT' && !mayRead(world)) {
-    throw new Refusal(403, 'The assistant may not read your documents. You can allow it in the settings, under Privacy.');
+    throw new Refusal(403, `Patient ${room.patientId} doesn't allow the assistant`);
   }
   const mine = sideOf(call);
   world.messages.filter((one) => one.roomId === room.id && one.sender !== mine).forEach((one) => (one.read = true));
@@ -84,7 +84,7 @@ function roomOf(call: Call): Room {
   only(call, 'PATIENT', 'PRACTITIONER');
   const room = found(call.world.rooms, call.part('id'), 'room');
   if (!isIn(call, room)) {
-    throw new Refusal(404, 'There is no such conversation');
+    throw new Refusal(404, `Chat room ${room.id} not found`);
   }
   return room;
 }
@@ -140,12 +140,12 @@ const AMLODIPINE = documentOf('PRESCRIPTION', idOf('14', 2));
 
 const ASSISTANT: Prepared[] = [
   {
-    about: /potassium|lab|blood test|result|creatinine|kidney/i,
+    about: /potassium|lab|blood test|result|creatinine|kidney|analyse|bilan|résultat|créatinine|rein|بوتاسيوم|تحليل|تحاليل|نتيجة|نتائج|كرياتينين|الدم|كلى|كلية/i,
     body: 'Your last report shows a potassium of 6.6 mmol/L. The normal range ends at 5.1, so this is far too high, and your practitioner was told at once. Creatinine is a little above normal too. Please speak with your practitioner today, and don’t change your drugs by yourself.',
     citations: [{ documentId: LAST_REPORT, page: 1, quote: 'Potassium [Moles/volume] in Serum or Plasma 6.6 mmol/L' }],
   },
   {
-    about: /amlodipine|lisinopril|tablet|pill|drug|medicine|prescri/i,
+    about: /amlodipine|lisinopril|tablet|pill|drug|medicine|prescri|comprim|médicament|ordonnance|دواء|أدوية|أدويتي|دوائي|قرص|أقراص|وصفة/i,
     body: 'You were prescribed amlodipine 5 mg, one tablet each evening, for your blood pressure. It is ready at the pharmacy.',
     citations: [{ documentId: AMLODIPINE, page: 1, quote: '1 tablet each evening' }],
   },
@@ -153,10 +153,10 @@ const ASSISTANT: Prepared[] = [
 const DOESNT_KNOW = 'I can’t find anything about this in your documents. Try a question about your lab results or your drugs.';
 
 const DOCTOR: Prepared[] = [
-  { about: /pain|fever|cough|dizzy|breath|worse/i, body: 'I’m sorry to hear that. Since when do you have it? If it gets worse, please don’t wait for me and call the emergency number.' },
-  { about: /tablet|pill|drug|medicine|dose|refill/i, body: 'Please go on as it says on the prescription, and don’t stop anything by yourself. We’ll look at it together at your next appointment.' },
-  { about: /result|lab|blood|potassium/i, body: 'I have seen your results. The potassium is too high, so I would like to repeat the test this week.' },
-  { about: /appointment|book|come|time/i, body: 'You can choose a free time under “Book”. I’ll confirm it as soon as I see it.' },
+  { about: /pain|fever|cough|dizzy|breath|worse|douleur|mal |fièvre|toux|vertige|souffle|ألم|وجع|حرارة|حمى|سعال|دوخة|دوار|تنفس/i, body: 'I’m sorry to hear that. Since when do you have it? If it gets worse, please don’t wait for me and call the emergency number.' },
+  { about: /tablet|pill|drug|medicine|dose|refill|comprim|médicament|ordonnance|دواء|أدوية|دوائي|قرص|أقراص|جرعة|وصفة/i, body: 'Please go on as it says on the prescription, and don’t stop anything by yourself. We’ll look at it together at your next appointment.' },
+  { about: /result|lab|blood|potassium|résultat|analyse|sang|نتيجة|نتائج|تحليل|تحاليل|بوتاسيوم/i, body: 'I have seen your results. The potassium is too high, so I would like to repeat the test this week.' },
+  { about: /appointment|book|come|time|rendez-vous|venir|heure|موعد|حجز|الحضور|الساعة/i, body: 'You can choose a free time under “Book”. I’ll confirm it as soon as I see it.' },
 ];
 const DOCTOR_ELSE = 'Thank you for your message. I’ll have a look at your record and write to you again.';
 const PATIENT_ELSE = 'Thank you, doctor. I’ll do that.';

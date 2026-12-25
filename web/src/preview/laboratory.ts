@@ -8,6 +8,9 @@ import { idAfter, isMade, type LabOrder, type LabResult, newId, type World } fro
 /** A real laboratory takes hours. Nobody would wait for that here. */
 export const LABORATORY_TAKES = 30_000;
 
+/** What the laboratory does first. */
+const URGENCY: LabOrder['priority'][] = ['STAT', 'URGENT', 'ROUTINE'];
+
 const { routes, on } = service<paths>();
 export { routes as laboratory };
 
@@ -16,6 +19,25 @@ on('get', '/api/v1/lab-orders', (call) => {
   const patientId = asked(call, 'patientId');
   own(call, patientId);
   return pageOf(call, call.world.labOrders.filter((one) => one.patientId === patientId), 'orderedAt,desc', 'id,desc');
+});
+// Before the one below, which would take "waiting" for an ID
+on('get', '/api/v1/lab-orders/waiting', (call) => {
+  only(call, 'PRACTITIONER');
+  const waiting = call.world.labOrders
+    .filter(({ status }) => status === 'ORDERED')
+    .toSorted((a, b) => URGENCY.indexOf(a.priority) - URGENCY.indexOf(b.priority) || a.orderedAt.localeCompare(b.orderedAt));
+  const { content, page } = pageOf(call, waiting);
+  return {
+    content: content.map(({ id, patientId, code, display, priority, orderedAt }) => ({
+      id,
+      patientId,
+      code,
+      display,
+      priority,
+      orderedAt,
+    })),
+    page,
+  };
 });
 on('get', '/api/v1/lab-orders/{id}', orderOf);
 on('get', '/api/v1/lab-orders/{id}/results', (call) => {

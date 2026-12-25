@@ -1,0 +1,14 @@
+.wall {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: var(--role) var(--wall) center / 12rem;
+}
+
+.wall[data-size='small'] {
+  background-size: 7.5rem;
+}
+
+.wall[data-size='large'] {
+  background-size: 15rem;
+}

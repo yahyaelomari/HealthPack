@@ -64,7 +64,7 @@ on('get', '/api/v1/invoices/{id}', (call) => shown(invoiceOf(call)));
 on('post', '/api/v1/invoices/{id}/lines', (call, { code, quantity }) => {
   const invoice = draftOf(call);
   if (!PRICES.some(([known]) => known === code) || !(quantity >= 1)) {
-    throw new Refusal(400, `There is no price ${code}, or the quantity is missing`);
+    throw new Refusal(400, PRICES.some(([known]) => known === code) ? 'quantity: must be greater than 0' : `The price list has no ${code}`);
   }
   invoice.lines.push({ id: newId(call.world), code, quantity });
   return shown(invoice);
@@ -132,7 +132,7 @@ pretend.on('post', '/preview/payments/{id}/pay', (call) => {
   const invoice = found(world.invoices, payment.invoiceId, 'invoice');
   own(call, invoice.patientId);
   if (payment.status !== 'STARTED' || invoice.status !== 'ISSUED') {
-    throw new Refusal(409, 'This was paid already');
+    throw new Refusal(409, `Invoice ${invoice.id} is ${invoice.status}, so there is nothing to pay`);
   }
   invoice.status = 'PAID';
   world.facts.push({ at: now, type: 'invoice.paid', subject: invoice.id, patientId: invoice.patientId, actor: null });
@@ -150,7 +150,7 @@ on('post', '/api/v1/invoices/{id}/claims', (call, { insurer, memberNumber }) => 
   requireIssued(invoice);
   requireNoClaim(world, invoice);
   if (insurer === '' || memberNumber === '') {
-    throw new Refusal(400, 'Please fill in the insurer and the member number');
+    throw new Refusal(400, `${insurer === '' ? 'insurer' : 'memberNumber'}: must not be blank`);
   }
   const claim: Claim = {
     id: newId(world),
@@ -176,11 +176,11 @@ on('post', '/api/v1/claims/{id}/answer', (call, { decision, coveredCents = null,
   const invoice = found(world.invoices, claim.invoiceId, 'invoice');
   if (decision === 'ACCEPTED') {
     const due = shown(invoice).amountDue.cents;
-    if (coveredCents === null || !(coveredCents > 0 && coveredCents <= due)) {
-      throw new Refusal(400, 'The insurance can pay at most what is left to pay');
+    if (coveredCents === null || !(coveredCents > 0)) {
+      throw new Refusal(400, 'coveredCents: must be greater than or equal to 1');
     }
-    invoice.coveredCents += coveredCents;
-    if (coveredCents === due) {
+    invoice.coveredCents += Math.min(coveredCents, due);
+    if (coveredCents >= due) {
       invoice.status = 'PAID';
     }
   }

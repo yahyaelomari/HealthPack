@@ -1,0 +1,80 @@
+{
+  "groups": {
+    "patients": "المرضى",
+    "practitioners": "الأطباء",
+    "appointments": "المواعيد",
+    "visits": "الزيارات",
+    "laboratory": "المختبر",
+    "prescriptions": "الوصفات",
+    "billing": "الفوترة",
+    "documentsAndChat": "الوثائق والمحادثات"
+  },
+  "types": {
+    "patient": {
+      "registered": "تسجيل مريض",
+      "updated": "تغيير معلومات مريض",
+      "deactivated": "إغلاق ملف مريض",
+      "reactivated": "إعادة فتح ملف مريض",
+      "died": "تسجيل وفاة"
+    },
+    "consent": {
+      "granted": "منح إذن",
+      "withdrawn": "سحب إذن"
+    },
+    "practitioner": {
+      "registered": "تسجيل طبيب",
+      "contact-changed": "تغيير معلومات الاتصال بطبيب"
+    },
+    "appointment": {
+      "booked": "حجز موعد",
+      "confirmed": "تأكيد موعد",
+      "moved": "تغيير توقيت موعد",
+      "completed": "إنهاء موعد",
+      "cancelled": "إلغاء موعد"
+    },
+    "encounter": {
+      "started": "بدء زيارة",
+      "finished": "إنهاء زيارة",
+      "cancelled": "إلغاء زيارة"
+    },
+    "observation": {
+      "recorded": "تسجيل قياس"
+    },
+    "condition": {
+      "diagnosed": "تسجيل تشخيص",
+      "resolved": "انتهاء تشخيص"
+    },
+    "lab-order": {
+      "placed": "طلب تحليل",
+      "cancelled": "إلغاء تحليل"
+    },
+    "lab-result": {
+      "finalized": "وصول نتائج تحليل",
+      "critical": "التبليغ عن قيمة خطيرة"
+    },
+    "prescription": {
+      "issued": "وصف دواء",
+      "dispensed": "صرف دواء",
+      "cancelled": "إلغاء وصفة"
+    },
+    "invoice": {
+      "issued": "إصدار فاتورة",
+      "paid": "أداء فاتورة",
+      "voided": "إلغاء فاتورة"
+    },
+    "claim": {
+      "submitted": "إرسال طلب إلى التأمين",
+      "answered": "وصول رد التأمين"
+    },
+    "document": {
+      "stored": "حفظ وثيقة"
+    },
+    "chat-room": {
+      "opened": "فتح محادثة",
+      "closed": "إغلاق محادثة"
+    },
+    "chat-message": {
+      "sent": "إرسال رسالة"
+    }
+  }
+}

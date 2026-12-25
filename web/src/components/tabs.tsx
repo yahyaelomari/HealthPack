@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import button from './button.module.css';
+import { words } from '@/lib/words';
 import styles from './tabs.module.css';
 
 /** A few pages, or states of a list, next to each other. */
@@ -11,12 +11,7 @@ export function Tabs({
   return (
     <nav className={styles.tabs} aria-label={label}>
       {tabs.map((tab) => (
-        <Link
-          key={tab.href}
-          className={button.quiet}
-          href={tab.href}
-          aria-current={tab.href === current ? 'page' : undefined}
-        >
+        <Link key={tab.href} href={tab.href} aria-current={tab.href === current ? 'page' : undefined}>
           {tab.label}
         </Link>
       ))}
@@ -24,11 +19,25 @@ export function Tabs({
   );
 }
 
-const SETTINGS = [
-  { href: '/messages', label: 'Messages' },
-  { href: '/privacy', label: 'Privacy' },
-];
+const RECORD = [
+  { href: '/record', name: 'overview' },
+  { href: '/results', name: 'results' },
+  { href: '/prescriptions', name: 'prescriptions' },
+  { href: '/documents', name: 'documents' },
+] as const;
 
-export function SettingsTabs({ current }: Readonly<{ current: '/messages' | '/privacy' }>) {
-  return <Tabs label="Settings" tabs={SETTINGS} current={current} />;
+/** The parts of a patient's own record. */
+export async function RecordTabs({ current }: Readonly<{ current: (typeof RECORD)[number]['href'] }>) {
+  const t = await words('tabs');
+  return <Tabs label={t('record')} tabs={RECORD.map(({ href, name }) => ({ href, label: t(name) }))} current={current} />;
+}
+
+const SETTINGS = [
+  { href: '/messages', name: 'messages' },
+  { href: '/privacy', name: 'privacy' },
+] as const;
+
+export async function SettingsTabs({ current }: Readonly<{ current: (typeof SETTINGS)[number]['href'] }>) {
+  const t = await words('tabs');
+  return <Tabs label={t('settings')} tabs={SETTINGS.map(({ href, name }) => ({ href, label: t(name) }))} current={current} />;
 }

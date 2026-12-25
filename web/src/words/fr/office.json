@@ -1,0 +1,296 @@
+{
+  "patients": {
+    "new": "Enregistrer un nouveau patient",
+    "open": "Ouvrir",
+    "openFor": "Ouvrir la fiche de {name}. {born}",
+    "happened": "Historique",
+    "happenedFor": "Historique du dossier de {name}. {born}"
+  },
+  "patient": {
+    "about": "Dossier {mrn}. {status}",
+    "registered": "Enregistrement effectué. Dossier {mrn}. {status}",
+    "fhir": "Fichier FHIR"
+  },
+  "form": {
+    "who": "Identité",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "birthDate": "Date de naissance",
+    "gender": "Sexe",
+    "reach": "Coordonnées",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "phoneHint": "Des chiffres, avec des espaces ou + ( ) . / - entre eux",
+    "line1": "Adresse",
+    "line2": "Complément d’adresse",
+    "city": "Ville",
+    "postalCode": "Code postal",
+    "country": "Pays",
+    "countryHint": "Deux lettres, par exemple MA ou FR",
+    "register": "Enregistrer",
+    "registerOther": "Non, c’est quelqu’un d’autre : enregistrer",
+    "alike": {
+      "title": "Est-ce l’une de ces personnes ?",
+      "why": "Le nom et la date de naissance sont les mêmes.",
+      "open": "Oui, ouvrir ce dossier",
+      "openFor": "Oui, ouvrir ce dossier : {name}, dossier {mrn}"
+    }
+  },
+  "close": {
+    "title": "Fermer le dossier",
+    "about": "Pour une personne qui ne vient plus ici. Rien de nouveau ne peut être réservé ni écrit pour elle. Tout le dossier est conservé, et vous pouvez le rouvrir.",
+    "start": "Fermer",
+    "sure": "Oui, fermer le dossier"
+  },
+  "reopen": {
+    "title": "Rouvrir le dossier",
+    "about": "Pour une personne qui revient. Elle peut de nouveau prendre rendez-vous, et tout ce que contenait le dossier est toujours là.",
+    "start": "Rouvrir",
+    "sure": "Oui, rouvrir le dossier"
+  },
+  "login": {
+    "title": "Compte de connexion",
+    "since": "Un compte est relié depuis le {date}.",
+    "user": "Identifiant dans Keycloak :",
+    "start": "Retirer le compte",
+    "PATIENT": "Cette personne ne pourra plus ouvrir son dossier, dès cet instant. Rien ne change dans le dossier, et un compte pourra de nouveau être relié.",
+    "PRACTITIONER": "Le planning, les consultations et les conversations se ferment pour ce compte, dès cet instant. Avec le rôle de praticien, il peut encore lire les dossiers : désactivez donc aussi ce rôle dans Keycloak. Un compte pourra de nouveau être relié.",
+    "sure": "Oui, le retirer",
+    "how": "Pour donner un accès à cette personne, créez un utilisateur dans Keycloak et copiez son identifiant ici.",
+    "id": "Identifiant de l’utilisateur",
+    "link": "Relier ce compte"
+  },
+  "practitioners": {
+    "none": "Personne n’est encore enregistré.",
+    "openFor": "Ouvrir la fiche de {name}"
+  },
+  "practitioner": {
+    "name": "Nom complet",
+    "nameHint": "Comme les patients doivent le lire, par exemple Dr Lena Moreau",
+    "specialty": "Spécialité",
+    "npi": "Numéro d’inscription",
+    "npiHint": "Le NPI, ou le numéro de l’ordre des médecins",
+    "about": "{specialty}, numéro d’inscription {npi}",
+    "registered": "Enregistrement effectué. {specialty}, numéro d’inscription {npi}"
+  },
+  "contact": {
+    "title": "Où vont les alertes",
+    "about": "Une valeur d’analyse dangereuse est signalée ici à toute heure. Les patients ne voient jamais ces coordonnées.",
+    "phoneHint": "Avec l’indicatif du pays, par exemple +212 600 000000"
+  },
+  "hours": {
+    "title": "Heures de travail",
+    "none": "Aucune pour l’instant, donc personne ne peut prendre rendez-vous.",
+    "off": "Absent",
+    "days": {
+      "MONDAY": "Lundi",
+      "TUESDAY": "Mardi",
+      "WEDNESDAY": "Mercredi",
+      "THURSDAY": "Jeudi",
+      "FRIDAY": "Vendredi",
+      "SATURDAY": "Samedi",
+      "SUNDAY": "Dimanche"
+    },
+    "range": "{from} à {until}",
+    "period": "{day}, de {from} à {until}, {minutes} minutes par rendez-vous. Modifier",
+    "hint": "Appuyez sur un créneau pour le modifier.",
+    "day": "Jour",
+    "from": "De",
+    "until": "À",
+    "minutes": "Durée (minutes)",
+    "add": "Ajouter un créneau",
+    "remove": "Supprimer",
+    "removeFor": "Supprimer {day}, de {from} à {until}",
+    "stay": "Les rendez-vous déjà pris restent tels quels.",
+    "save": "Enregistrer la semaine",
+    "unsaved": "Pas encore enregistré"
+  },
+  "billing": {
+    "states": "Factures par état",
+    "state": {
+      "DRAFT": "À vérifier",
+      "ISSUED": "Non payées",
+      "PAID": "Payées",
+      "VOID": "Annulées"
+    },
+    "none": {
+      "DRAFT": "Aucun brouillon en attente. La prochaine consultation terminée en créera un.",
+      "ISSUED": "Toutes les factures sont payées.",
+      "PAID": "Aucune facture n’a encore été payée.",
+      "VOID": "Aucune facture n’a été annulée."
+    },
+    "count": {
+      "DRAFT": "{count, plural, =0 {Aucun brouillon} one {# brouillon} other {# brouillons}}",
+      "ISSUED": "{count, plural, =0 {Aucune facture} one {# facture} other {# factures}}"
+    },
+    "counted": {
+      "DRAFT": "à vérifier",
+      "ISSUED": "en attente de paiement"
+    },
+    "draft": "Brouillon du {date}. Le patient ne le voit pas encore",
+    "about": "{number}. {state}",
+    "voidDraft": "Brouillon du {date}. {state}",
+    "check": "Vérifier",
+    "checkFor": "Vérifier : brouillon pour {name}, {amount}",
+    "open": "Ouvrir",
+    "openFor": "Ouvrir la facture de {name}, {amount}",
+    "stuck": {
+      "title": "Paiements à vérifier",
+      "text": "HealthPack n’a pas pu savoir comment ils se sont terminés. Vérifiez-les dans Stripe.",
+      "payment": "Un paiement de {amount}",
+      "started": "Commencé le {date}"
+    }
+  },
+  "invoice": {
+    "draft": "Brouillon de facture",
+    "number": "Facture {number}",
+    "madeOn": "Pour <name>{who}</name>. Créé le {date}. {state}",
+    "issuedOn": "Pour <name>{who}</name>. Émise le {date}. {state}",
+    "nameless": "un patient dont le nom ne peut pas être affiché pour le moment",
+    "nothing": "Elle est encore vide.",
+    "what": "Ce qui a été fait",
+    "times": "Combien",
+    "price": "{what}, {amount}",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "removeFor": "Retirer : {what}",
+    "ready": "C’est prêt ?",
+    "readyText": "Une fois émise, elle est visible par le patient, elle porte son numéro, et ses lignes ne peuvent plus changer.",
+    "issue": "Émettre la facture",
+    "void": {
+      "title": "Annuler la facture",
+      "about": "Le patient voit le motif. C’est définitif.",
+      "start": "Annuler cette facture",
+      "startDraft": "Personne ne doit payer ceci",
+      "why": "Pourquoi personne ne doit-il la payer ?",
+      "sure": "Confirmer l’annulation"
+    }
+  },
+  "claim": {
+    "title": "Assurance",
+    "ask": "Que répond l’assurance ?",
+    "member": "Numéro d’assuré {number}",
+    "OPEN": "Envoyée le {date}. En attente de leur réponse",
+    "ACCEPTED": "Prise en charge de {amount}",
+    "DENIED": "Aucune prise en charge",
+    "said": "Leur réponse : {reason}",
+    "start": "Demander une prise en charge",
+    "about": "Tant que leur réponse n’est pas saisie ici, le patient ne peut pas payer cette facture.",
+    "insurer": "Assureur",
+    "memberNumber": "Le numéro du patient chez eux",
+    "save": "Enregistrer la demande",
+    "answer": {
+      "legend": "Que répond {insurer} ?",
+      "pays": "Prise en charge",
+      "nothing": "Refus",
+      "covered": "Montant, en {currency}",
+      "reason": "Leur motif, que le patient voit aussi",
+      "reasonOptional": "Leur motif, que le patient voit aussi (facultatif)",
+      "save": "Enregistrer la réponse"
+    }
+  },
+  "sent": {
+    "about": "Les messages et les documents, et ce qu’ils sont devenus.",
+    "kinds": "Ce qui a été envoyé",
+    "messages": "Messages",
+    "documents": "Documents",
+    "empty": "Rien pour l’instant.",
+    "none": "Aucun résultat.",
+    "when": "Date",
+    "what": "Objet",
+    "whom": "Pour",
+    "state": "État",
+    "everyState": "Tous les états",
+    "show": "Afficher",
+    "at": "{date}, {time}",
+    "PATIENT": "Le patient",
+    "PRACTITIONER": "Le praticien",
+    "failed": {
+      "messages": "{count, plural, one {# message n’a pas pu être envoyé} other {# messages n’ont pas pu être envoyés}}",
+      "messagesText": "L’adresse est peut-être fausse ou absente. Elle se trouve dans les coordonnées de la personne.",
+      "documents": "{count, plural, one {# document n’a pas pu être créé} other {# documents n’ont pas pu être créés}}",
+      "documentsText": "Il n’y aura pas de nouvel essai automatique. Quelqu’un doit s’en occuper.",
+      "show": "Afficher les échecs"
+    },
+    "template": {
+      "APPOINTMENT_BOOKED": "Rendez-vous pris",
+      "APPOINTMENT_MOVED": "Rendez-vous déplacé",
+      "APPOINTMENT_CANCELLED": "Rendez-vous annulé",
+      "APPOINTMENT_REMINDER": "Rappel de rendez-vous",
+      "LAB_RESULT_CRITICAL": "Valeur d’analyse dangereuse",
+      "CHAT_MESSAGE": "Nouveau message dans la messagerie",
+      "PAYMENT_RECEIVED": "Paiement reçu"
+    },
+    "filter": {
+      "messages": {
+        "PENDING": "En cours d’envoi",
+        "SENT": "Envoyé",
+        "FAILED": "Échec de l’envoi",
+        "EXPIRED": "Non envoyé, trop tard",
+        "SUPPRESSED": "Non envoyé, non souhaité"
+      },
+      "documents": {
+        "PENDING": "En préparation",
+        "COMPLETE": "Prêt",
+        "FAILED": "Échec de la création"
+      }
+    },
+    "message": {
+      "PENDING": "En cours d’envoi",
+      "waits": "En attente jusqu’au {when}",
+      "SENT": "Envoyé",
+      "FAILED": "Non envoyé. Tous les essais ont échoué, ou il n’y a pas d’adresse",
+      "EXPIRED": "Non envoyé. Il était trop tard pour que ce soit utile",
+      "SUPPRESSED": "Non envoyé. Cette personne ne souhaite pas ce type de message"
+    },
+    "document": {
+      "PENDING": "En préparation",
+      "again": "{count, plural, one {En préparation. # essai a échoué} other {En préparation. # essais ont échoué}}",
+      "COMPLETE": "Prêt",
+      "FAILED": "{count, plural, one {Échec après # essai} other {Échec après # essais}}"
+    }
+  },
+  "audit": {
+    "about": "Chaque changement dans un dossier, et son auteur. La lecture n’est pas notée. Chaque entrée est enchaînée à la précédente.",
+    "chain": {
+      "label": "Le journal est-il complet ?",
+      "whole": "La chaîne est intacte",
+      "checked": "{count, plural, one {# entrée vérifiée le {when}.} other {# entrées vérifiées le {when}.}}",
+      "nothing": "Rien n’a été modifié ni supprimé.",
+      "unchecked": "Le journal n’a pas encore été vérifié",
+      "uncheckedText": "On ne sait donc pas si une entrée a été modifiée ou supprimée.",
+      "missing": "L’entrée {position, number} manque",
+      "changed": "L’entrée {position, number} a été modifiée",
+      "replaced": "L’entrée {position, number} n’est plus la même qu’à une vérification précédente",
+      "wrong": "L’entrée {position, number} est incorrecte : {problem}",
+      "trusted": "{count, plural, one {L’entrée qui précède est fiable.} other {Les # entrées qui précèdent sont fiables.}}",
+      "found": "Constaté le {when}. HealthPack ne fait jamais cela lui-même : laissez la base de données telle quelle et cherchez qui l’a fait.",
+      "check": "Vérifier maintenant",
+      "again": "Vérifier de nouveau",
+      "checking": "Vérification…",
+      "cut": "L’entrée {position, number} manque, alors qu’elle était là à une vérification précédente",
+      "end": "L’entrée {position, number} manque, ou la fin notée du journal a été modifiée"
+    },
+    "filter": {
+      "what": "Quoi",
+      "everything": "Tout",
+      "from": "Du",
+      "until": "Au",
+      "show": "Afficher"
+    },
+    "onlyPatient": "Seulement le dossier de <name>{who}</name>",
+    "onePatient": "Seulement le dossier d’un patient",
+    "download": "Télécharger tout l’historique",
+    "everyPatient": "Afficher tous les patients",
+    "onlyYou": "Seulement ce que vous avez fait",
+    "onlyLogin": "Seulement ce qu’a fait le compte <id>{login}</id>",
+    "everyLogin": "Afficher tous les comptes",
+    "none": "Aucun événement ne correspond.",
+    "entries": "Entrées, les plus récentes d’abord",
+    "automatic": "Automatique",
+    "you": "Vous",
+    "login": "Compte <id>{login}</id>",
+    "noPatient": "Ne concerne aucun patient",
+    "at": "{date}, {time}"
+  }
+}

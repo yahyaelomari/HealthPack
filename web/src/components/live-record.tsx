@@ -2,13 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useLocale, useTranslations } from 'use-intl';
+import styles from './live-record.module.css';
 
-const PARTS: Record<string, string> = {
-  APPOINTMENTS: 'appointments',
-  TIMELINE: 'what happened',
-  LAB_VALUES: 'lab values',
-  PRESCRIPTIONS: 'drugs',
-};
+const PARTS = ['APPOINTMENTS', 'TIMELINE', 'LAB_VALUES', 'PRESCRIPTIONS'] as const;
+
+type Part = (typeof PARTS)[number];
 
 /** A lab report changes many things at once. They are read together. */
 const PAUSE = 400;
@@ -18,8 +17,10 @@ const TRY_AGAIN_AFTER = 30_000;
 
 /** Reads the page again when something in the record changes, and says what it was. */
 export function LiveRecord({ patientId }: Readonly<{ patientId: string }>) {
+  const t = useTranslations('record');
+  const locale = useLocale();
   const router = useRouter();
-  const [changed, setChanged] = useState<string[]>([]);
+  const [changed, setChanged] = useState<Part[]>([]);
 
   useEffect(() => {
     let changes: EventSource | null = null;
@@ -48,7 +49,7 @@ export function LiveRecord({ patientId }: Readonly<{ patientId: string }>) {
         listenedBefore = true;
       });
       source.addEventListener('changed', ({ data }: MessageEvent<string>) => {
-        const part = PARTS[data];
+        const part = PARTS.find((known) => known === data);
         if (part) {
           setChanged((before) => (before.includes(part) ? before : [...before, part]));
           readAgain();
@@ -84,5 +85,10 @@ export function LiveRecord({ patientId }: Readonly<{ patientId: string }>) {
     };
   }, [patientId, router]);
 
-  return <p role="status">{changed.length > 0 && `New since you opened this page: ${changed.join(', ')}`}</p>;
+  const names = new Intl.ListFormat(locale).format(changed.map((part) => t(`changed.${part}`)));
+  return (
+    <p className={changed.length > 0 ? styles.news : styles.quiet} role="status">
+      {changed.length > 0 && t('new', { what: names })}
+    </p>
+  );
 }

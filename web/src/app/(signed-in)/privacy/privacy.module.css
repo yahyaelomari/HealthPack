@@ -1,53 +1,67 @@
+.about {
+  font-size: 1.1875rem;
+}
+
 .card {
-  display: grid;
-  gap: 0.75rem;
-  max-width: 44rem;
-  padding: 1.5rem;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.card h3 {
-  margin-top: 0.5rem;
-  font-size: 1.0625rem;
-}
-
-.card ul {
-  display: grid;
-  gap: 0.4rem;
-  margin: 0;
-  padding-left: 1.2rem;
-}
-
-.decision {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  margin-top: 0.75rem;
-  padding-top: 1.1rem;
-  border-top: 1px solid var(--line);
+  gap: 1.5rem 2.25rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background: var(--paper);
+  border-radius: var(--round);
 }
 
-.allowed,
-.notAllowed {
+.words {
+  display: grid;
+  flex: 1 1 min(26rem, 100%);
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.words h2 {
+  font-size: 1.75rem;
+}
+
+.words h3 {
+  margin-top: 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.state {
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
-.allowed {
-  color: var(--teal-dark);
+.text {
+  font-size: 1.125rem;
 }
 
-.notAllowed {
-  color: var(--muted);
+.points {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 0.375rem;
+  padding: 0;
+  list-style: none;
+}
+
+.points li {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.points svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.3rem;
+  fill: var(--saffron);
 }
 
 .history {
   display: grid;
-  gap: 0.4rem;
-  margin: 0.75rem 0 1rem;
+  gap: 0.5rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }

@@ -7,7 +7,7 @@ import { settings } from '@/lib/settings';
 /** Renewed this long before it ends, so that it doesn't run out between here and the service. */
 const SECONDS_TO_SPARE = 30;
 
-const OPEN_TO_EVERYONE = /^\/(login|logout)(\/|$)/;
+const OPEN_TO_EVERYONE = /^\/(login|logout|language)(\/|$)/;
 
 /**
  * Runs before every page: sends people without a login to Keycloak, and renews an
@@ -75,6 +75,6 @@ function carryOn(request: NextRequest): NextResponse {
 export const config = {
   // Files that are the same for everyone. Browsers ask for some of them without the login.
   matcher: [
-    '/((?!_next/|icons/|(?:icon\\.svg|apple-icon\\.png|manifest\\.webmanifest|service-worker\\.js|offline\\.html|health)$).*)',
+    '/((?!_next/|icons/|zellige/|(?:icon\\.svg|apple-icon\\.png|manifest\\.webmanifest|service-worker\\.js|offline\\.html|health)$).*)',
   ],
 };

@@ -1,21 +1,26 @@
 'use client';
 
 import Link from 'next/link';
-import { type KeyboardEvent, useEffect, useReducer, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'use-intl';
 import button from '@/components/button.module.css';
+import fields from '@/components/fields.module.css';
+import { Icon } from '@/components/icon';
+import { PageHead } from '@/components/page-head';
 import { ProblemNote } from '@/components/problem-note';
+import { NameStar, Star, type Tone } from '@/components/star';
 import type { Problem } from '@/lib/answer';
 import {
   changed,
   conversation,
   type Draft,
-  type FailureReason,
   type Message,
   type RoomFrame,
   type Side,
 } from '@/lib/conversation';
 import { goLive, type Live, type LiveState } from '@/lib/live';
-import { clinicTimes } from '@/lib/times';
+import { refusal } from '@/lib/refusal';
+import { capital, clinicTimes } from '@/lib/times';
 import { history, isHere, send, ticket } from '../actions';
 import styles from './room.module.css';
 
@@ -25,6 +30,8 @@ export interface RoomProps {
   mine: Side;
   /** Who is on the other side. */
   name: string;
+  /** The colour of their tile. */
+  tone: Tone;
   closed: boolean;
   online: boolean | null;
   answering: boolean;
@@ -46,14 +53,14 @@ const LONGEST_QUESTION = 2000;
 const TYPING_LASTS = 5_000;
 const TYPING_EVERY = 3_000;
 
-const FAILED: Record<FailureReason, string> = {
-  'consent-needed': 'The assistant may not read your documents. You can allow it in the settings, under Privacy.',
-  'limit-reached': 'That were all questions for today. Tomorrow you can ask again.',
-  unavailable: 'The assistant can’t answer right now. Please ask again in a few minutes.',
-};
+const FAILED = { 'consent-needed': 'consent', 'limit-reached': 'limit', unavailable: 'unavailable' } as const;
 
 /** One conversation. The messages come from the history, and everything after that over the live connection. */
-export function Room({ id, mine, name, closed, online, answering, assistant, address, timeZone }: Readonly<RoomProps>) {
+export function Room(props: Readonly<RoomProps>) {
+  const { id, mine, name, tone, closed, online, answering, assistant, address, timeZone } = props;
+  const t = useTranslations('chat.room');
+  const problems = useTranslations('problems');
+  const readsEnglish = useLocale().startsWith('en');
   const [now, change] = useReducer(changed, null, () => conversation(mine, online, answering));
   const [state, setState] = useState<LiveState>('connecting');
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -63,6 +70,9 @@ export function Room({ id, mine, name, closed, online, answering, assistant, add
   useEffect(() => {
     drafts.current = now.drafts;
   }, [now.drafts]);
+
+  /** What the live connection refuses comes in the service's own words. */
+  const refused = useEffectEvent((status: number, said: string) => refusal({ status, said }, problems, readsEnglish));
 
   useEffect(() => {
     let left = false;
@@ -96,9 +106,9 @@ export function Room({ id, mine, name, closed, online, answering, assistant, add
         '/user/queue/errors': (frame) => {
           const { status, detail, clientId } = frame as ErrorFrame;
           if (clientId) {
-            change({ type: 'refused', clientId, detail });
+            change({ type: 'refused', clientId, problem: refused(status, detail) });
           } else {
-            setProblem({ status, detail, correlationId: null });
+            setProblem(refused(status, detail));
           }
         },
       },
@@ -153,7 +163,7 @@ export function Room({ id, mine, name, closed, online, answering, assistant, add
     change(
       answer.ok
         ? { type: 'frame', frame: { kind: 'message', message: answer.data } }
-        : { type: 'refused', clientId, detail: answer.problem.detail },
+        : { type: 'refused', clientId, problem: answer.problem },
     );
   };
   const write = (body: string) => {
@@ -174,39 +184,51 @@ export function Room({ id, mine, name, closed, online, answering, assistant, add
     }
   };
 
+  const newest = `${now.messages.at(-1)?.id} ${now.drafts.length} ${now.answer?.parts} ${now.typing > 0}`;
   return (
-    <section className={styles.room} aria-label={`Conversation with ${name}`}>
-      <p className={styles.state} role="status">
-        {stateInWords(state, assistant ? null : now.online, name)}
-      </p>
-      <Log end={`${now.messages.at(-1)?.id} ${now.drafts.length} ${now.answer?.parts}`}>
+    <section className={styles.room} aria-label={t('with', { name })}>
+      <PageHead
+        back={{ href: '/chat', label: t('all') }}
+        lead={
+          assistant ? <Star icon="assistant" tone="saffron" size={68} /> : <NameStar name={name} tone={tone} size={68} />
+        }
+        title={<bdi>{name}</bdi>}
+        about={
+          <p className={styles.state} data-here={state === 'live' && now.online === true} role="status">
+            {t(`state.${stateOf(state, assistant, now.online)}`)}
+          </p>
+        }
+      />
+      <Log end={newest}>
         {now.more && (
           <li className={styles.older}>
             <button className={button.quiet} type="button" onClick={() => void older()}>
-              Show older messages
+              {t('older')}
             </button>
           </li>
         )}
         {now.messages.length === 0 && now.drafts.length === 0 && (
-          <li className={styles.none}>
-            {assistant
-              ? 'Ask about your own documents, such as what a lab report means. The assistant can be wrong, and it doesn’t replace your practitioner.'
-              : 'Nothing was written yet.'}
-          </li>
+          <li className={styles.none}>{t(assistant ? 'askAbout' : 'nothing')}</li>
         )}
         {now.messages.map((one) => (
           <Bubble key={one.id} message={one} mine={one.sender === mine} name={name} timeZone={timeZone} />
         ))}
         {now.drafts.map((draft) => (
           <li key={draft.clientId} className={styles.mine}>
-            <p>{draft.body}</p>
+            <span className={styles.who}>{t('you')}</span>
+            <p dir="auto">{draft.body}</p>
             {draft.refused === null ? (
-              <small>On its way</small>
+              <small>{t('onItsWay')}</small>
             ) : (
               <small className={styles.refused}>
-                Not sent: {draft.refused}{' '}
+                {t('notSent', { why: draft.refused.detail })}
+                {draft.refused.original && (
+                  <span lang="en" dir="ltr">
+                    {draft.refused.original}
+                  </span>
+                )}
                 <button type="button" onClick={() => again(draft)}>
-                  Try again
+                  {t('again')}
                 </button>
               </small>
             )}
@@ -214,24 +236,33 @@ export function Room({ id, mine, name, closed, online, answering, assistant, add
         ))}
         {now.answer && (
           <li className={styles.theirs} aria-live="off">
-            {now.answer.text && <p>{now.answer.text}</p>}
-            <small>The assistant is writing…</small>
+            <span className={styles.who}>{name}</span>
+            {now.answer.text && <p dir="auto">{now.answer.text}</p>}
+            <small>{t('writing')}</small>
           </li>
         )}
+        {now.typing > 0 && <li className={styles.typing}>{t('typing', { name })}</li>}
       </Log>
-      <p className={styles.typing} aria-live="polite">
-        {now.typing > 0 && `${name} is typing…`}
-      </p>
       {now.failed && (
-        <p className={styles.failed} role="alert">
-          {FAILED[now.failed]} {now.failed === 'consent-needed' && <Link href="/privacy">Open Privacy</Link>}
-        </p>
+        <div className={styles.failed} role="alert">
+          <Star icon="attention" tone="saffron" size={44} />
+          <p>
+            {t(`failed.${FAILED[now.failed]}`)}{' '}
+            {now.failed === 'consent-needed' && <Link href="/privacy">{t('openPrivacy')}</Link>}
+          </p>
+        </div>
       )}
       {problem && <ProblemNote problem={problem} />}
+      {assistant && (
+        <p className={styles.about}>
+          {t.rich('switchOff', { settings: (words) => <Link href="/privacy">{words}</Link> })}
+        </p>
+      )}
       {closed ? (
-        <p>This conversation was ended.{mine === 'PATIENT' && ' Your practitioner can open it again.'}</p>
+        <p>{t(mine === 'PATIENT' ? 'endedForPatient' : 'ended')}</p>
       ) : (
         <Writer
+          label={t(assistant ? 'yourQuestion' : 'yourMessage')}
           longest={assistant ? LONGEST_QUESTION : LONGEST}
           waiting={now.answer !== null}
           onSend={write}
@@ -242,44 +273,45 @@ export function Room({ id, mine, name, closed, online, answering, assistant, add
   );
 }
 
-function stateInWords(state: LiveState, online: boolean | null, name: string): string {
+function stateOf(state: LiveState, assistant: boolean, online: boolean | null) {
   if (state === 'logged-out') {
-    return 'Your login has ended. Load the page again to log in.';
+    return 'loggedOut';
   }
-  if (state === 'elsewhere') {
-    return 'You have this open in too many places. Come back to this page to go on here.';
+  if (state !== 'live') {
+    return state;
   }
-  if (state === 'connecting') {
-    return 'Connecting…';
+  if (assistant) {
+    return 'assistant';
   }
   if (online === null) {
-    return 'Connected';
+    return 'connected';
   }
-  return online ? `${name} is here` : `${name} isn’t here right now, and gets a notice when you write`;
+  return online ? 'here' : 'away';
 }
 
 /** Stays at the end while somebody reads the end, and stays where it is when they scrolled up. */
-function Log({ end, children }: Readonly<{ end: string; children: React.ReactNode }>) {
-  const list = useRef<HTMLOListElement>(null);
+function Log({ end, children }: Readonly<{ end: string; children: ReactNode }>) {
+  const t = useTranslations('chat.room');
+  const box = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
   useEffect(() => {
-    if (atEnd.current && list.current) {
-      list.current.scrollTop = list.current.scrollHeight;
+    if (atEnd.current && box.current) {
+      box.current.scrollTop = box.current.scrollHeight;
     }
   }, [end]);
   return (
-    <ol
-      ref={list}
+    <div
+      ref={box}
       className={styles.log}
       role="log"
-      aria-label="Messages"
+      aria-label={t('messages')}
       tabIndex={0}
-      onScroll={({ currentTarget: box }) => {
-        atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
+        atEnd.current = scrollHeight - scrollTop - clientHeight < 80;
       }}
     >
-      {children}
-    </ol>
+      <ol>{children}</ol>
+    </div>
   );
 }
 
@@ -290,38 +322,50 @@ function Bubble({
   name,
   timeZone,
 }: Readonly<{ message: Message; mine: boolean; name: string; timeZone: string }>) {
-  const times = clinicTimes(timeZone);
-  const today = times.isoDay(new Date()) === times.isoDay(message.sentAt);
+  const t = useTranslations('chat.room');
+  const common = useTranslations('common');
+  const times = clinicTimes(timeZone, useLocale());
+  const { body, sentAt, citations, read } = message;
+  const time = times.time(sentAt);
+  const today = times.isoDay(new Date()) === times.isoDay(sentAt);
+  const moment = today ? time : capital(common('at', { day: times.day(sentAt), time }));
+  const when = (text: ReactNode) => <time dateTime={sentAt}>{text}</time>;
   return (
     <li className={mine ? styles.mine : styles.theirs}>
-      <span className={styles.who}>{mine ? 'You' : name}</span>
-      <p>{message.body}</p>
-      {message.citations.length > 0 && (
-        <ul className={styles.sources} aria-label="Where this is written">
-          {message.citations.map(({ documentId, page, quote }, index) => (
+      <span className={styles.who}>{mine ? t('you') : name}</span>
+      <p dir="auto">{body}</p>
+      {citations.length > 0 && (
+        <ul className={styles.sources} aria-label={t('sources')}>
+          {citations.map(({ documentId, page, quote }, index) => (
             <li key={`${documentId} ${page} ${index}`}>
-              <a href={`/documents/${documentId}/file`}>Page {page} of your document</a>: “{quote}”
+              <span className={styles.source}>{index + 1}</span>
+              <div>
+                <a href={`/documents/${documentId}/file`}>{t('page', { page })}</a>
+                <q dir="auto">{quote}</q>
+              </div>
             </li>
           ))}
         </ul>
       )}
-      <small>
-        <time dateTime={message.sentAt}>
-          {!today && `${times.day(message.sentAt)}, `}
-          {times.time(message.sentAt)}
-        </time>
-        {mine && message.read && ', read'}
-      </small>
+      <small>{mine && read ? t.rich('read', { moment, when }) : when(moment)}</small>
     </li>
   );
 }
 
 function Writer({
+  label,
   longest,
   waiting,
   onSend,
   onTyping,
-}: Readonly<{ longest: number; waiting: boolean; onSend: (body: string) => void; onTyping: () => void }>) {
+}: Readonly<{
+  label: string;
+  longest: number;
+  waiting: boolean;
+  onSend: (body: string) => void;
+  onTyping: () => void;
+}>) {
+  const t = useTranslations('chat.room');
   const [text, setText] = useState('');
   const lastSign = useRef(0);
   const ready = text.trim() !== '' && !waiting;
@@ -346,23 +390,27 @@ function Writer({
         submit();
       }}
     >
-      <label htmlFor="message">Your message</label>
-      <textarea
-        id="message"
-        rows={2}
-        maxLength={longest}
-        value={text}
-        onKeyDown={onKeyDown}
-        onChange={(event) => {
-          setText(event.target.value);
-          if (Date.now() - lastSign.current > TYPING_EVERY) {
-            lastSign.current = Date.now();
-            onTyping();
-          }
-        }}
-      />
+      <div className={fields.field}>
+        <label htmlFor="message">{label}</label>
+        <textarea
+          id="message"
+          rows={2}
+          maxLength={longest}
+          dir="auto"
+          value={text}
+          onKeyDown={onKeyDown}
+          onChange={(event) => {
+            setText(event.target.value);
+            if (Date.now() - lastSign.current > TYPING_EVERY) {
+              lastSign.current = Date.now();
+              onTyping();
+            }
+          }}
+        />
+      </div>
       <button className={button.main} type="submit" disabled={!ready}>
-        Send
+        <Icon name="send" />
+        {t('send')}
       </button>
     </form>
   );

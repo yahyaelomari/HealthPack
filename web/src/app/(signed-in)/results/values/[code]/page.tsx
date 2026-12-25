@@ -1,13 +1,13 @@
-import type { Metadata } from 'next';
 import { NotLinked } from '@/components/not-linked';
 import { ProblemNote } from '@/components/problem-note';
 import { ValueCourse } from '@/components/value-course';
 import { me } from '@/lib/me';
+import { titled, words } from '@/lib/words';
 
-export const metadata: Metadata = { title: 'One value over time' };
+export const generateMetadata = () => titled('value');
 
 export default async function ValueOverTime({ params }: PageProps<'/results/values/[code]'>) {
-  const [who, { code }] = await Promise.all([me(), params]);
+  const [who, { code }, t] = await Promise.all([me(), params, words('patient.results')]);
   if (!who.ok) {
     return <ProblemNote problem={who.problem} />;
   }
@@ -16,7 +16,7 @@ export default async function ValueOverTime({ params }: PageProps<'/results/valu
     <ValueCourse
       patientId={patientId}
       code={decodeURIComponent(code)}
-      back={{ href: '/results', label: 'All your lab results' }}
+      back={{ href: '/results', label: t('all') }}
     />
   ) : (
     <NotLinked roles={roles} />

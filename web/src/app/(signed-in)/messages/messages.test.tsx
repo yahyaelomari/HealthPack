@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '../../../../test/react';
 import { forgetBrowser, pushKey, rememberBrowser, savePreferences } from './actions';
 import { BrowserMessages } from './browser-messages';
 import { PreferencesForm } from './preferences-form';
@@ -108,6 +108,16 @@ describe('messages on this device', () => {
   });
 });
 
+it('say so when the browser itself refuses', async () => {
+  const { pushManager } = browserThat({});
+  pushManager.subscribe.mockRejectedValue(new Error('no'));
+  render(<BrowserMessages />);
+
+  await userEvent.click(await button('Show messages here'));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('This browser did not agree to show messages');
+});
+
 describe('the preferences', () => {
   it('start as they are, and show the hours only when they matter', async () => {
     vi.mocked(savePreferences).mockResolvedValue({ saved: true });
@@ -138,5 +148,27 @@ describe('the preferences', () => {
       null,
       'Europe/Paris',
     ]);
+  });
+
+  it('stay as they were chosen, saved or refused', async () => {
+    const problem = { status: 503, detail: 'Please try again', correlationId: null };
+    vi.mocked(savePreferences).mockResolvedValueOnce({ saved: false, problem }).mockResolvedValueOnce({ saved: true });
+    render(
+      <PreferencesForm
+        preferences={{ emailEnabled: true, smsEnabled: false, quietStart: null, quietEnd: null, timeZone: 'Europe/Paris' }}
+      />,
+    );
+    await userEvent.click(screen.getByLabelText('By text message'));
+    await userEvent.click(screen.getByLabelText('Keep messages back during quiet hours'));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please try again');
+    expect(screen.getByLabelText('By text message')).toBeChecked();
+    expect(screen.getByLabelText('Keep messages back during quiet hours')).toBeChecked();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'));
+    expect(screen.getByLabelText('Keep messages back during quiet hours')).toBeChecked();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

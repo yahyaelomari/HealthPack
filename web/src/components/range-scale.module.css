@@ -1,0 +1,36 @@
+/* A scale runs from left to right in every language, as on the laboratory's own paper. */
+.scale {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+  direction: ltr;
+}
+
+.all {
+  fill: var(--hair);
+}
+
+.normal {
+  fill: var(--emerald);
+}
+
+.star {
+  fill: var(--emerald);
+  stroke: var(--paper);
+  stroke-width: 7;
+}
+
+.star[data-tone='saffron'] {
+  fill: var(--saffron);
+}
+
+.star[data-tone='red'] {
+  fill: var(--red);
+}
+
+.scale text {
+  fill: var(--muted);
+  font-size: 16px;
+  text-anchor: middle;
+}

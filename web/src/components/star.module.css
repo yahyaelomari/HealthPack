@@ -1,0 +1,99 @@
+.star {
+  flex: none;
+  color: var(--paper);
+  /* Numbers and letters on it are drawn from the middle, whatever the page's direction is */
+  direction: ltr;
+}
+
+.tile {
+  fill: var(--emerald);
+}
+
+.star[data-tone='cobalt'] .tile {
+  fill: var(--cobalt);
+}
+
+.star[data-tone='red'] .tile {
+  fill: var(--red);
+}
+
+.star[data-tone='ink'] .tile {
+  fill: var(--ink);
+}
+
+.star[data-tone='saffron'],
+.star[data-tone='pale'],
+.star[data-tone='white'] {
+  color: var(--ink);
+}
+
+.star[data-tone='saffron'] .tile {
+  fill: var(--saffron);
+}
+
+.star[data-tone='pale'] .tile {
+  fill: var(--line);
+}
+
+.star[data-tone='white'] .tile {
+  fill: var(--paper);
+}
+
+.star[data-edge] .tile {
+  stroke: var(--field);
+  stroke-width: 5;
+  transform: scale(0.95);
+  transform-origin: center;
+}
+
+.star[data-edge='cobalt'] .tile {
+  stroke: var(--cobalt);
+}
+
+.star[data-edge='red'] .tile {
+  stroke: var(--red);
+}
+
+.star[data-edge='emerald'] .tile {
+  stroke: var(--emerald);
+}
+
+.star[data-edge='saffron'] .tile {
+  stroke: var(--saffron);
+}
+
+.star[data-edge='white'] .tile {
+  stroke: var(--paper);
+}
+
+.letters,
+.number,
+.numberAlone,
+.month,
+.longMonth {
+  fill: currentcolor;
+  text-anchor: middle;
+  font-weight: 700;
+}
+
+.letters {
+  font-size: 27px;
+}
+
+.number {
+  font-size: 27px;
+}
+
+.numberAlone {
+  font-size: 36px;
+}
+
+.month,
+.longMonth {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.longMonth {
+  font-size: 11px;
+}

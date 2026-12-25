@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CookieJar } from '../../../../test/cookies';
+import { renderPage, screen, within } from '../../../../test/react';
 import { readSession, type Session } from '@/lib/session';
 import { realSite } from '@/preview/real-site';
 import { type Settings, settings } from '@/lib/settings';
@@ -23,16 +23,19 @@ vi.mock('next/navigation', () => ({
 }));
 
 const open = (demo: boolean, returnTo?: string) => {
-  vi.mocked(settings).mockReturnValue({ demo } as Settings);
+  vi.mocked(settings).mockReturnValue({ demo, contact: { url: '', phones: [] as string[] } } as unknown as Settings);
   return Visitor({ params: Promise.resolve({}), searchParams: Promise.resolve({ returnTo }) });
 };
 
+/** Those who a visitor can be, and not the links at the top of the page. */
+const logins = () => within(screen.getByRole('main')).getAllByRole('link').filter((link) => link.closest('li'));
+
 describe('the start of a demo', () => {
   it('tells the logins and their password', async () => {
-    render(await open(true, '/results'));
+    await renderPage(open(true, '/results'));
 
     expect(screen.getByText('healthpack-demo')).toBeTruthy();
-    const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    const links = logins().map((link) => link.getAttribute('href'));
     expect(links).toEqual([
       '/login?as=dr.doe&returnTo=%2Fresults',
       '/login?as=pat.jones&returnTo=%2Fresults',
@@ -41,9 +44,10 @@ describe('the start of a demo', () => {
   });
 
   it('never leads to another site', async () => {
-    render(await open(true, 'https://elsewhere.example/'));
+    await renderPage(open(true, 'https://elsewhere.example/'));
 
-    expect(screen.getAllByRole('link')[0]?.getAttribute('href')).not.toContain('elsewhere');
+    expect(logins()).toHaveLength(3);
+    expect(logins().some((link) => link.getAttribute('href')?.includes('elsewhere'))).toBe(false);
   });
 
   it('does not exist at a clinic', async () => {
@@ -74,18 +78,16 @@ describe('the start of the preview', () => {
     vi.mocked(realSite).mockResolvedValue('https://real.example');
     vi.mocked(readSession).mockResolvedValue({ accessToken: 'preview:pat.jones' } as Session);
 
-    render(await arrive());
+    await renderPage(arrive());
 
-    expect(screen.getByRole('link', { name: 'Continue as the administrator', hidden: true })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /The administrator/ })).toBeTruthy();
   });
 
   it('says first that it is only a preview, and whom to ask for the real system', async () => {
-    render(await arrive());
+    await renderPage(arrive());
 
-    const dialog = screen.getByRole('dialog', { name: 'You’re about to see a preview' });
-    expect(dialog.textContent).toContain(
-      'Would you like to try the real system? Contact me and I’ll switch it on, or call +1 555 0100 or +1 555 0101.',
-    );
+    const dialog = screen.getByRole('dialog', { name: 'The real system is asleep' });
+    expect(dialog.textContent).toContain('Would you like to try the real one? Write to me or call');
     expect(screen.getByRole('link', { name: 'Contact me' }).getAttribute('href')).toBe(contact.url);
     expect(screen.getByRole('link', { name: '+1 555 0100' }).getAttribute('href')).toBe('tel:+15550100');
 
@@ -101,7 +103,7 @@ describe('the start of the preview', () => {
     cookies.set('preview-understood', '1', {});
     jar.current = cookies;
 
-    render(await arrive());
+    await renderPage(arrive());
 
     expect(screen.queryByRole('dialog', { hidden: true })).toBeNull();
   });

@@ -1,10 +1,10 @@
-import type { Metadata } from 'next';
 import { NotLinked } from '@/components/not-linked';
 import { ProblemNote } from '@/components/problem-note';
 import { me } from '@/lib/me';
+import { titled } from '@/lib/words';
 import { PatientHome } from '../patient-home';
 
-export const metadata: Metadata = { title: 'Home' };
+export const generateMetadata = () => titled('home');
 
 /** The start of a patient: the next appointment. */
 export default async function Home() {

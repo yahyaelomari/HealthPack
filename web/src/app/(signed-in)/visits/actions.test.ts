@@ -92,7 +92,7 @@ describe('starting a visit', () => {
     });
 
     expect(await startVisit({ appointmentId: 'a1' }, form({ type: 'AMBULATORY' }))).toMatchObject({
-      detail: 'Patient x1 is no longer active',
+      detail: 'This patient’s record is no longer active.',
     });
   });
 

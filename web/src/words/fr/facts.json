@@ -1,0 +1,80 @@
+{
+  "groups": {
+    "patients": "Patients",
+    "practitioners": "Praticiens",
+    "appointments": "Rendez-vous",
+    "visits": "Consultations",
+    "laboratory": "Laboratoire",
+    "prescriptions": "Ordonnances",
+    "billing": "Facturation",
+    "documentsAndChat": "Documents et messagerie"
+  },
+  "types": {
+    "patient": {
+      "registered": "Patient inscrit",
+      "updated": "Coordonnées du patient modifiées",
+      "deactivated": "Dossier du patient fermé",
+      "reactivated": "Dossier du patient rouvert",
+      "died": "Décès enregistré"
+    },
+    "consent": {
+      "granted": "Autorisation accordée",
+      "withdrawn": "Autorisation retirée"
+    },
+    "practitioner": {
+      "registered": "Praticien inscrit",
+      "contact-changed": "Coordonnées du praticien modifiées"
+    },
+    "appointment": {
+      "booked": "Rendez-vous pris",
+      "confirmed": "Rendez-vous confirmé",
+      "moved": "Rendez-vous déplacé",
+      "completed": "Rendez-vous terminé",
+      "cancelled": "Rendez-vous annulé"
+    },
+    "encounter": {
+      "started": "Consultation commencée",
+      "finished": "Consultation terminée",
+      "cancelled": "Consultation annulée"
+    },
+    "observation": {
+      "recorded": "Mesure enregistrée"
+    },
+    "condition": {
+      "diagnosed": "Diagnostic posé",
+      "resolved": "Diagnostic résolu"
+    },
+    "lab-order": {
+      "placed": "Analyse demandée",
+      "cancelled": "Analyse annulée"
+    },
+    "lab-result": {
+      "finalized": "Résultats d’analyse reçus",
+      "critical": "Valeur dangereuse signalée"
+    },
+    "prescription": {
+      "issued": "Médicament prescrit",
+      "dispensed": "Médicament délivré",
+      "cancelled": "Ordonnance annulée"
+    },
+    "invoice": {
+      "issued": "Facture émise",
+      "paid": "Facture payée",
+      "voided": "Facture annulée"
+    },
+    "claim": {
+      "submitted": "Demande envoyée à l’assurance",
+      "answered": "Réponse de l’assurance reçue"
+    },
+    "document": {
+      "stored": "Document enregistré"
+    },
+    "chat-room": {
+      "opened": "Conversation ouverte",
+      "closed": "Conversation fermée"
+    },
+    "chat-message": {
+      "sent": "Message envoyé"
+    }
+  }
+}

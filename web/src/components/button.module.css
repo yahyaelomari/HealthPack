@@ -5,42 +5,54 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 1.2rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
+  gap: 0.625rem;
+  min-height: 2.875rem;
+  padding: 0.25rem 1.25rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
   font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
 }
 
 .main {
-  background: var(--teal);
+  background: var(--action);
+  border-color: var(--action);
   color: var(--paper);
 }
 
 .main:hover {
-  background: var(--teal-dark);
+  background: var(--action-dark);
+  border-color: var(--action-dark);
 }
 
 .quiet {
   background: var(--paper);
-  color: var(--teal-dark);
-  border-color: var(--teal);
+  color: var(--ink);
+  border-color: var(--line);
 }
 
 .quiet:hover {
-  background: var(--teal-pale);
+  border-color: var(--action);
 }
 
 .danger {
   background: var(--paper);
-  color: var(--danger);
-  border-color: currentcolor;
+  color: var(--red-dark);
+  border-color: var(--red);
 }
 
 .danger:hover {
-  background: var(--danger-pale);
+  background: var(--red-pale);
+}
+
+/* The one thing that a page is for */
+.big {
+  min-height: 3.375rem;
+  padding-inline: 1.625rem;
+  font-size: 1.125rem;
 }
 
 .main:disabled,

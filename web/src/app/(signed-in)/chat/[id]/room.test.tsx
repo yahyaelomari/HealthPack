@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from '@testing-library/react';
+import { render as renderBare } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Message, RoomFrame } from '@/lib/conversation';
 import { goLive, type LiveState } from '@/lib/live';
+import arabicProblems from '@/words/ar/problems.json';
+import problems from '@/words/en/problems.json';
+import { Speaker } from '@/words/speaker';
+import { act, render, screen, within } from '../../../../../test/react';
 import { history, isHere, send } from '../actions';
 import { Room, type RoomProps } from './room';
 
@@ -46,6 +50,7 @@ const PROPS: RoomProps = {
   id: 'r1',
   mine: 'PATIENT',
   name: 'Dr Moreau',
+  tone: 'emerald',
   closed: false,
   online: true,
   answering: false,
@@ -58,7 +63,7 @@ async function open(over: Partial<RoomProps> = {}) {
   await state('live');
   return screen.getByRole('log');
 }
-const write = (text: string) => userEvent.type(screen.getByLabelText('Your message'), text);
+const write = (text: string, field = 'Your message') => userEvent.type(screen.getByLabelText(field), text);
 
 describe('a conversation', () => {
   it('loads the history again once nothing can be missed, and says what was read', async () => {
@@ -66,7 +71,7 @@ describe('a conversation', () => {
 
     expect(within(log).getByText('Hello Pat')).toBeTruthy();
     expect(history).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('status').textContent).toBe('Dr Moreau is here');
+    expect(screen.getByRole('status').textContent).toBe('Is here');
     expect(sent).toHaveBeenCalledWith('/app/rooms.r1.read', { messageId: 'm1' });
   });
 
@@ -76,7 +81,7 @@ describe('a conversation', () => {
 
     await state('live');
 
-    expect(screen.getByRole('status').textContent).toBe('Dr Moreau is here');
+    expect(screen.getByRole('status').textContent).toBe('Is here');
   });
 
   it('believes the news about who is here more than an answer that was asked for before', async () => {
@@ -87,7 +92,7 @@ describe('a conversation', () => {
     await arrives({ kind: 'presence', side: 'PRACTITIONER', online: true });
     await act(async () => answer(false));
 
-    expect(screen.getByRole('status').textContent).toBe('Dr Moreau is here');
+    expect(screen.getByRole('status').textContent).toBe('Is here');
   });
 
   it('sends with Enter, shows the message at once, and as text when it holds HTML', async () => {
@@ -105,13 +110,15 @@ describe('a conversation', () => {
   });
 
   it('sends over REST without a live connection, and keeps a refused message with its reason', async () => {
-    vi.mocked(send).mockResolvedValue({ ok: false, problem: { status: 409, detail: 'This chat is closed', correlationId: null } });
+    const problem = { status: 409, detail: 'This chat is closed', original: 'Room is shut', correlationId: null };
+    vi.mocked(send).mockResolvedValue({ ok: false, problem });
     const log = await open();
     connected = false;
     await state('connecting');
     await write('Hi{Enter}');
 
     expect(await within(log).findByText(/Not sent: This chat is closed/)).toBeTruthy();
+    expect(within(log).getByText('Room is shut').lang).toBe('en');
     const [, , clientId] = vi.mocked(send).mock.calls[0] ?? [];
     await userEvent.click(within(log).getByRole('button', { name: 'Try again' }));
     // The same ID, so it can't be there twice
@@ -139,6 +146,51 @@ describe('a conversation', () => {
     expect(screen.getByRole('alert').textContent).toContain('Impossible');
   });
 
+  it('says in plain words what a service refused in its own', async () => {
+    await open();
+    const own = 'This chat is closed and takes no more messages';
+    await goesWrong({ status: 409, detail: own, clientId: null });
+
+    expect(screen.getByRole('alert').textContent).toContain(problems.chatClosed);
+  });
+
+  it('shows who is typing, and until their message is here', async () => {
+    const log = await open();
+    await arrives({ kind: 'typing', side: 'PRACTITIONER' });
+    expect(within(log).getByText('Dr Moreau is typing…')).toBeTruthy();
+
+    await arrives({ kind: 'message', message: message('m2', 'PRACTITIONER', 'Take it with food') });
+    expect(within(log).queryByText('Dr Moreau is typing…')).toBeNull();
+  });
+
+  it('says which of the own messages were read', async () => {
+    const log = await open();
+    await arrives({ kind: 'message', message: message('m2', 'PATIENT', 'Hello') });
+    expect(within(log).queryByText(/, read$/)).toBeNull();
+
+    await arrives({ kind: 'read', side: 'PRACTITIONER', messageId: 'm2' });
+    expect(within(log).getByText(/, read$/)).toBeTruthy();
+  });
+
+  it('speaks Arabic around messages that keep their own direction', async () => {
+    renderBare(
+      <Speaker language="ar">
+        <Room {...PROPS} />
+      </Speaker>,
+    );
+    await state('live');
+    const log = screen.getByRole('log');
+    expect(within(log).getByText('Hello Pat').getAttribute('dir')).toBe('auto');
+
+    await arrives({ kind: 'typing', side: 'PRACTITIONER' });
+    expect(within(log).getByText('Dr Moreau: جارٍ الكتابة…')).toBeTruthy();
+
+    await goesWrong({ status: 400, detail: 'Impossible', clientId: null });
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain(arabicProblems.notAccepted);
+    expect(within(alert).getByText('Impossible').getAttribute('lang')).toBe('en');
+  });
+
   it('takes no more messages once it was ended', async () => {
     await open({ closed: true });
     expect(screen.queryByLabelText('Your message')).toBeNull();
@@ -159,7 +211,7 @@ describe('the assistant', () => {
     const log = await open(room);
     await arrives({ kind: 'answer', messageId: 'q1', part: 0, text: 'Your sodium' });
     expect(within(log).getByText('Your sodium')).toBeTruthy();
-    await write('More');
+    await write('More', 'Your question');
     expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('disabled', true);
 
     const citations = [{ documentId: 'd1', page: 2, quote: 'Sodium 141' }];
@@ -177,6 +229,6 @@ describe('the assistant', () => {
 
   it('takes shorter texts than a practitioner', async () => {
     await open(room);
-    expect(screen.getByLabelText('Your message').getAttribute('maxlength')).toBe('2000');
+    expect(screen.getByLabelText('Your question').getAttribute('maxlength')).toBe('2000');
   });
 });

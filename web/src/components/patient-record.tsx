@@ -1,65 +1,85 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { Answer } from '@/lib/answer';
-import { flagInWords, isCritical, normalRange } from '@/lib/lab-words';
+import { clock, figures } from '@/lib/clock';
+import { flagInWords, lookOfFlag, normalRange } from '@/lib/lab-words';
 import type { Happening, LabValue, PatientRecord } from '@/lib/record';
-import { settings } from '@/lib/settings';
-import { type ClinicTimes, clinicTimes } from '@/lib/times';
+import { named } from '@/lib/terms';
+import { capital } from '@/lib/times';
 import { unitInWords } from '@/lib/units';
-import { inWords } from './happening-words';
+import { allWords } from '@/lib/words';
+import { Card, Columns } from './card';
+import { inWords, lookOf } from './happening-words';
+import { Item, Items } from './items';
 import styles from './patient-record.module.css';
 import { ProblemNote } from './problem-note';
+import { RangeScale } from './range-scale';
+import { DayStar, Star } from './star';
 
-/**
- * Everything about a patient on one page. The patient and the practitioner see the same: `valuesAt` is where one lab
- * value over time is, and `visitsAt` where a visit can be opened, for those who may.
- */
-export function PatientRecordView({
-  record,
-  valuesAt,
-  visitsAt,
-}: Readonly<{ record: PatientRecord; valuesAt: string; visitsAt?: string }>) {
-  const times = clinicTimes(settings().clinicTimeZone);
+interface Props {
+  record: PatientRecord;
+  /** Where one lab value over time is. */
+  valuesAt: string;
+  /** Where a visit can be opened, for those who may. */
+  visitsAt?: string;
+}
+
+/** Everything about a patient on one page. The patient and the practitioner see the same. */
+export async function PatientRecordView({ record, valuesAt, visitsAt }: Readonly<Props>) {
+  const [t, times] = await Promise.all([allWords(), clock()]);
   return (
-    <div className={styles.record}>
-      <Part title="Lab values" answer={record.labValues} none="Nothing was measured yet." wide>
-        {(values) => <LabValues values={values} valuesAt={valuesAt} times={times} />}
-      </Part>
-      <Part title="Drugs taken now" answer={record.prescriptions} none="None.">
-        {(prescriptions) => (
-          <ul>
-            {prescriptions.map(({ id, display, dosage, supplyUntil, refillsLeft }) => (
-              <li key={id}>
-                <strong>{display}</strong>
-                <span>{dosage}</span>
-                <small>
-                  {supplyUntil ? `Lasts until ${times.day(supplyUntil)}` : 'Not picked up yet'}
-                  {`, ${refillsLeft === 0 ? 'no refills' : `${refillsLeft} ${refillsLeft === 1 ? 'refill' : 'refills'}`} left`}
-                </small>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Part>
-      <Part title="Coming up" answer={record.upcomingAppointments} none="No appointment.">
-        {(appointments) => (
-          <ul>
-            {appointments.map(({ id, startsAt, reason, practitioner }) => (
-              <li key={id}>
-                <strong>
-                  {times.day(startsAt)} at {times.time(startsAt)}
-                </strong>
-                {practitioner && <span>{practitioner.fullName}</span>}
-                {reason && <small>{reason}</small>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Part>
-      <Part title="What happened lately" answer={record.timeline} none="Nothing yet." wide>
-        {(happenings) => <Timeline happenings={happenings} visitsAt={visitsAt} times={times} />}
-      </Part>
-    </div>
+    <Columns
+      main={
+        <>
+          <Part title={t('record.labValues')} answer={record.labValues} none={t('record.noValues')}>
+            {(values) => <LabValues values={values} valuesAt={valuesAt} />}
+          </Part>
+          <Part title={t('record.lately')} answer={record.timeline} none={t('record.nothingYet')}>
+            {(happenings) => <Timeline happenings={happenings} visitsAt={visitsAt} />}
+          </Part>
+        </>
+      }
+      aside={
+        <>
+          <Part title={t('record.drugs')} answer={record.prescriptions} none={t('record.noDrugs')}>
+            {(prescriptions) => (
+              <Items>
+                {prescriptions.map(({ id, display, dosage, supplyUntil, refillsLeft }) => (
+                  <Item
+                    key={id}
+                    lead={<Star icon="pill" tone={supplyUntil ? 'emerald' : 'saffron'} />}
+                    title={<bdi>{display}</bdi>}
+                    about={<bdi>{dosage}</bdi>}
+                  >
+                    <small>
+                      {supplyUntil
+                        ? t('record.lastsUntil', { date: times.day(supplyUntil) })
+                        : t('record.notPickedUp')}
+                      <br />
+                      {t('refills.left', { count: refillsLeft })}
+                    </small>
+                  </Item>
+                ))}
+              </Items>
+            )}
+          </Part>
+          <Part title={t('record.upcoming')} answer={record.upcomingAppointments} none={t('record.noUpcoming')}>
+            {(appointments) => (
+              <Items>
+                {appointments.map(({ id, startsAt, reason, practitioner }) => (
+                  <Item
+                    key={id}
+                    lead={<DayStar number={times.pieces(times.isoDay(startsAt)).number} tone="cobalt" size={52} />}
+                    title={capital(t('common.at', { day: times.day(startsAt), time: times.time(startsAt) }))}
+                    about={[practitioner?.fullName, reason].filter(Boolean).join(t('common.comma'))}
+                  />
+                ))}
+              </Items>
+            )}
+          </Part>
+        </>
+      }
+    />
   );
 }
 
@@ -67,39 +87,48 @@ function Part<T>({
   title,
   answer,
   none,
-  wide = false,
   children,
-}: Readonly<{
-  title: string;
-  answer: Answer<T[]>;
-  none: string;
-  wide?: boolean;
-  children: (all: T[]) => ReactNode;
-}>) {
+}: Readonly<{ title: string; answer: Answer<T[]>; none: string; children: (all: T[]) => ReactNode }>) {
   return (
-    <section className={wide ? `${styles.part} ${styles.wide}` : styles.part} aria-label={title}>
-      <h2>{title}</h2>
+    <Card title={title}>
       {!answer.ok && <ProblemNote problem={answer.problem} />}
-      {answer.ok && (answer.data.length === 0 ? <p>{none}</p> : children(answer.data))}
-    </section>
+      {answer.ok && (answer.data.length === 0 ? <p className={styles.none}>{none}</p> : children(answer.data))}
+    </Card>
   );
 }
 
-function LabValues({ values, valuesAt, times }: Readonly<{ values: LabValue[]; valuesAt: string; times: ClinicTimes }>) {
+async function LabValues({ values, valuesAt }: Readonly<{ values: LabValue[]; valuesAt: string }>) {
+  const [t, times, say] = await Promise.all([allWords(), clock(), figures()]);
   return (
     <ul className={styles.values}>
       {values.map((value) => {
-        const normal = normalRange(value);
-        const outside = value.flag !== null && value.flag !== 'NORMAL';
+        const normal = normalRange(value, t, say);
+        const { icon, tone } = lookOfFlag(value.flag);
+        const [low, high] = [limitOf(value.referenceLow), limitOf(value.referenceHigh)];
         return (
-          <li key={value.code} data-outside={outside} data-critical={isCritical(value.flag)}>
-            <Link href={`${valuesAt}/${encodeURIComponent(value.code)}`}>{value.display}</Link>
-            <span>
-              <strong>{value.value}</strong> {unitInWords(value.unit)}
-            </span>
-            <span className={styles.meaning}>{flagInWords(value.flag)}</span>
-            {normal && <small>Normal: {normal}</small>}
-            <small>{times.day(value.measuredAt)}</small>
+          <li key={value.code}>
+            <Link href={`${valuesAt}/${encodeURIComponent(value.code)}`}>
+              {named(value.display, (term) => t(`terms.${term}`))}
+            </Link>
+            <p className={styles.measured}>
+              <bdi>
+                <strong>{say(value.value)}</strong> {unitInWords(value.unit)}
+              </bdi>
+            </p>
+            <RangeScale
+              value={Number(value.value)}
+              low={low}
+              high={high}
+              tone={tone}
+              lowText={low === null ? null : say(low)}
+              highText={high === null ? null : say(high)}
+            />
+            <p className={styles.meaning}>
+              <Star icon={icon} tone={tone} size={30} />
+              {flagInWords(value.flag, t)}
+            </p>
+            {normal && <small>{t('range.normal', { range: normal })}</small>}
+            <small>{capital(times.day(value.measuredAt))}</small>
           </li>
         );
       })}
@@ -107,28 +136,32 @@ function LabValues({ values, valuesAt, times }: Readonly<{ values: LabValue[]; v
   );
 }
 
-function Timeline({
+/** GraphQL sends decimal numbers as text. */
+const limitOf = (limit: string | number | null) => (limit === null ? null : Number(limit));
+
+async function Timeline({
   happenings,
   visitsAt,
-  times,
-}: Readonly<{ happenings: Happening[]; visitsAt?: string | undefined; times: ClinicTimes }>) {
+}: Readonly<{ happenings: Happening[]; visitsAt: string | undefined }>) {
+  const [t, times, say] = await Promise.all([allWords(), clock(), figures()]);
   return (
     <ol className={styles.timeline}>
       {happenings.map((one) => {
-        const { title, detail } = inWords(one);
+        const { title, detail } = inWords(one, t, say);
         return (
           <li key={`${one.kind} ${one.id}`}>
-            <time dateTime={one.happenedAt}>
-              {times.day(one.happenedAt)}, {times.time(one.happenedAt)}
-            </time>
+            <Star {...lookOf(one)} size={54} />
             <div>
               {visitsAt && one.kind === 'VISIT' ? (
                 <Link href={`${visitsAt}/${one.encounterId}`}>{title}</Link>
               ) : (
                 <strong>{title}</strong>
               )}
-              {detail && <span>{detail}</span>}
+              {detail && <span>{one.kind === 'OBSERVATION' ? <bdi dir="ltr">{detail}</bdi> : detail}</span>}
             </div>
+            <time dateTime={one.happenedAt}>
+              {capital(t('common.at', { day: times.day(one.happenedAt), time: times.time(one.happenedAt) }))}
+            </time>
           </li>
         );
       })}

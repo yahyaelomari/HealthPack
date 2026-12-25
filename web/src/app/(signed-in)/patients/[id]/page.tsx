@@ -1,40 +1,63 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
+import button from '@/components/button.module.css';
+import { Columns } from '@/components/card';
+import { Icon } from '@/components/icon';
+import { PageHead } from '@/components/page-head';
 import { ProblemNote } from '@/components/problem-note';
+import { NameStar, toneOf } from '@/components/star';
 import { answerTo, patients } from '@/lib/gateway';
 import { valuesOf } from '@/lib/patient-form';
-import { LinkLogin } from '../../link-login';
+import { ownProblem } from '@/lib/problems';
+import { allWords, titled } from '@/lib/words';
+import { LoginCard } from '../../login-card';
 import { PatientDetailsForm } from '../patient-form';
 import { CloseRecord } from './close-record';
 
-export const metadata: Metadata = { title: 'Patient' };
+export const generateMetadata = () => titled('patient');
 
 /** Who a patient is and how to reach them. What is medical isn't here: an administrator doesn't see it. */
 export default async function PatientDetails({ params, searchParams }: PageProps<'/patients/[id]'>) {
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const [{ id }, query, t] = await Promise.all([params, searchParams, allWords()]);
   const answer = await answerTo(patients().GET('/api/v1/patients/{id}', { params: { path: { id } } }));
+  const back = { href: '/patients', label: t('titles.patients') };
   if (!answer.ok) {
     return (
       <>
-        <h1>Patient</h1>
+        <PageHead title={t('titles.patient')} back={back} />
         <ProblemNote problem={answer.problem} />
       </>
     );
   }
   const patient = answer.data;
+  const { fullName, mrn, status } = patient;
+  const about = { mrn, status: t(`patientStatus.${status}`) };
   return (
     <>
-      <h1>{patient.fullName}</h1>
-      <p>
-        {query.new !== undefined && 'Registered. '}Record {patient.mrn}
-        {patient.status !== 'ACTIVE' && `, ${patient.status.toLowerCase()}`}.{' '}
-        <Link href={`/audit?patient=${id}`}>What happened</Link>
-      </p>
-      <PatientDetailsForm id={id} version={patient.version} values={valuesOf(patient)} />
-      <LinkLogin type="PATIENT" targetId={id} />
-      {(patient.status === 'ACTIVE' || patient.status === 'INACTIVE') && (
-        <CloseRecord id={id} active={patient.status === 'ACTIVE'} />
-      )}
+      <PageHead
+        title={fullName}
+        about={query.new === undefined ? t('office.patient.about', about) : t('office.patient.registered', about)}
+        back={back}
+        lead={<NameStar name={fullName} tone={toneOf(id)} size={104} />}
+      >
+        <Link className={button.quiet} href={`/audit?patient=${id}`}>
+          <Icon name="shield" />
+          {t('office.patients.happened')}
+        </Link>
+        <a className={button.quiet} href={`/patients/${id}/fhir`}>
+          <Icon name="download" />
+          {t('office.patient.fhir')}
+        </a>
+      </PageHead>
+      {query.problem !== undefined && <ProblemNote problem={await ownProblem(503, 'fileNotMade')} />}
+      <Columns
+        main={<PatientDetailsForm id={id} version={patient.version} values={valuesOf(patient)} />}
+        aside={
+          <>
+            <LoginCard type="PATIENT" targetId={id} />
+            {(status === 'ACTIVE' || status === 'INACTIVE') && <CloseRecord id={id} active={status === 'ACTIVE'} />}
+          </>
+        }
+      />
     </>
   );
 }

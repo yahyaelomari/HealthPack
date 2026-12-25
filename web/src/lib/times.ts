@@ -1,5 +1,5 @@
 /**
- * Days and times as the clinic's clock shows them. Services send UTC, and a patient may be
+ * Days and times as the clinic's clock shows them, in the reader's language. Services send UTC, and a patient may be
  * travelling: an appointment at 9:00 is at 9:00 where the clinic is.
  */
 export interface ClinicTimes {
@@ -11,11 +11,23 @@ export interface ClinicTimes {
   isoDay(instant: string | Date): string;
   /** The moment a day begins at the clinic, as services expect it: "2026-12-23T23:00:00.000Z" */
   startOf(day: string): string;
+  /** A calendar day for a heading: "Thu 24 Dec" */
+  shortDay(day: string): string;
+  /** A calendar day in a small place, always with its year: "10 Aug 2025" */
+  dateOnly(day: string): string;
+  /** A calendar day in pieces, for a star that shows it: "24", "December" and "Dec" */
+  pieces(day: string): { number: string; month: string; shortMonth: string };
 }
 
-export function clinicTimes(timeZone: string, now = new Date()): ClinicTimes {
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', minute: '2-digit' });
-  const day = new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'long', day: 'numeric', month: 'long' });
+export function clinicTimes(timeZone: string, locale: string, now = new Date()): ClinicTimes {
+  const at = (options: Intl.DateTimeFormatOptions, zone = timeZone) =>
+    new Intl.DateTimeFormat(locale, { timeZone: zone, ...options });
+  const time = at({ hour: 'numeric', minute: '2-digit' });
+  const day = at({ weekday: 'long', day: 'numeric', month: 'long' });
+  const short = at({ weekday: 'short', day: 'numeric', month: 'short' }, 'UTC');
+  const only = at({ day: 'numeric', month: 'short', year: 'numeric' }, 'UTC');
+  const month = at({ month: 'long' }, 'UTC');
+  const shortMonth = at({ month: 'short' }, 'UTC');
   // Sweden writes dates the ISO way.
   const iso = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short' });
   const wallClock = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short', timeStyle: 'medium' });
@@ -35,8 +47,17 @@ export function clinicTimes(timeZone: string, now = new Date()): ClinicTimes {
       // Asked again at the result, because the clock may have been changed in the hours between
       return new Date(midnight - ahead(midnight - ahead(midnight))).toISOString();
     },
+    shortDay: (text) => short.format(calendar(text)),
+    dateOnly: (text) => only.format(calendar(text)),
+    pieces: (text) => ({
+      number: String(calendar(text).getUTCDate()),
+      month: month.format(calendar(text)),
+      shortMonth: shortMonth.format(calendar(text)),
+    }),
   };
 }
+
+const calendar = (day: string) => new Date(`${day}T00:00:00Z`);
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -45,40 +66,24 @@ export function parseDay(text: unknown): string | null {
   if (typeof text !== 'string' || !ISO_DAY.test(text)) {
     return null;
   }
-  const date = new Date(`${text}T00:00:00Z`);
+  const date = calendar(text);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text) ? text : null;
 }
 
 /** Counts in calendar days, which daylight saving can't shorten. */
 export function plusDays(day: string, days: number): string {
-  const date = new Date(`${day}T00:00:00Z`);
+  const date = calendar(day);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
 
-/** A calendar day for a heading: "Thu 24 Dec". */
-export function shortDay(day: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'UTC',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  }).format(new Date(`${day}T00:00:00Z`));
-}
-
-/** A calendar day in a small place, always with its year: "10 Aug 2025". */
-export function dateOnly(day: string): string {
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(
-    new Date(`${day}T00:00:00Z`),
-  );
-}
-
-/** How old somebody is on a day: "36 years old". */
-export function ageOn(day: string, birthDate: string): string {
+/** How old somebody is on a day, in years. */
+export function ageOn(day: string, birthDate: string): number {
   const calendarYears = Number(day.slice(0, 4)) - Number(birthDate.slice(0, 4));
-  const years = day.slice(5) < birthDate.slice(5) ? calendarYears - 1 : calendarYears;
-  if (years < 1) {
-    return 'less than a year old';
-  }
-  return years === 1 ? '1 year old' : `${years} years old`;
+  return day.slice(5) < birthDate.slice(5) ? calendarYears - 1 : calendarYears;
+}
+
+/** For the beginning of a line. French writes days and months small: "jeudi 24 décembre". */
+export function capital(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
 }

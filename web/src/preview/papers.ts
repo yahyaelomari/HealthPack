@@ -1,11 +1,11 @@
 import type { components, paths } from '@/api/document';
-import { inWords } from '@/lib/money';
+import { moneyIn } from '@/lib/money';
 import { settings } from '@/lib/settings';
 import { shown } from './billing';
 import { pdfOf } from './pdf';
 import { asked, type Call, found, only, own, pageOf, Refusal, service } from './routes';
-import { clockIn } from './seed';
-import type { World } from './world';
+import { clockIn, later } from './seed';
+import { idOf, type World } from './world';
 
 type Kind = components['schemas']['DocumentResponse']['type'];
 
@@ -17,6 +17,8 @@ export interface Paper {
   createdAt: string;
   lines: string[];
 }
+
+const inWords = moneyIn('en-GB');
 
 const DIGITS: Record<Kind, string> = { APPOINTMENT_CONFIRMATION: 'd1', LAB_REPORT: 'd2', PRESCRIPTION: 'd3', INVOICE: 'd4', RECEIPT: 'd5' };
 
@@ -38,17 +40,43 @@ on('get', '/api/v1/documents', (call) => {
     .map((one) => ({ id: one.id, type: one.type, pageCount: 1, sizeBytes: pdfOf(one).length, signed: false, createdAt: one.createdAt }));
   return pageOf(call, theirs, 'createdAt,desc', 'id,desc');
 });
+on('get', '/api/v1/documents/jobs', (call) => {
+  only(call, 'ADMIN');
+  const wanted = call.query.get('status');
+  const jobs = papersIn(call.world)
+    .filter(({ createdAt }) => createdAt <= call.now)
+    .map(({ id, type, patientId, createdAt }) => {
+      const status = stateOf(id, createdAt, call.now);
+      const attempts = ATTEMPTS[status];
+      return { id, type, patientId, status, attempts, correlationId: null, createdAt, updatedAt: later(createdAt, attempts * WRITING) };
+    });
+  return pageOf(call, wanted ? jobs.filter(({ status }) => status === wanted) : jobs, 'createdAt,desc', 'id,desc');
+});
 onForgotten('post', '/api/v1/documents/{id}/link', (call) => ({
   url: `${settings().appUrl}/preview/documents/${paperOf(call).id}`,
   expiresAt: call.now,
 }));
 file.on('get', '/preview/documents/{id}', paperOf);
 
+/** How long it takes to write one. */
+const WRITING = 2_000;
+/** document-service gives up after the fourth try. */
+const ATTEMPTS = { PENDING: 0, COMPLETE: 1, FAILED: 4 };
+/** The lab report of Elena Petrova, so that an administrator sees one that could not be made. */
+const NOT_MADE = documentOf('LAB_REPORT', idOf('12', 7));
+
+function stateOf(id: string, createdAt: string, now: string): keyof typeof ATTEMPTS {
+  if (id === NOT_MADE) {
+    return 'FAILED';
+  }
+  return later(createdAt, WRITING) > now ? 'PENDING' : 'COMPLETE';
+}
+
 function paperOf(call: Call): Paper {
   only(call, 'PATIENT');
   const paper = papersIn(call.world).find(({ id }) => id === call.part('id'));
   if (!paper || paper.patientId !== call.who.patientId) {
-    throw new Refusal(404, 'There is no such document');
+    throw new Refusal(404, `No document found with id ${call.part('id')}`);
   }
   return paper;
 }

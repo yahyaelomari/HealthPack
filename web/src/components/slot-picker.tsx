@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useRef, useState, useTransition } from 'react';
+import { useTranslations } from 'use-intl';
 import { hold, release } from '@/app/(signed-in)/book/actions';
 import type { Problem } from '@/lib/answer';
 import button from './button.module.css';
@@ -33,6 +34,7 @@ interface Props {
 
 /** The free times of a week. A picked one is kept for this person while they confirm. */
 export function SlotPicker({ practitionerId, practitionerName, days, finish, finishLabel, asksForReason }: Props) {
+  const t = useTranslations();
   const router = useRouter();
   const [busy, startWork] = useTransition();
   const [kept, setKept] = useState<{ slot: Slot; day: string; expiresAt: string } | null>(null);
@@ -100,7 +102,7 @@ export function SlotPicker({ practitionerId, practitionerName, days, finish, fin
           <section key={name} className={styles.day}>
             <h3>{name}</h3>
             {slots.length === 0 ? (
-              <p className={styles.none}>Nothing free</p>
+              <p className={styles.none}>{t('picker.nothing')}</p>
             ) : (
               <ul>
                 {slots.map((slot) => (
@@ -108,7 +110,7 @@ export function SlotPicker({ practitionerId, practitionerName, days, finish, fin
                     <button
                       type="button"
                       disabled={busy}
-                      aria-label={`${name}, ${slot.time}`}
+                      aria-label={t('common.at', { day: name, time: slot.time })}
                       onClick={() => pick(slot, name)}
                     >
                       {slot.time}
@@ -132,19 +134,17 @@ export function SlotPicker({ practitionerId, practitionerName, days, finish, fin
         {kept && (
           <form className={styles.form} onSubmit={confirm}>
             <h2 id="confirm-title">
-              {kept.day}, {kept.slot.time}
+              {t('common.at', { day: kept.day, time: kept.slot.time })}
             </h2>
-            <p>with {practitionerName}</p>
+            <p>{t('picker.with', { name: practitionerName })}</p>
             <Countdown
               until={kept.expiresAt}
-              onEnd={() =>
-                lost({ status: 409, detail: 'We kept that time for as long as we could. Please pick one again.', correlationId: null })
-              }
+              onEnd={() => lost({ status: 409, detail: t('problems.keptTooLong'), correlationId: null })}
             />
             {asksForReason && (
               <label className={styles.field}>
-                What is it about? <span>(you can leave this empty)</span>
-                <textarea name="reason" rows={3} maxLength={500} />
+                {t('picker.about')} <span>{t('picker.optional')}</span>
+                <textarea name="reason" rows={3} maxLength={500} dir="auto" />
               </label>
             )}
             {problem && <ProblemNote problem={problem} />}
@@ -153,7 +153,7 @@ export function SlotPicker({ practitionerId, practitionerName, days, finish, fin
                 {finishLabel}
               </button>
               <button className={button.quiet} type="button" disabled={busy} onClick={letGo}>
-                Pick another time
+                {t('picker.other')}
               </button>
             </div>
           </form>

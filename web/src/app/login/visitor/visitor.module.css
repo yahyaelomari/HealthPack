@@ -1,55 +1,174 @@
-.page {
-  display: grid;
-  gap: 1.25rem;
-  max-width: var(--page);
-  margin: 0 auto;
-  padding: 3rem 1.25rem 4rem;
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  padding: 1.25rem max(5vw, 1rem);
+  background: var(--paper);
 }
 
-.password {
-  padding: 0.15rem 0.5rem;
-  background: var(--teal-pale);
-  border-radius: 6px;
-  white-space: nowrap;
-  user-select: all;
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin-inline-start: auto;
 }
 
-.logins {
+.parts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.parts a:hover {
+  text-decoration: underline;
+}
+
+.welcome {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 1rem;
+  background: var(--paper);
+}
+
+.words {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.5rem;
+  padding: clamp(2.5rem, 7vw, 4.5rem) max(5vw, 1rem);
+}
+
+.words h1 {
+  font-size: clamp(2.75rem, 1.6rem + 4vw, 4.5rem);
+  line-height: 1.08;
+}
+
+.words p {
+  max-width: 30em;
+  font-size: 1.1875rem;
+}
+
+.wall {
+  min-height: 22rem;
+  background: url('/zellige/laying.svg') left center / cover no-repeat;
+}
+
+/* The tiles are laid from the end of the line to where the words are */
+[dir='rtl'] .wall {
+  transform: scaleX(-1);
+}
+
+.pieces {
+  padding: clamp(3rem, 7vw, 5.5rem) max(5vw, 1rem);
+}
+
+.pieces h2,
+.people h2 {
+  font-size: clamp(2rem, 1.5rem + 1.6vw, 2.5rem);
+}
+
+.pieces ul,
+.people ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Four: two by two, and no lonely one below the others */
-@media (min-width: 45rem) {
-  .logins:has(> :nth-child(4)) {
-    grid-template-columns: 1fr 1fr;
-  }
+.pieces ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(8.75rem, 16%), 1fr));
+  gap: 2.125rem 1.25rem;
+  margin-top: 2.25rem;
 }
 
-.login {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  padding: 1.25rem;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+.pieces li {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
 }
 
-.enter {
-  margin-top: auto;
-  padding: 0.6rem 1rem;
-  background: var(--teal);
+.pieces p {
+  color: var(--muted);
+}
+
+.who {
+  display: grid;
+  background: var(--emerald);
   color: var(--paper);
-  border-radius: 999px;
-  text-align: center;
+}
+
+.people {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  padding: clamp(3rem, 7vw, 5rem) max(5vw, 1rem);
+}
+
+.people p {
+  max-width: 38em;
+  color: #d3ebe2;
+  font-size: 1.125rem;
+}
+
+.people p strong {
+  color: var(--paper);
+  white-space: nowrap;
+}
+
+.people ul {
+  display: grid;
+  gap: 0.875rem;
+  margin-block: 0.5rem;
+}
+
+.people a {
+  display: flex;
+  align-items: center;
+  gap: 1.125rem;
+  padding: 0.75rem;
+  padding-inline-end: 1.125rem;
+  background: #0a4e3d;
+  color: var(--paper);
+  border-radius: 14px;
   text-decoration: none;
 }
 
-.enter:hover {
-  background: var(--teal-dark);
+.people a:hover {
+  background: #083f31;
+}
+
+.people a:focus-visible {
+  outline-color: var(--saffron);
+}
+
+.people a > span {
+  display: grid;
+  flex: 1;
+}
+
+.people a strong {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.people a span span {
+  color: #d3ebe2;
+}
+
+.pattern {
+  min-height: 12rem;
+  background: url('/zellige/dark.svg') center / 12rem;
+}
+
+@media (width >= 56rem) {
+  .welcome {
+    grid-template-columns: 1fr 1.35fr;
+    min-height: 35rem;
+  }
+
+  .who {
+    grid-template-columns: 1.3fr 1fr;
+  }
 }

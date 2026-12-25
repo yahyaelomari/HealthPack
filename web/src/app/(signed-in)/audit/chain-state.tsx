@@ -1,8 +1,11 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useTranslations } from 'use-intl';
 import button from '@/components/button.module.css';
+import { Card } from '@/components/card';
 import { ProblemNote } from '@/components/problem-note';
+import { Star } from '@/components/star';
 import { checkNow } from './actions';
 import styles from './audit.module.css';
 
@@ -15,45 +18,73 @@ export interface Check {
   problem: string | null;
 }
 
+/** What the service writes about the first entry that is wrong, and our words for it. */
+const WRONG: Record<string, 'missing' | 'changed' | 'replaced' | 'cut' | 'end'> = {
+  missing: 'missing',
+  changed: 'changed',
+  'another one than at an earlier check': 'replaced',
+  'missing, but it was here at an earlier check': 'cut',
+  'missing, or the noted end of the log was changed': 'end',
+};
+
 /** Whether somebody changed the log behind the application's back. */
 export function ChainState({ check }: Readonly<{ check: Check | null }>) {
+  const t = useTranslations('office.audit.chain');
   const [problem, start, busy] = useActionState(checkNow, null);
+  const broken = check?.brokenAt != null;
   return (
-    <section className={styles.check} aria-label="Is the log complete?" data-broken={check?.brokenAt != null}>
-      <div aria-live="polite">
-        <Finding check={check} />
-      </div>
-      <form action={start}>
-        <button className={button.quiet} type="submit" disabled={busy}>
-          {busy ? 'Checking…' : 'Check now'}
-        </button>
-      </form>
-      {problem && <ProblemNote problem={problem} />}
+    <section aria-label={t('label')} data-broken={broken}>
+      <Card shade={broken ? 'red' : check ? 'emerald' : 'saffron'}>
+        <div className={styles.check}>
+          <Star
+            icon={broken ? 'alert' : check ? 'shield' : 'question'}
+            tone={broken ? 'red' : check ? 'emerald' : 'saffron'}
+            size={72}
+          />
+          <div className={styles.finding} aria-live="polite">
+            <Finding check={check} />
+          </div>
+          <form action={start}>
+            <button className={button.main} type="submit" disabled={busy}>
+              {busy ? t('checking') : t(check ? 'again' : 'check')}
+            </button>
+          </form>
+        </div>
+        {problem && <ProblemNote problem={problem} />}
+      </Card>
     </section>
   );
 }
 
 function Finding({ check }: Readonly<{ check: Check | null }>) {
+  const t = useTranslations('office.audit.chain');
   if (!check) {
-    return <p>The log hasn’t been checked yet.</p>;
+    return (
+      <>
+        <h2>{t('unchecked')}</h2>
+        <p>{t('uncheckedText')}</p>
+      </>
+    );
   }
   const { when, entries, brokenAt, problem } = check;
   if (brokenAt === null) {
     return (
-      <p>
-        <strong>Nothing was changed or removed.</strong> {counted(entries)} checked on {when}.
-      </p>
+      <>
+        <h2>{t('whole')}</h2>
+        <p>
+          {t('checked', { count: entries, when })} <span>{t('nothing')}</span>
+        </p>
+      </>
     );
   }
+  const wrong = WRONG[problem ?? ''];
   return (
-    <p>
-      <strong>
-        Entry {brokenAt.toLocaleString('en-GB')} is {problem}.
-      </strong>{' '}
-      {entries > 0 && `The ${counted(entries)} before it can be trusted. `}Found on {when}. HealthPack itself never does
-      that, so leave the database as it is and find out who did.
-    </p>
+    <>
+      <h2>{wrong ? t(wrong, { position: brokenAt }) : t('wrong', { position: brokenAt, problem: problem ?? '' })}</h2>
+      <p>
+        {entries > 0 && <span>{t('trusted', { count: entries })} </span>}
+        {t('found', { when })}
+      </p>
+    </>
   );
 }
-
-const counted = (entries: number) => `${entries.toLocaleString('en-GB')} ${entries === 1 ? 'entry' : 'entries'}`;

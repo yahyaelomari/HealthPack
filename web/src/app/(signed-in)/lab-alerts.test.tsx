@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { goLive } from '@/lib/live';
+import { act, render, screen } from '../../../test/react';
 import { dangerousIn } from './lab-alert-action';
 import { LabAlerts } from './lab-alerts';
 
@@ -12,7 +12,10 @@ vi.mock('@/lib/live', () => ({ goLive: vi.fn() }));
 
 let wishes: Parameters<typeof goLive>[0];
 const close = vi.fn();
-const POTASSIUM = { patientName: 'Pat Jones', values: [{ id: 'v1', inWords: 'Potassium 6.8 mmol/L, far above normal' }] };
+const POTASSIUM = {
+  patientName: 'Pat Jones',
+  values: [{ id: 'v1', name: 'Potassium', measured: '6.8 mmol/L', meaning: 'far above normal' }],
+};
 
 const arrives = (labOrderId: string) =>
   act(async () => wishes.listen['/user/queue/alerts']?.({ id: 'a1', labOrderId, patientId: 'x1' }));
@@ -33,8 +36,8 @@ it('shows whose result is dangerous and leads to the report', async () => {
   await arrives('o1');
 
   expect(screen.getByRole('heading', { name: 'Dangerous lab result: Pat Jones' })).toBeInTheDocument();
-  expect(screen.getByText('Potassium 6.8 mmol/L, far above normal')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Open the report' })).toHaveAttribute('href', '/results/o1');
+  expect(screen.getByRole('alert')).toHaveTextContent('Potassium 6.8 mmol/L, far above normal');
+  expect(screen.getByRole('link', { name: 'Open the result' })).toHaveAttribute('href', '/results/o1');
 });
 
 it.each([
@@ -47,7 +50,7 @@ it.each([
   await arrives('o1');
 
   expect(screen.getByRole('heading', { name: 'Dangerous lab result' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Open the report' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Open the result' })).toBeInTheDocument();
 });
 
 it('shows the same report once, and hides it when it was seen', async () => {
@@ -59,7 +62,7 @@ it('shows the same report once, and hides it when it was seen', async () => {
 
   await userEvent.click(screen.getAllByRole('button', { name: 'I have seen it' })[0] as HTMLElement);
 
-  expect(screen.getByRole('link', { name: 'Open the report' })).toHaveAttribute('href', '/results/o2');
+  expect(screen.getByRole('link', { name: 'Open the result' })).toHaveAttribute('href', '/results/o2');
 });
 
 it('says that nothing arrives any more when the login has ended', async () => {

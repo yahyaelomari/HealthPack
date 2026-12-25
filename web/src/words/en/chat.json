@@ -1,0 +1,67 @@
+{
+  "names": {
+    "assistant": "AI assistant",
+    "practitioner": "Your practitioner",
+    "patient": "A patient"
+  },
+  "list": {
+    "toPatient": "Write to a patient",
+    "none": "No conversations yet.",
+    "emergency": "Nobody watches the chat all day. In an emergency, call the emergency number of your country.",
+    "unread": "{count, plural, one {# new} other {# new}}",
+    "here": "Here now",
+    "ended": "Ended",
+    "assistantDoes": "Answers from your own papers, and shows where it read it",
+    "ask": "Ask",
+    "askAssistant": "Ask the AI assistant"
+  },
+  "new": {
+    "title": "Who would you like to write to?",
+    "about": "Practitioners you have an appointment with, or had one.",
+    "none": "Once you have an appointment, you can write to that practitioner here.",
+    "write": "Write",
+    "writeTo": "Write to {name}",
+    "writeToBorn": "Write to {name}. {born}"
+  },
+  "room": {
+    "all": "All conversations",
+    "with": "Conversation with {name}",
+    "state": {
+      "loggedOut": "Your login has ended. Load the page again to log in.",
+      "elsewhere": "You have this open in too many places. Come back to this page to go on here.",
+      "connecting": "Connecting…",
+      "connected": "Connected",
+      "here": "Is here",
+      "away": "Isn’t here right now, and gets a notice when you write",
+      "assistant": "A program. It reads only your own documents, and it can be wrong"
+    },
+    "messages": "Messages",
+    "older": "Show older messages",
+    "nothing": "Nothing was written yet.",
+    "askAbout": "Ask about your own documents, such as what a lab report means. The assistant can be wrong, and it doesn’t replace your practitioner.",
+    "you": "You",
+    "onItsWay": "On its way",
+    "notSent": "Not sent: {why}",
+    "again": "Try again",
+    "writing": "The assistant is writing…",
+    "typing": "{name} is typing…",
+    "read": "<when>{moment}</when>, read",
+    "sources": "Where this is written",
+    "page": "Page {page} of your document",
+    "failed": {
+      "consent": "The assistant may not read your documents. You can allow it in the settings, under Privacy.",
+      "limit": "Those were all questions for today. Tomorrow you can ask again.",
+      "unavailable": "The assistant can’t answer right now. Please ask again in a few minutes."
+    },
+    "openPrivacy": "Open Privacy",
+    "switchOff": "You can switch the assistant off in the <settings>settings</settings>.",
+    "ended": "This conversation was ended.",
+    "endedForPatient": "This conversation was ended. Your practitioner can open it again.",
+    "yourMessage": "Your message",
+    "yourQuestion": "Your question",
+    "send": "Send",
+    "record": "Open the record",
+    "end": "End this conversation",
+    "reopen": "Open it again"
+  }
+}

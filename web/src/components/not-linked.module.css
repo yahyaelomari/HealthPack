@@ -1,0 +1,27 @@
+.notice {
+  display: grid;
+  overflow: hidden;
+  background: var(--paper);
+  border-radius: var(--round);
+}
+
+.picture {
+  min-height: 17.5rem;
+  background: var(--ink) url('/zellige/late.svg') center / cover no-repeat;
+}
+
+.words {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+  padding: 2.25rem clamp(1.25rem, 4vw, 2.5rem);
+  font-size: 1.1875rem;
+}
+
+@media (width >= 48rem) {
+  .notice {
+    grid-template-columns: 1fr 1.4fr;
+    min-height: 24rem;
+  }
+}

@@ -1,22 +1,25 @@
+import Link from 'next/link';
 import type { Role } from '@/lib/me';
+import { words } from '@/lib/words';
+import button from './button.module.css';
+import styles from './not-linked.module.css';
 
 /** Instead of a patient's page, for a login that doesn't stand for a patient. */
-export function NotLinked({ roles }: Readonly<{ roles: Role[] }>) {
-  if (!roles.includes('PATIENT')) {
-    return (
-      <>
-        <h1>This page is for patients</h1>
-        <p>Your login doesn’t belong to a patient, so there is nothing to show here.</p>
-      </>
-    );
-  }
+export async function NotLinked({ roles }: Readonly<{ roles: Role[] }>) {
+  const t = await words('notLinked');
+  const isPatient = roles.includes('PATIENT');
   return (
-    <>
-      <h1>Your login is not connected yet</h1>
-      <p>
-        You are logged in, but the clinic still has to connect this login to your patient record. Please ask the
-        reception to do it. After that, open this page again.
-      </p>
-    </>
+    <div className={styles.notice}>
+      <div className={styles.picture} />
+      <div className={styles.words}>
+        <h1>{t(isPatient ? 'title' : 'notPatient')}</h1>
+        <p>{t(isPatient ? 'text' : 'notPatientText')}</p>
+        {isPatient && (
+          <Link className={button.main} href="/" prefetch={false}>
+            {t('again')}
+          </Link>
+        )}
+      </div>
+    </div>
   );
 }

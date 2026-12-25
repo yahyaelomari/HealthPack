@@ -24,7 +24,7 @@ on('post', '/api/v1/practitioners', (call, { npi, fullName, specialty }) => {
     throw new Refusal(409, 'A practitioner with this NPI is already registered');
   }
   if (!/^\d{10}$/.test(npi)) {
-    throw new Refusal(400, 'The NPI has ten digits');
+    throw new Refusal(400, 'npi: must have ten digits');
   }
   const practitioner = { id: newId(world), npi, fullName, specialty, createdAt: now, updatedAt: now, version: 0 };
   world.practitioners.push(practitioner);

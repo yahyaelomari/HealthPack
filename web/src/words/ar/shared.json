@@ -1,0 +1,298 @@
+{
+  "titles": {
+    "home": "الرئيسية",
+    "book": "حجز موعد",
+    "appointments": "مواعيدك",
+    "appointment": "موعد",
+    "move": "تغيير موعد",
+    "record": "ملفك الطبي",
+    "results": "نتائج تحاليلك",
+    "result": "نتيجة تحليل",
+    "value": "تطوّر قيمة مع الوقت",
+    "prescriptions": "وصفاتك الطبية",
+    "documents": "وثائقك",
+    "invoices": "فواتيرك",
+    "invoice": "فاتورة",
+    "pay": "دفع تجريبي",
+    "chat": "المحادثات",
+    "chatNew": "كتابة رسالة",
+    "messages": "رسائل العيادة",
+    "privacy": "خصوصيتك",
+    "today": "اليوم",
+    "patients": "المرضى",
+    "patient": "مريض",
+    "patientNew": "تسجيل مريض",
+    "patientRecord": "ملف طبي",
+    "visit": "زيارة",
+    "visitNew": "بدء زيارة",
+    "laboratory": "المختبر",
+    "counter": "صرف الأدوية",
+    "practitioners": "الأطباء",
+    "practitioner": "طبيب",
+    "practitionerNew": "تسجيل طبيب",
+    "billing": "الفوترة",
+    "sent": "الإرساليات",
+    "audit": "سجل التدقيق",
+    "visitor": "تجربة HealthPack",
+    "loginProblem": "مشكلة في تسجيل الدخول"
+  },
+  "app": {
+    "about": "نظام واحد لمستشفى بأكمله: المواعيد والزيارات والتحاليل والوصفات والدفع والمحادثات."
+  },
+  "menu": {
+    "label": "القائمة الرئيسية",
+    "home": "الرئيسية",
+    "appointments": "المواعيد",
+    "record": "ملفي الطبي",
+    "chat": "المحادثات",
+    "invoices": "الفواتير",
+    "settings": "الإعدادات",
+    "today": "اليوم",
+    "patients": "المرضى",
+    "laboratory": "المختبر",
+    "counter": "صرف الأدوية",
+    "practitioners": "الأطباء",
+    "billing": "الفوترة",
+    "sent": "الإرساليات",
+    "audit": "التدقيق"
+  },
+  "tabs": {
+    "record": "ملفي الطبي",
+    "overview": "نظرة عامة",
+    "results": "التحاليل",
+    "prescriptions": "الوصفات",
+    "documents": "الوثائق",
+    "settings": "الإعدادات",
+    "messages": "الرسائل",
+    "privacy": "الخصوصية"
+  },
+  "frame": {
+    "skip": "الانتقال إلى المحتوى",
+    "logOut": "تسجيل الخروج",
+    "language": "اللغة",
+    "demo": "هذا عرض تجريبي بأشخاص من نسج الخيال. قد يقرأ الآخرون ما يُكتب هنا، ويُحذف كل شيء بانتظام.",
+    "preview": {
+      "label": "حول هذه المعاينة",
+      "name": "معاينة",
+      "text": "بيانات محاكاة، في هذا المتصفح فقط.",
+      "contact": "طلب النظام الحقيقي",
+      "other": "الدخول بدور آخر",
+      "startOver": "البدء من جديد"
+    }
+  },
+  "common": {
+    "search": "بحث",
+    "save": "حفظ",
+    "saved": "تم الحفظ",
+    "reason": "السبب: {reason}",
+    "at": "{day} على الساعة {time}",
+    "none": "لا يوجد",
+    "nameMissing": "لا يمكن عرض الاسم الآن",
+    "normal": "طبيعي",
+    "count": "{count, number}",
+    "until": "إلى غاية {time}",
+    "of": "{name}: {value}",
+    "comma": "، "
+  },
+  "pager": {
+    "label": "الصفحات",
+    "before": "الصفحة السابقة",
+    "after": "الصفحة التالية",
+    "where": "الصفحة {page} من {pages}"
+  },
+  "age": {
+    "years": "{years, plural, =0 {أقل من سنة} one {سنة واحدة} two {سنتان} few {# سنوات} many {# سنة} other {# سنة}}",
+    "born": "تاريخ الميلاد: {date}",
+    "bornAndAge": "تاريخ الميلاد: {date}، العمر: {age}",
+    "record": "الملف {mrn}"
+  },
+  "gender": {
+    "FEMALE": "أنثى",
+    "MALE": "ذكر",
+    "OTHER": "آخر",
+    "UNKNOWN": "غير محدد"
+  },
+  "problem": {
+    "reference": "الرقم المرجعي لخدمة المساعدة:",
+    "logInAgain": "تسجيل الدخول من جديد",
+    "original": "حسب النظام:"
+  },
+  "notLinked": {
+    "title": "حسابك غير مرتبط بعد",
+    "text": "على العيادة أن تربطه بملفك الطبي. يُرجى طلب ذلك من الاستقبال، ثم إعادة فتح هذه الصفحة.",
+    "again": "التحقق من جديد",
+    "notPatient": "هذه الصفحة للمرضى",
+    "notPatientText": "حسابك ليس حساب مريض، لذلك لا يوجد ما يُعرض هنا."
+  },
+  "appointmentStatus": {
+    "REQUESTED": "في انتظار تأكيد العيادة",
+    "CONFIRMED": "مؤكد",
+    "CANCELLED": "ملغى",
+    "COMPLETED": "انتهى"
+  },
+  "specialty": {
+    "GENERAL_PRACTICE": "الطب العام",
+    "CARDIOLOGY": "أمراض القلب",
+    "DERMATOLOGY": "الأمراض الجلدية",
+    "PEDIATRICS": "طب الأطفال",
+    "PSYCHIATRY": "الطب النفسي"
+  },
+  "visitType": {
+    "AMBULATORY": "في العيادة",
+    "VIRTUAL": "عبر الفيديو أو الهاتف",
+    "EMERGENCY": "حالة طارئة",
+    "INPATIENT": "إقامة في المستشفى"
+  },
+  "visitStatus": {
+    "IN_PROGRESS": "جارية الآن",
+    "FINISHED": "منتهية",
+    "CANCELLED": "ملغاة"
+  },
+  "conditionStatus": {
+    "ACTIVE": "مستمر",
+    "REMISSION": "في حالة هدوء",
+    "RESOLVED": "انتهى"
+  },
+  "priority": {
+    "ROUTINE": "عادي",
+    "URGENT": "مستعجل، اليوم",
+    "STAT": "فوري"
+  },
+  "labStatus": {
+    "ORDERED": "في انتظار المختبر",
+    "RESULTED": "وصلت النتائج",
+    "CANCELLED": "ملغى"
+  },
+  "flag": {
+    "NORMAL": "طبيعي",
+    "LOW": "أقل من الطبيعي",
+    "HIGH": "أعلى من الطبيعي",
+    "CRITICAL_LOW": "أقل بكثير من الطبيعي",
+    "CRITICAL_HIGH": "أعلى بكثير من الطبيعي",
+    "none": "لا توجد قيم مرجعية"
+  },
+  "range": {
+    "between": "من {low} إلى {high}",
+    "upTo": "حتى {high}",
+    "from": "ابتداءً من {low}",
+    "normal": "الطبيعي: {range}"
+  },
+  "documentType": {
+    "APPOINTMENT_CONFIRMATION": "تأكيد موعد",
+    "LAB_REPORT": "تقرير تحاليل",
+    "PRESCRIPTION": "وصفة طبية",
+    "INVOICE": "فاتورة",
+    "RECEIPT": "وصل دفع"
+  },
+  "invoiceState": {
+    "draft": "مسودة، لا يراها المريض بعد",
+    "paid": "مدفوعة",
+    "void": "ملغاة، لا شيء للدفع",
+    "due": "للدفع",
+    "dueOn": "للدفع في أجل أقصاه {date}",
+    "late": "كان أجل الدفع {date}"
+  },
+  "invoice": {
+    "what": "الخدمة",
+    "price": "الثمن",
+    "amount": "المبلغ",
+    "change": "تعديل",
+    "total": "المجموع",
+    "covered": "يؤديه التأمين",
+    "share": "حصة المريض"
+  },
+  "payments": {
+    "title": "الدفعات",
+    "open": "بدأ في {date} ولم يكتمل بعد",
+    "paid": "دُفع في {date}",
+    "refunding": "لم يُستعمل لهذه الفاتورة، وهو في طريق العودة إلى البطاقة",
+    "refunded": "لم يُستعمل لهذه الفاتورة، وأُعيد إلى البطاقة",
+    "failed": "بدأ في {date}. حدث خلل، والعيادة تتابع الأمر. إذا خُصم المبلغ من حسابك، يُرجى عدم الدفع مرة ثانية",
+    "failedForStaff": "بدأ في {date}، ولا يُعرف كيف انتهى. يُرجى التحقق في Stripe",
+    "inStripe": "في Stripe:"
+  },
+  "refills": {
+    "left": "{count, plural, =0 {لم يبق أي تجديد} one {بقي تجديد واحد} two {بقي تجديدان} few {بقيت # تجديدات} many {بقي # تجديداً} other {بقي # تجديد}}",
+    "cancelled": "ملغاة",
+    "over": "صُرفت، ولم يبق أي تجديد",
+    "ready": "جاهزة للاستلام من الصيدلية"
+  },
+  "countdown": "محجوز لك لمدة {time}",
+  "picker": {
+    "nothing": "لا يوجد وقت متاح",
+    "with": "مع {name}",
+    "about": "ما موضوع الزيارة؟",
+    "optional": "(يمكن تركه فارغاً)",
+    "other": "اختيار وقت آخر"
+  },
+  "record": {
+    "labValues": "قيم التحاليل",
+    "noValues": "لم يُقَس أي شيء بعد.",
+    "drugs": "الأدوية الحالية",
+    "noDrugs": "لا يوجد.",
+    "diagnoses": "التشخيصات",
+    "upcoming": "المواعيد القادمة",
+    "noUpcoming": "لا يوجد أي موعد.",
+    "lately": "ما حدث مؤخراً",
+    "nothingYet": "لا شيء بعد.",
+    "lastsUntil": "يكفي إلى غاية {date}",
+    "notPickedUp": "لم يُستلم بعد",
+    "changed": {
+      "LAB_VALUES": "قيم التحاليل",
+      "PRESCRIPTIONS": "الأدوية",
+      "APPOINTMENTS": "المواعيد",
+      "TIMELINE": "الأحداث"
+    },
+    "new": "جديد منذ فتح هذه الصفحة: {what}"
+  },
+  "happened": {
+    "noText": "بدون وصف",
+    "visit": "زيارة: {type}",
+    "with": "مع {name}",
+    "now": "جارية الآن",
+    "condition": "تشخيص: {name}",
+    "labReport": "تقرير تحاليل: {name}",
+    "report": {
+      "NORMAL": "كل شيء طبيعي",
+      "ABNORMAL": "هناك قيمة خارج المعدل الطبيعي",
+      "CRITICAL": "هناك قيمة خطيرة"
+    }
+  },
+  "chart": {
+    "over": "تطوّر {name} مع الوقت"
+  },
+  "weeks": {
+    "label": "الأسابيع",
+    "earlier": "الأسبوع السابق",
+    "later": "الأسبوع التالي",
+    "range": "من {from} إلى {until}",
+    "full": "لا يوجد وقت متاح هذا الأسبوع.",
+    "next": "الانتقال إلى {day}، أقرب يوم فيه وقت متاح"
+  },
+  "concepts": {
+    "placeholder": "اكتب جزءاً من الاسم بالإنجليزية",
+    "choose": "يُرجى الاختيار من القائمة",
+    "nothing": "لا توجد نتائج. جرّب كلمة أخرى.",
+    "found": "{count, plural, zero {لا نتائج} one {نتيجة واحدة} two {نتيجتان} few {# نتائج} many {# نتيجة} other {# نتيجة}}"
+  },
+  "course": {
+    "none": "لم يُقَس أي شيء بعد",
+    "measuredOn": "تاريخ القياس",
+    "value": "القيمة",
+    "normal": "المعدل الطبيعي",
+    "meaning": "الدلالة",
+    "times": "{count, plural, zero {لم يُقَس} one {قيس مرة واحدة} two {قيس مرتين} few {قيس # مرات} many {قيس # مرة} other {قيس # مرة}}"
+  },
+  "patientStatus": {
+    "ACTIVE": "نشط",
+    "INACTIVE": "لم يعد يتابَع هنا",
+    "DECEASED": "سُجّلت الوفاة",
+    "MERGED": "مدمج مع ملف آخر"
+  },
+  "search": {
+    "title": "البحث عن مريض",
+    "lastName": "الاسم العائلي",
+    "nobody": "لا أحد بهذا الاسم العائلي.",
+    "some": "يظهر {shown} من أصل {total}. اكتب جزءاً أكبر من الاسم لتقليص اللائحة."
+  }
+}

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import type { Problem } from '@/lib/answer';
+import { render, screen } from '../../test/react';
 import { useKeptForm } from './use-kept-form';
 
 function Weight({ send }: Readonly<{ send: (form: FormData) => Promise<Problem | null> }>) {

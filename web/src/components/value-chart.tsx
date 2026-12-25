@@ -1,6 +1,9 @@
 'use client';
 
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'use-intl';
+import { figure } from '@/lib/figures';
+import { STAR, type Tone } from './star';
 import { scaleFor } from './value-scale';
 import styles from './value-chart.module.css';
 
@@ -9,12 +12,13 @@ export interface Point {
   /** Milliseconds */
   time: number;
   value: number;
-  /** As a person reads it */
+  /** The value and the day as a person reads them */
+  text: string;
   day: string;
   /** The same day, short enough for both ends of the axis to fit on a phone */
   axisDay: string;
   words: string;
-  outside: boolean;
+  tone: Tone;
 }
 
 interface Props {
@@ -26,15 +30,24 @@ interface Props {
   high: number | null;
 }
 
-const HEIGHT = 240;
-const FRAME = { left: 52, right: 20, top: 14, bottom: 30 };
+const HEIGHT = 280;
+const FRAME = { left: 52, right: 24, top: 20, bottom: 34 };
+/** How wide the star of a value is. */
+const STAR_SIZE = 24;
+const SHOWN_STAR_SIZE = 32;
 const WIDTH_BEFORE_MEASURING = 640;
+
+/** The drawing runs from left to right. A date in it keeps the direction of its own language, with two invisible signs. */
+const isolated = (text = '') => `\u2068${text}\u2069`;
 
 /**
  * One value over time, with the normal range behind it. The line above the chart tells the newest value, or the one that
  * someone points at. The page shows the same numbers as a table.
  */
 export function ValueChart({ name, unit, points, low, high }: Readonly<Props>) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const comma = t('common.comma');
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(WIDTH_BEFORE_MEASURING);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -84,10 +97,14 @@ export function ValueChart({ name, unit, points, low, high }: Readonly<Props>) {
     <figure className={styles.chart}>
       <figcaption>
         <strong>
-          {shown.value} {unit}
+          <bdi>
+            {shown.text} {unit}
+          </bdi>
         </strong>
         <span>
-          {shown.words}, {shown.day}
+          {shown.words}
+          {comma}
+          {shown.day}
         </span>
       </figcaption>
       <div
@@ -95,11 +112,11 @@ export function ValueChart({ name, unit, points, low, high }: Readonly<Props>) {
         className={styles.plot}
         role="slider"
         tabIndex={0}
-        aria-label={`${name} over time`}
+        aria-label={t('chart.over', { name })}
         aria-valuemin={1}
         aria-valuemax={points.length}
         aria-valuenow={(chosen ?? newest) + 1}
-        aria-valuetext={`${shown.value} ${unit}, ${shown.words}, ${shown.day}`}
+        aria-valuetext={[`${shown.text} ${unit}`, shown.words, shown.day].join(comma)}
         onKeyDown={step}
         onBlur={() => setChosen(null)}
       >
@@ -121,7 +138,7 @@ export function ValueChart({ name, unit, points, low, high }: Readonly<Props>) {
                 height={Math.max(bandBottom - bandTop, 0)}
               />
               <text className={styles.label} x={frame.left + 8} y={bandTop + 17}>
-                Normal
+                {t('common.normal')}
               </text>
             </>
           )}
@@ -129,15 +146,15 @@ export function ValueChart({ name, unit, points, low, high }: Readonly<Props>) {
             <g key={tick}>
               <line className={styles.grid} x1={frame.left} x2={frame.right} y1={scale.y(tick)} y2={scale.y(tick)} />
               <text className={styles.tick} x={frame.left - 8} y={scale.y(tick) + 4} textAnchor="end">
-                {tick}
+                {figure(tick, locale)}
               </text>
             </g>
           ))}
           <text className={styles.tick} x={frame.left} y={HEIGHT - 8}>
-            {first.axisDay}
+            {isolated(first.axisDay)}
           </text>
           <text className={styles.tick} x={frame.right} y={HEIGHT - 8} textAnchor="end">
-            {points[newest]?.axisDay}
+            {isolated(points[newest]?.axisDay)}
           </text>
           {chosen !== null && (
             <line
@@ -152,15 +169,21 @@ export function ValueChart({ name, unit, points, low, high }: Readonly<Props>) {
             className={styles.line}
             points={points.map((point) => `${scale.x(point.time)},${scale.y(point.value)}`).join(' ')}
           />
-          {points.map((point) => (
-            <circle
-              key={point.id}
-              className={point.outside ? styles.outside : styles.dot}
-              cx={scale.x(point.time)}
-              cy={scale.y(point.value)}
-              r={point === shown ? 6 : 4.5}
-            />
-          ))}
+          {points.map((point) => {
+            const size = point === shown ? SHOWN_STAR_SIZE : STAR_SIZE;
+            return (
+              <svg
+                key={point.id}
+                x={scale.x(point.time) - size / 2}
+                y={scale.y(point.value) - size / 2}
+                width={size}
+                height={size}
+                viewBox="0 0 100 100"
+              >
+                <path className={styles.star} data-tone={point.tone} d={STAR} />
+              </svg>
+            );
+          })}
         </svg>
       </div>
     </figure>

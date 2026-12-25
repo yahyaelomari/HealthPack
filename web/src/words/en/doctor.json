@@ -1,0 +1,161 @@
+{
+  "day": {
+    "before": "Day before",
+    "after": "Day after",
+    "today": "Today",
+    "days": "Days",
+    "list": "Appointments",
+    "none": "No appointments on this day.",
+    "notFinished": "Not finished",
+    "next": "Next",
+    "now": "Now",
+    "confirm": "Confirm",
+    "complete": "Mark as done",
+    "visit": "Visit",
+    "about": "{time}, {name}",
+    "nextAt": "Next, at {time}",
+    "nowSince": "Now, since {time}",
+    "start": "Start the visit",
+    "record": "Open the record",
+    "shortcuts": "What else waits",
+    "tests": "{count, plural, one {test waits for the laboratory} other {tests wait for the laboratory}}",
+    "messages": "{count, plural, one {new message} other {new messages}}",
+    "open": "{count, plural, one {visit isn’t finished} other {visits aren’t finished}}",
+    "moreValues": "{count, plural, one {And # more value outside the normal range} other {And # more values outside the normal range}}",
+    "noValues": "The lab values can’t be shown right now, so something may stand out that isn’t here."
+  },
+  "find": {
+    "open": "Open the record",
+    "openOf": "Open the record of {name}. {born}"
+  },
+  "record": {
+    "other": "Find somebody else",
+    "start": "Start a visit",
+    "write": "Write",
+    "writeTo": "Write to {name}",
+    "died": "Died on {date}. Nothing new can be recorded.",
+    "diedAged": "Died on {date}, {age}. Nothing new can be recorded.",
+    "closed": "This record is closed. Nothing new can be recorded.",
+    "back": "Back to the record"
+  },
+  "death": {
+    "open": "Record a death",
+    "warning": "The coming appointments of <who>{name}</who> are cancelled, and nobody gets a message about them. This can’t be taken back.",
+    "date": "Date of death",
+    "submit": "Record the death",
+    "done": "The death of <who>{name}</who> is recorded."
+  },
+  "start": {
+    "title": "Visit of <who>{name}</who>",
+    "unnamed": "Visit of a patient whose name can’t be shown right now",
+    "last": "Last here on {date}",
+    "where": "Where",
+    "why": "Why",
+    "submit": "Start the visit"
+  },
+  "visit": {
+    "about": "{type}, {when}. {status}.",
+    "cancelled": "Cancelled because: {reason}",
+    "record": "Open the record",
+    "finish": "Finish the visit",
+    "last": "Once the visit is finished, nothing can be added, and billing gets a draft of the invoice.",
+    "never": "This visit didn’t happen",
+    "neverWhy": "What happened instead?",
+    "neverSubmit": "Cancel the visit"
+  },
+  "measure": {
+    "title": "Measurements",
+    "none": "Nothing measured.",
+    "what": "What",
+    "value": "Value",
+    "valueIn": "Value in <ltr>{unit}</ltr>",
+    "unit": "Unit",
+    "add": "Record it"
+  },
+  "diagnose": {
+    "none": "No diagnosis.",
+    "what": "Diagnosis",
+    "onset": "Since (optional)",
+    "since": "since {date}",
+    "add": "Add it",
+    "over": "It is over"
+  },
+  "order": {
+    "title": "Lab tests",
+    "none": "No test ordered.",
+    "what": "Test",
+    "priority": "How urgent",
+    "add": "Order the test",
+    "values": "See the values",
+    "cancel": "Cancel",
+    "why": "Why is the test not needed?",
+    "submit": "Cancel the test"
+  },
+  "drug": {
+    "title": "Prescriptions",
+    "none": "Nothing prescribed.",
+    "what": "Drug",
+    "how": "How to take it",
+    "example": "1 tablet each morning",
+    "quantity": "How many",
+    "days": "For how many days",
+    "refills": "Refills",
+    "add": "Prescribe",
+    "supply": "{quantity} for {days, plural, one {# day} other {# days}}, {refills, plural, =0 {no refills} one {# refill} other {# refills}}",
+    "inSpite": "Prescribed in spite of another drug: {reason}",
+    "cancelled": "Cancelled: {reason}",
+    "stop": "Stop it",
+    "why": "Why should the patient stop? They can read this.",
+    "submit": "Cancel the prescription",
+    "done": "Prescribed: <drug>{name}</drug>"
+  },
+  "danger": {
+    "title": "Not prescribed: these must not be taken together",
+    "pair": "<drug>{one}</drug> doesn’t go together with <drug>{other}</drug>",
+    "rated": {
+      "CONTRAINDICATED": "The interaction list rates it as dangerous.",
+      "MAJOR": "The interaction list rates it as serious.",
+      "MODERATE": "The interaction list rates it as moderate."
+    },
+    "watch": "Keep an eye on this",
+    "missing": "Your reason didn’t cover <drug>{drugs}</drug>. Please write one for all of them.",
+    "why": "If you prescribe it anyway: why? The pharmacist reads this.",
+    "stop": "Don’t prescribe it",
+    "anyway": "Prescribe it in spite of the danger",
+    "stopped": "Nothing was prescribed."
+  },
+  "laboratory": {
+    "about": "Every test that has no result yet, the most urgent first.",
+    "entry": "<who>{name}</who>: {test}",
+    "ordered": "Ordered {when}",
+    "new": "Waiting for less than an hour",
+    "hours": "{count, plural, one {Waiting for # hour} other {Waiting for # hours}}",
+    "days": "{count, plural, one {Waiting for # day} other {Waiting for # days}}",
+    "none": "Nothing is waiting. Every test has its result."
+  },
+  "alert": {
+    "title": "Dangerous lab result",
+    "titleFor": "Dangerous lab result: <who>{name}</who>",
+    "value": "{name} <ltr>{value}</ltr>, {meaning}",
+    "open": "Open the result",
+    "seen": "I have seen it",
+    "loggedOut": "Your login has ended, so dangerous lab results don’t show up here. Load the page again to log in."
+  },
+  "counter": {
+    "title": "Who is at the counter?",
+    "show": "Show the prescriptions",
+    "showOf": "Show the prescriptions of {name}. {born}",
+    "other": "Somebody else",
+    "ask": "Ask for the date of birth before you hand anything out.",
+    "done": "Handed out: <drug>{name}</drug>",
+    "none": "Nothing is ready for this patient.",
+    "give": "<b>Give {quantity}</b>, enough for {days, plural, one {# day} other {# days}}",
+    "from": "From <who>{name}</who>, {date}",
+    "on": "Prescribed {date}",
+    "times": "{count, plural, =0 {The first time} one {Handed out once before} other {Handed out # times before}}",
+    "inSpite": "Prescribed although it must not be taken with another drug of this patient. The practitioner’s reason: {reason}",
+    "again": "Load it again",
+    "handOut": "Hand it out",
+    "handOutOf": "Hand out {drug}"
+  }
+}

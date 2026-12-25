@@ -1,0 +1,11 @@
+.news {
+  padding: 0.75rem 1.125rem;
+  background: var(--saffron-pale);
+  border-radius: 14px;
+  font-weight: 600;
+}
+
+/* Nothing to say yet: it takes no room, but is there to be heard when it has */
+.quiet {
+  position: absolute;
+}

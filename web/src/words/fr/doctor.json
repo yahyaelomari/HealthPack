@@ -1,0 +1,161 @@
+{
+  "day": {
+    "before": "La veille",
+    "after": "Le lendemain",
+    "today": "Aujourd’hui",
+    "days": "Jours",
+    "list": "Rendez-vous",
+    "none": "Aucun rendez-vous ce jour-là.",
+    "notFinished": "Pas terminé",
+    "next": "Suivant",
+    "now": "Maintenant",
+    "confirm": "Confirmer",
+    "complete": "Marquer comme terminé",
+    "visit": "Consultation",
+    "about": "{time}, {name}",
+    "nextAt": "Suivant, à {time}",
+    "nowSince": "Maintenant, depuis {time}",
+    "start": "Commencer la consultation",
+    "record": "Ouvrir le dossier",
+    "shortcuts": "Aussi en attente",
+    "tests": "{count, plural, one {analyse en attente du laboratoire} other {analyses en attente du laboratoire}}",
+    "messages": "{count, plural, one {nouveau message} other {nouveaux messages}}",
+    "open": "{count, plural, one {consultation pas terminée} other {consultations pas terminées}}",
+    "moreValues": "{count, plural, one {Et # autre valeur hors de la normale} other {Et # autres valeurs hors de la normale}}",
+    "noValues": "Les valeurs d’analyses ne peuvent pas être affichées pour le moment : il se peut qu’une valeur anormale manque ici."
+  },
+  "find": {
+    "open": "Ouvrir le dossier",
+    "openOf": "Ouvrir le dossier de {name}. {born}"
+  },
+  "record": {
+    "other": "Chercher quelqu’un d’autre",
+    "start": "Commencer une consultation",
+    "write": "Écrire",
+    "writeTo": "Écrire à {name}",
+    "died": "Décès le {date}. Rien de nouveau ne peut être enregistré.",
+    "diedAged": "Décès le {date}, à {age}. Rien de nouveau ne peut être enregistré.",
+    "closed": "Ce dossier est fermé. Rien de nouveau ne peut être enregistré.",
+    "back": "Retour au dossier"
+  },
+  "death": {
+    "open": "Enregistrer un décès",
+    "warning": "Les prochains rendez-vous de <who>{name}</who> sont annulés, et personne ne reçoit de message à ce sujet. C’est définitif.",
+    "date": "Date du décès",
+    "submit": "Enregistrer le décès",
+    "done": "Le décès de <who>{name}</who> est enregistré."
+  },
+  "start": {
+    "title": "Consultation de <who>{name}</who>",
+    "unnamed": "Consultation d’un patient dont le nom ne peut pas être affiché pour le moment",
+    "last": "Dernière consultation le {date}",
+    "where": "Où",
+    "why": "Motif",
+    "submit": "Commencer la consultation"
+  },
+  "visit": {
+    "about": "{type} – {when}. {status}.",
+    "cancelled": "Motif de l’annulation : {reason}",
+    "record": "Ouvrir le dossier",
+    "finish": "Terminer la consultation",
+    "last": "Une fois la consultation terminée, rien ne peut plus être ajouté, et la facturation reçoit un brouillon de la facture.",
+    "never": "Cette consultation n’a pas eu lieu",
+    "neverWhy": "Que s’est-il passé ?",
+    "neverSubmit": "Annuler la consultation"
+  },
+  "measure": {
+    "title": "Mesures",
+    "none": "Rien n’a été mesuré.",
+    "what": "Mesure",
+    "value": "Valeur",
+    "valueIn": "Valeur en <ltr>{unit}</ltr>",
+    "unit": "Unité",
+    "add": "Enregistrer"
+  },
+  "diagnose": {
+    "none": "Aucun diagnostic.",
+    "what": "Diagnostic",
+    "onset": "Depuis (facultatif)",
+    "since": "depuis le {date}",
+    "add": "Ajouter",
+    "over": "C’est terminé"
+  },
+  "order": {
+    "title": "Analyses",
+    "none": "Aucune analyse demandée.",
+    "what": "Analyse",
+    "priority": "Urgence",
+    "add": "Demander l’analyse",
+    "values": "Voir les valeurs",
+    "cancel": "Annuler",
+    "why": "Pourquoi l’analyse n’est-elle pas nécessaire ?",
+    "submit": "Annuler l’analyse"
+  },
+  "drug": {
+    "title": "Ordonnances",
+    "none": "Rien n’a été prescrit.",
+    "what": "Médicament",
+    "how": "Posologie",
+    "example": "1 comprimé chaque matin",
+    "quantity": "Quantité",
+    "days": "Pour combien de jours",
+    "refills": "Renouvellements",
+    "add": "Prescrire",
+    "supply": "{quantity} pour {days, plural, one {# jour} other {# jours}}, {refills, plural, =0 {sans renouvellement} one {# renouvellement} other {# renouvellements}}",
+    "inSpite": "Prescrit malgré un autre médicament : {reason}",
+    "cancelled": "Annulée : {reason}",
+    "stop": "Arrêter",
+    "why": "Pourquoi faut-il arrêter ? Le patient peut lire votre réponse.",
+    "submit": "Annuler l’ordonnance",
+    "done": "Prescrit : <drug>{name}</drug>"
+  },
+  "danger": {
+    "title": "Pas prescrit : ces médicaments ne doivent pas être pris ensemble",
+    "pair": "<drug>{one}</drug> est incompatible avec <drug>{other}</drug>",
+    "rated": {
+      "CONTRAINDICATED": "La liste des interactions classe cette association comme dangereuse.",
+      "MAJOR": "La liste des interactions classe cette association comme grave.",
+      "MODERATE": "La liste des interactions classe cette association comme modérée."
+    },
+    "watch": "À surveiller",
+    "missing": "Votre motif ne concernait pas <drug>{drugs}</drug>. Écrivez-en un pour tous.",
+    "why": "Si vous le prescrivez quand même : pourquoi ? Le pharmacien lit votre réponse.",
+    "stop": "Ne pas le prescrire",
+    "anyway": "Le prescrire malgré le danger",
+    "stopped": "Rien n’a été prescrit."
+  },
+  "laboratory": {
+    "about": "Toutes les analyses encore sans résultat, les plus urgentes d’abord.",
+    "entry": "<who>{name}</who> : {test}",
+    "ordered": "Demandée {when}",
+    "new": "En attente depuis moins d’une heure",
+    "hours": "{count, plural, one {En attente depuis # heure} other {En attente depuis # heures}}",
+    "days": "{count, plural, one {En attente depuis # jour} other {En attente depuis # jours}}",
+    "none": "Rien n’est en attente. Chaque analyse a son résultat."
+  },
+  "alert": {
+    "title": "Résultat d’analyse dangereux",
+    "titleFor": "Résultat d’analyse dangereux : <who>{name}</who>",
+    "value": "{name} : <ltr>{value}</ltr>, {meaning}",
+    "open": "Ouvrir le résultat",
+    "seen": "J’en ai pris connaissance",
+    "loggedOut": "Votre session est terminée, les résultats dangereux ne s’affichent donc plus ici. Rechargez la page pour vous reconnecter."
+  },
+  "counter": {
+    "title": "Qui est au comptoir ?",
+    "show": "Voir les ordonnances",
+    "showOf": "Voir les ordonnances de {name}. {born}",
+    "other": "Quelqu’un d’autre",
+    "ask": "Demandez la date de naissance avant de délivrer quoi que ce soit.",
+    "done": "Délivré : <drug>{name}</drug>",
+    "none": "Rien n’est prêt pour ce patient.",
+    "give": "<b>Quantité à délivrer : {quantity}</b>, pour {days, plural, one {# jour} other {# jours}}",
+    "from": "Par <who>{name}</who>, {date}",
+    "on": "Prescrit {date}",
+    "times": "{count, plural, =0 {La première fois} one {Déjà délivré une fois} other {Déjà délivré # fois}}",
+    "inSpite": "Prescrit alors que ce médicament ne doit pas être pris avec un autre de ce patient. Motif du praticien : {reason}",
+    "again": "Recharger",
+    "handOut": "Délivrer",
+    "handOutOf": "Délivrer {drug}"
+  }
+}

@@ -1,15 +1,17 @@
-import type { Metadata } from 'next';
 import { LiveRecord } from '@/components/live-record';
 import { NotLinked } from '@/components/not-linked';
+import { PageHead } from '@/components/page-head';
 import { PatientRecordView } from '@/components/patient-record';
 import { ProblemNote } from '@/components/problem-note';
+import { RecordTabs } from '@/components/tabs';
 import { me } from '@/lib/me';
 import { recordOf } from '@/lib/record';
+import { titled, words } from '@/lib/words';
 
-export const metadata: Metadata = { title: 'Your record' };
+export const generateMetadata = () => titled('record');
 
-/** The patient's own record: the same that their practitioner sees. */
-export default async function OwnRecord() {
+/** What the clinic knows about the patient, all on one page. */
+export default async function Record() {
   const who = await me();
   if (!who.ok) {
     return <ProblemNote problem={who.problem} />;
@@ -18,18 +20,17 @@ export default async function OwnRecord() {
   if (!patientId) {
     return <NotLinked roles={roles} />;
   }
-  const answer = await recordOf(patientId);
-  if (!answer.ok) {
-    return <ProblemNote problem={answer.problem} />;
+  const [record, t] = await Promise.all([recordOf(patientId), words('patient.record')]);
+  if (!record.ok) {
+    return <ProblemNote problem={record.problem} />;
   }
+  const { mrn } = record.data;
   return (
     <>
-      <div>
-        <h1>Your record</h1>
-        {answer.data.mrn && <p>Number {answer.data.mrn}</p>}
-      </div>
+      <PageHead title={t('title')} about={mrn && t('number', { mrn })} />
+      <RecordTabs current="/record" />
       <LiveRecord patientId={patientId} />
-      <PatientRecordView record={answer.data} valuesAt="/results/values" />
+      <PatientRecordView record={record.data} valuesAt="/results/values" />
     </>
   );
 }

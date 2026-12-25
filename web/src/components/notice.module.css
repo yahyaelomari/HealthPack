@@ -1,16 +1,61 @@
 .page {
   display: grid;
-  place-items: center;
-  min-height: 70vh;
-  padding: 1.5rem;
+  min-height: 100vh;
+  background: var(--paper);
 }
 
-.card {
+.words {
   display: grid;
-  gap: 1rem;
-  width: min(34rem, 100%);
-  padding: 2rem;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  grid-template-rows: auto 1fr;
+  gap: 2.5rem;
+  padding: 2rem max(5vw, 1.25rem) 3.5rem;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.text {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.125rem;
+  max-width: 34em;
+  font-size: 1.1875rem;
+}
+
+.text h1 {
+  font-size: clamp(2.375rem, 1.6rem + 2.6vw, 3.625rem);
+  line-height: 1.1;
+}
+
+.picture {
+  min-height: 17.5rem;
+  background: var(--ink) url('/zellige/missing.svg') center / cover no-repeat;
+}
+
+.picture[data-picture='fallen'] {
+  background-image: url('/zellige/fallen.svg');
+}
+
+.picture[data-picture='late'] {
+  background-image: url('/zellige/late.svg');
+}
+
+.picture[data-picture='patient'] {
+  background: url('/zellige/patient.svg') center / 15rem;
+}
+
+.picture[data-picture='doctor'] {
+  background: url('/zellige/doctor.svg') center / 15rem;
+}
+
+@media (width >= 56rem) {
+  .page {
+    grid-template-columns: 1.1fr 1fr;
+  }
 }

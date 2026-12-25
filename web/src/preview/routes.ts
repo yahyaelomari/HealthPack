@@ -87,7 +87,7 @@ export function own({ who }: Call, patientId: string): void {
 export function asked(call: Call, name: string): string {
   const value = call.query.get(name);
   if (value === null) {
-    throw new Refusal(400, `${name} is missing`);
+    throw new Refusal(400, `${name}: must not be blank`);
   }
   return value;
 }
@@ -95,7 +95,7 @@ export function asked(call: Call, name: string): string {
 /** The reason that has to come with a cancellation. */
 export function reasonIn({ reason }: { reason: string }): string {
   if (reason.trim() === '') {
-    throw new Refusal(400, 'Please give a reason');
+    throw new Refusal(400, 'reason: must not be blank');
   }
   return reason;
 }

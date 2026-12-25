@@ -13,7 +13,8 @@ import type { paths as PatientPaths } from '@/api/patient';
 import type { paths as PharmacyPaths } from '@/api/pharmacy';
 import type { paths as SchedulingPaths } from '@/api/scheduling';
 import { personIn } from '@/preview/login';
-import { type Answer, problemOf, unreachable } from './answer';
+import { type Answer, detailIn } from './answer';
+import { ownProblem, problem } from './problems';
 import { readSession } from './session';
 import { settings } from './settings';
 
@@ -81,11 +82,14 @@ export async function answerTo<T>(call: Promise<Reply<T>>): Promise<Answer<T>> {
   try {
     reply = await call;
   } catch {
-    return { ok: false, problem: unreachable() };
+    return { ok: false, problem: await ownProblem(503, 'noAnswer') };
   }
   const { data, error, response } = reply;
   if (!response.ok) {
-    return { ok: false, problem: problemOf(response, error) };
+    return {
+      ok: false,
+      problem: await problem(response.status, detailIn(error), response.headers.get('X-Correlation-Id')),
+    };
   }
   return { ok: true, data: data as T };
 }

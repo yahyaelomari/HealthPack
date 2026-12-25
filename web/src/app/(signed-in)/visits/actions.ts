@@ -7,6 +7,7 @@ import type { Answer, Problem } from '@/lib/answer';
 import { appointment } from '@/lib/appointments';
 import { answerTo, clinical, lab, pharmacy, scheduling } from '@/lib/gateway';
 import { me } from '@/lib/me';
+import { ownProblem } from '@/lib/problems';
 import { visitFor, type VisitType } from '@/lib/visits';
 
 export type Interaction = Pharmacy['schemas']['InteractionResponse'];
@@ -48,7 +49,7 @@ export async function startVisit(
   }
   const { practitionerId } = who.data;
   if (!practitionerId) {
-    return { status: 403, detail: 'Only a practitioner can start a visit.', correlationId: null };
+    return ownProblem(403, 'onlyPractitioners');
   }
   const started = await answerTo(
     clinical().POST('/api/v1/encounters', {

@@ -1,9 +1,9 @@
 /* A narrow phone scrolls the table, not the page */
 .scroll {
   overflow-x: auto;
+  padding: 0.5rem;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--round);
 }
 
 .table {
@@ -13,18 +13,19 @@
 
 .table th,
 .table td {
-  padding: 0.75rem 1.1rem;
-  text-align: left;
+  padding: 0.75rem 0.875rem;
+  text-align: start;
 }
 
 .table thead th {
   color: var(--muted);
+  border-bottom: 2px solid var(--line);
   font-size: 0.95rem;
   font-weight: 600;
 }
 
 .table tbody th {
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .table tbody th,
@@ -32,17 +33,18 @@
   vertical-align: top;
 }
 
-.table tbody tr {
-  border-top: 1px solid var(--line);
+.table tbody tr + tr {
+  border-top: 1px solid var(--hair);
 }
 
-.table strong {
-  font-variant-numeric: tabular-nums;
+/* Amounts and other numbers, which are compared by their ends */
+.table .number {
+  text-align: end;
 }
 
 @media (width < 40rem) {
   .table th,
   .table td {
-    padding: 0.75rem 0.6rem;
+    padding: 0.75rem 0.5rem;
   }
 }

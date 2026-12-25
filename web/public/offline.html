@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>No connection | HealthPack</title>
+    <title>HealthPack</title>
     <style>
       body {
         display: grid;
@@ -11,20 +11,46 @@
         min-height: 90vh;
         margin: 0;
         padding: 1.5rem;
-        background: #f3f6f5;
-        color: #17302b;
-        font: 1.1rem/1.5 system-ui, sans-serif;
+        background: #eef4f1;
+        color: #0c2620;
+        font: 1.1rem/1.6 'Readex Pro', 'Segoe UI', Tahoma, system-ui, sans-serif;
       }
       main {
-        max-width: 32rem;
+        display: grid;
+        gap: 1rem;
+        max-width: 34rem;
+      }
+      section {
+        padding: 1.5rem;
+        background: #fff;
+        border-radius: 20px;
+      }
+      h1,
+      h2 {
+        margin: 0 0 0.5rem;
+        font-size: 1.4rem;
+        line-height: 1.35;
+      }
+      p {
+        margin: 0;
       }
     </style>
   </head>
   <body>
     <main>
-      <h1>You are not connected</h1>
-      <p>HealthPack needs the internet to show your appointments. Your appointments themselves are safe at the clinic.</p>
-      <p>Open this page again once you are connected. If it is urgent, call the clinic.</p>
+      <!-- Without a connection nobody knows which language was chosen -->
+      <section>
+        <h1>لا يوجد اتصال بالإنترنت</h1>
+        <p>يحتاج HealthPack إلى الإنترنت لعرض مواعيدك، وهي محفوظة لدى العيادة. أعد فتح هذه الصفحة عند عودة الاتصال، واتصل بالعيادة إذا كان الأمر مستعجلاً.</p>
+      </section>
+      <section lang="fr" dir="ltr">
+        <h2>Vous n’êtes pas connecté</h2>
+        <p>HealthPack a besoin d’Internet pour afficher vos rendez-vous. Ils sont en sécurité à la clinique. Rouvrez cette page une fois connecté, et si c’est urgent, appelez la clinique.</p>
+      </section>
+      <section lang="en" dir="ltr">
+        <h2>You are not connected</h2>
+        <p>HealthPack needs the internet to show your appointments. The appointments themselves are safe at the clinic. Open this page again once you are connected. If it is urgent, call the clinic.</p>
+      </section>
     </main>
   </body>
 </html>

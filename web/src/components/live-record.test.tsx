@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { act, render, screen } from '../../test/react';
 import { LiveRecord } from './live-record';
 
 const refresh = vi.fn();
@@ -53,7 +53,7 @@ it('reads the page again once for everything that changed together, and says wha
   await aMomentLater();
 
   expect(refresh).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('status')).toHaveTextContent('New since you opened this page: lab values, what happened');
+  expect(screen.getByRole('status')).toHaveTextContent('New since you opened this page: the lab values and what happened');
 });
 
 it('reads the page again after the connection was lost, because something may have been missed', async () => {

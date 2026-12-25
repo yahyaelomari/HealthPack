@@ -3,14 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CookieJar } from '../../test/cookies';
 import { redirectOf } from '../../test/gateway';
 import { be, DOE, ELENA, form, good, MORNING, pass, PAT, visit } from '../../test/preview';
+import { cancel } from '@/app/(signed-in)/appointments/actions';
 import { checkNow } from '@/app/(signed-in)/audit/actions';
 import { GET as exportHistory } from '@/app/(signed-in)/audit/patients/[id]/export/route';
 import { addLine, answerClaim, issue, markVoid, removeLine, submitClaim } from '@/app/(signed-in)/billing/actions';
 import { closeRoom, history, openRoom, send } from '@/app/(signed-in)/chat/actions';
 import { GET as openFile } from '@/app/(signed-in)/documents/[id]/file/route';
 import { pay } from '@/app/(signed-in)/invoices/actions';
-import { linkLogin } from '@/app/(signed-in)/link-login-action';
+import { linkLogin, takeLoginAway } from '@/app/(signed-in)/link-login-action';
 import { pushKey, savePreferences } from '@/app/(signed-in)/messages/actions';
+import { GET as fhirFile } from '@/app/(signed-in)/patients/[id]/fhir/route';
 import { change, recordDeath, register, setActive } from '@/app/(signed-in)/patients/actions';
 import { register as registerPractitioner, saveContact, saveHours } from '@/app/(signed-in)/practitioners/actions';
 import { decideAboutAssistant } from '@/app/(signed-in)/privacy/actions';
@@ -19,18 +21,21 @@ import { GET as pdf } from '@/app/preview/documents/[id]/route';
 import { GET as news } from '@/app/preview/news/route';
 import { pretendToPay } from '@/app/preview/pay/[id]/actions';
 import { nextAppointment, practitioners } from '@/lib/appointments';
+import { answerTo, identity } from '@/lib/gateway';
 import { entriesFor, lastCheck } from '@/lib/audit';
 import { roomsOf } from '@/lib/chat';
 import { documentsOf } from '@/lib/documents';
 import { invoice, invoicesIn, invoicesOf, prices } from '@/lib/invoices';
+import { me } from '@/lib/me';
 import { claimsOf, paymentsOf, stuckPayments } from '@/lib/payments';
+import { failedOf, jobsIn, messagesIn } from '@/lib/sent';
 import { clinicTimes } from '@/lib/times';
 
 const jar = vi.hoisted(() => ({ current: undefined as unknown }));
 vi.mock('next/headers', () => ({ cookies: async () => jar.current }));
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
 
-const times = clinicTimes('UTC', MORNING);
+const times = clinicTimes('UTC', 'en-GB', MORNING);
 let cookies: CookieJar;
 const become = (username: string) => be(username, cookies);
 
@@ -92,12 +97,22 @@ describe('invoices', () => {
     expect(await submitClaim(id, null, form({ insurer: 'Sample Health', memberNumber: '42' }))).toBeNull();
     expect(await markVoid(id, null, form({ reason: 'Mistake' }))).toMatchObject({ status: 409 });
     const claim = good(await claimsOf(id))[0]?.id ?? '';
-    expect(await answerClaim(claim, null, form({ decision: 'ACCEPTED', covered: '90' }))).toMatchObject({ status: 400 });
+    expect(await answerClaim(claim, null, form({ decision: 'ACCEPTED', covered: '0' }))).toMatchObject({ status: 400 });
     expect(await answerClaim(claim, null, form({ decision: 'ACCEPTED', covered: '40' }))).toBeNull();
 
     expect(good(await invoice(id))).toMatchObject({ covered: { cents: 4000 }, amountDue: { cents: 500 }, status: 'ISSUED' });
     expect(await markVoid(id, null, form({ reason: 'Mistake' }))).toBeNull();
     expect(good(await stuckPayments())).toEqual([]);
+  });
+
+  it('are paid when the insurance names more than there is to pay, and nobody owes less than nothing', async () => {
+    const id = good(await invoicesOf(PAT, 0)).invoices[0]?.id ?? '';
+    await become('alex.kim');
+    await submitClaim(id, null, form({ insurer: 'Sample Health', memberNumber: '42' }));
+    const claim = good(await claimsOf(id))[0]?.id ?? '';
+    expect(await answerClaim(claim, null, form({ decision: 'ACCEPTED', covered: '90' }))).toBeNull();
+
+    expect(good(await invoice(id))).toMatchObject({ covered: { cents: 4500 }, amountDue: { cents: 0 }, status: 'PAID' });
   });
 });
 
@@ -264,5 +279,87 @@ describe('an administrator', () => {
     expect(good(await lastCheck())).toMatchObject({ intact: true, lastHash: entries[0]?.hash });
     const file = await exportHistory(new Request('http://localhost:3030'), { params: Promise.resolve({ id: PAT }) });
     expect((await file.text()).split('\r\n')[0]).toBe('position,occurred_at,source,type,subject,actor,hash');
+  });
+
+  const linksOf = (type: 'PATIENT' | 'PRACTITIONER', targetId: string) =>
+    answerTo(identity().GET('/api/v1/identity/links', { params: { query: { type, targetId } } }));
+
+  it('finds the login of a record, takes it away and gives it back', async () => {
+    const [link] = good(await linksOf('PATIENT', PAT));
+    expect(good(await linksOf('PRACTITIONER', DOE))).toHaveLength(1);
+    expect(good(await linksOf('PATIENT', ELENA))).toEqual([]);
+
+    expect(await takeLoginAway(link?.id ?? '', 'PATIENT', PAT)).toBeNull();
+    expect(good(await linksOf('PATIENT', PAT))).toEqual([]);
+    expect(await takeLoginAway(link?.id ?? '', 'PATIENT', PAT), 'a colleague was faster').toBeNull();
+    await become('pat.jones');
+    expect(good(await me())).toMatchObject({ patientId: null });
+
+    await become('alex.kim');
+    const again = form({ subject: link?.subject ?? '' });
+    expect(await linkLogin('PATIENT', ELENA, null, again), 'who Pat is can’t change here').toMatchObject({ linked: false, problem: { status: 501 } });
+    expect(await linkLogin('PATIENT', PAT, null, again)).toEqual({ linked: true });
+    await become('pat.jones');
+    expect(good(await me())).toMatchObject({ patientId: PAT });
+  });
+
+  it('gets a record as a file for another system', async () => {
+    const fileOf = () => fhirFile(new Request('http://localhost:3030'), { params: Promise.resolve({ id: ELENA }) });
+
+    const file = await fileOf();
+    expect(file.headers.get('content-type')).toContain('application/fhir+json');
+    expect(await file.json()).toMatchObject({
+      resourceType: 'Patient',
+      id: ELENA,
+      name: [{ family: 'Petrova', given: ['Elena'] }],
+      birthDate: '1949-10-19',
+      gender: 'female',
+    });
+
+    await become('dr.doe');
+    expect((await fileOf()).headers.get('location')).toContain(`/patients/${ELENA}?problem`);
+  });
+
+  it('sees which messages went out, and what failed', async () => {
+    const { content, page } = good(await messagesIn(undefined, 0));
+    expect(content).toHaveLength(20);
+    expect(page.totalElements).toBeGreaterThan(20);
+    expect(content.map(({ createdAt }) => createdAt)).toEqual(content.map(({ createdAt }) => createdAt).toSorted().toReversed());
+    expect(content.every(({ createdAt }) => Date.parse(createdAt) <= Date.now())).toBe(true);
+    expect(content).toContainEqual(expect.objectContaining({ template: 'LAB_RESULT_CRITICAL', recipientType: 'PRACTITIONER', recipientId: DOE }));
+
+    const failed = good(await messagesIn('FAILED', 0));
+    expect(failed.content.every(({ status }) => status === 'FAILED')).toBe(true);
+    expect(good(await failedOf('messages'))).toBe(failed.page.totalElements);
+    expect(failed.page.totalElements).toBeGreaterThan(0);
+  });
+
+  it('sees which documents were made, and which could not be', async () => {
+    const { content } = good(await jobsIn(undefined, 0));
+    expect(content[0]).toMatchObject({ type: 'LAB_REPORT', patientId: PAT, status: 'COMPLETE', attempts: 1 });
+    expect(good(await jobsIn('FAILED', 0)).content).toMatchObject([{ type: 'LAB_REPORT', patientId: ELENA, attempts: 4 }]);
+    expect(good(await failedOf('documents'))).toBe(1);
+  });
+
+  it('is told of what a patient just did, first on its way and then sent', async () => {
+    await become('pat.jones');
+    const next = good(await nextAppointment(PAT));
+    await redirectOf(cancel(next?.id ?? '', null, form({ reason: 'Away' })));
+    await become('alex.kim');
+
+    const cancelled = { template: 'APPOINTMENT_CANCELLED', recipientId: PAT };
+    expect(good(await messagesIn(undefined, 0)).content[0]).toMatchObject({ ...cancelled, status: 'PENDING' });
+    pass(6);
+    expect(good(await messagesIn(undefined, 0)).content[0]).toMatchObject({ ...cancelled, status: 'SENT' });
+  });
+
+  it('is the only one who sees any of it', async () => {
+    for (const other of ['pat.jones', 'dr.doe', 'sam.lee']) {
+      await become(other);
+      const refused = { ok: false, problem: { status: 403 } };
+      expect(await linksOf('PATIENT', PAT), other).toMatchObject(refused);
+      expect(await messagesIn(undefined, 0), other).toMatchObject(refused);
+      expect(await jobsIn(undefined, 0), other).toMatchObject(refused);
+    }
   });
 });

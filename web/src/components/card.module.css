@@ -1,0 +1,86 @@
+.card {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+  padding: 1.5rem;
+  background: var(--paper);
+  border-radius: var(--round);
+}
+
+.tight {
+  padding: 0.875rem;
+}
+
+.card[data-shade='emerald'] {
+  background: var(--emerald-pale);
+}
+
+.card[data-shade='cobalt'] {
+  background: var(--cobalt-pale);
+}
+
+.card[data-shade='saffron'] {
+  background: var(--saffron-pale);
+}
+
+.card[data-shade='red'] {
+  background: var(--red-pale);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.tight .head {
+  padding: 0.5rem 0.625rem 0;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1.25rem;
+}
+
+.cards[data-least='small'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
+}
+
+.cards[data-least='large'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+}
+
+.columns {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.main,
+.aside,
+.stack {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+@media (width >= 56rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}

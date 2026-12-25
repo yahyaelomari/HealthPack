@@ -1,9 +1,14 @@
-.meaning {
-  display: block;
-  color: var(--muted);
+.newest {
+  display: grid;
 }
 
-[data-outside='true'] .meaning {
-  color: var(--danger);
-  font-weight: 600;
+.newest strong {
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+.meaning {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }

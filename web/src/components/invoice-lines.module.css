@@ -1,13 +1,9 @@
-.lines td {
-  font-variant-numeric: tabular-nums;
-}
-
 .lines tfoot tr {
   border-top: 2px solid var(--line);
   font-weight: 700;
 }
 
-.lines button {
-  min-height: 2.25rem;
-  padding: 0 0.8rem;
+.lines tfoot :is(th, td) {
+  font-size: 1.25rem;
+  font-weight: 700;
 }

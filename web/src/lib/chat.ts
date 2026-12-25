@@ -5,6 +5,7 @@ import { practitionerNames } from './appointments';
 import { answerTo, chat } from './gateway';
 import type { Me } from './me';
 import { patientNames } from './practice';
+import { words } from './words';
 
 type Schemas = components['schemas'];
 export type History = Schemas['HistoryResponse'];
@@ -27,13 +28,14 @@ export async function roomsOf({ patientId }: Pick<Me, 'patientId'>): Promise<Ans
     practitionerNames(rooms.filter(isPatient).flatMap(({ practitionerId }) => practitionerId ?? [])),
     patientNames(rooms.filter((room) => !isPatient(room)).map((room) => room.patientId)),
   ]);
+  const t = await words('chat.names');
   const nameOf = (room: Schemas['RoomResponse']) => {
     if (room.type === 'ASSISTANT') {
-      return 'AI assistant';
+      return t('assistant');
     }
     return isPatient(room)
-      ? (practitioners.get(room.practitionerId ?? '') ?? 'Your practitioner')
-      : (patients.get(room.patientId) ?? 'A patient');
+      ? (practitioners.get(room.practitionerId ?? '') ?? t('practitioner'))
+      : (patients.get(room.patientId) ?? t('patient'));
   };
   return { ok: true, data: rooms.map((room) => ({ ...room, name: nameOf(room) })) };
 }

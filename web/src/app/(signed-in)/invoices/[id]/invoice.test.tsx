@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, renderPage, screen } from '../../../../../test/react';
 import { gatewayWith } from '../../../../../test/gateway';
 import OneInvoice from './page';
 import { Confirming } from './paying';
@@ -52,8 +52,12 @@ async function show({ changed = {}, payments = [], claims = [], query = {} }: Sh
     'GET /api/v1/invoices/i1/claims': listOf(claims),
     'POST /api/v1/invoices/i1/payments': { body: { paymentId: 'p1', url: STRIPE } },
   });
-  render(await OneInvoice({ params: Promise.resolve({ id: 'i1' }), searchParams: Promise.resolve(query) }));
+  await renderPage(OneInvoice({ params: Promise.resolve({ id: 'i1' }), searchParams: Promise.resolve(query) }));
 }
+
+/** The names in it have an element of their own. */
+const sentence = (words: RegExp) =>
+  screen.getByText((_, element) => element?.tagName === 'P' && words.test(element.textContent));
 
 beforeEach(() => {
   redirect.mockReset();
@@ -83,14 +87,14 @@ describe('an invoice of the patient', () => {
   it('waits for the answer of the insurer', async () => {
     await show({ claims: [{ id: 'c1', status: 'OPEN', insurer: 'Example Care' }] });
 
-    expect(screen.getByText(/We asked Example Care what they pay/)).toBeInTheDocument();
+    expect(sentence(/We asked Example Care what they pay/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('says why an insurer does not pay, and can be paid then', async () => {
     await show({ claims: [{ id: 'c1', status: 'DENIED', insurer: 'Example Care', reason: 'Not insured' }] });
 
-    expect(screen.getByText(/Example Care doesn’t pay for this. They say: Not insured/)).toBeInTheDocument();
+    expect(sentence(/Example Care doesn’t pay for this. They say: Not insured/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pay €85.00' })).toBeInTheDocument();
   });
 
@@ -129,6 +133,20 @@ describe('an invoice of the patient', () => {
     expect(screen.getByText(/paid on Wednesday 23 December/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Get the receipt' })).toHaveAttribute('href', '/documents');
+  });
+
+  it('promises no receipt when the insurer paid all of it', async () => {
+    await show({ changed: { status: 'PAID', covered: euros(8500), amountDue: euros(0) } });
+
+    expect(screen.getByText('Paid')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Get the receipt' })).not.toBeInTheDocument();
+  });
+
+  it('says that nothing was paid yet, also after a try that came to nothing', async () => {
+    await show({ payments: [payment('EXPIRED')] });
+
+    expect(screen.getByText('Nothing was paid yet.')).toBeInTheDocument();
   });
 
   it.each([
@@ -148,7 +166,7 @@ describe('an invoice of the patient', () => {
       'GET /api/v1/invoices/i1/payments': { status: 503 },
       'GET /api/v1/invoices/i1/claims': listOf([]),
     });
-    render(await OneInvoice({ params: Promise.resolve({ id: 'i1' }), searchParams: Promise.resolve({}) }));
+    await renderPage(OneInvoice({ params: Promise.resolve({ id: 'i1' }), searchParams: Promise.resolve({}) }));
 
     expect(screen.getByRole('heading', { name: 'Invoice 2026-000004' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toBeInTheDocument();

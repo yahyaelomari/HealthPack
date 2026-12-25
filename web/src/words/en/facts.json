@@ -1,0 +1,80 @@
+{
+  "groups": {
+    "patients": "Patients",
+    "practitioners": "Practitioners",
+    "appointments": "Appointments",
+    "visits": "Visits",
+    "laboratory": "Laboratory",
+    "prescriptions": "Prescriptions",
+    "billing": "Billing",
+    "documentsAndChat": "Documents and chat"
+  },
+  "types": {
+    "patient": {
+      "registered": "Patient registered",
+      "updated": "Patient’s details changed",
+      "deactivated": "Patient deactivated",
+      "reactivated": "Patient reactivated",
+      "died": "Death recorded"
+    },
+    "consent": {
+      "granted": "Consent given",
+      "withdrawn": "Consent withdrawn"
+    },
+    "practitioner": {
+      "registered": "Practitioner registered",
+      "contact-changed": "Practitioner’s contact changed"
+    },
+    "appointment": {
+      "booked": "Appointment booked",
+      "confirmed": "Appointment confirmed",
+      "moved": "Appointment moved",
+      "completed": "Appointment completed",
+      "cancelled": "Appointment cancelled"
+    },
+    "encounter": {
+      "started": "Visit started",
+      "finished": "Visit finished",
+      "cancelled": "Visit cancelled"
+    },
+    "observation": {
+      "recorded": "Measurement recorded"
+    },
+    "condition": {
+      "diagnosed": "Diagnosis made",
+      "resolved": "Diagnosis resolved"
+    },
+    "lab-order": {
+      "placed": "Lab test ordered",
+      "cancelled": "Lab test cancelled"
+    },
+    "lab-result": {
+      "finalized": "Lab results received",
+      "critical": "Dangerous lab value reported"
+    },
+    "prescription": {
+      "issued": "Drug prescribed",
+      "dispensed": "Drug handed out",
+      "cancelled": "Prescription cancelled"
+    },
+    "invoice": {
+      "issued": "Invoice issued",
+      "paid": "Invoice paid",
+      "voided": "Invoice made void"
+    },
+    "claim": {
+      "submitted": "Claim sent to the insurance",
+      "answered": "Claim answered by the insurance"
+    },
+    "document": {
+      "stored": "Document stored"
+    },
+    "chat-room": {
+      "opened": "Chat opened",
+      "closed": "Chat closed"
+    },
+    "chat-message": {
+      "sent": "Chat message sent"
+    }
+  }
+}

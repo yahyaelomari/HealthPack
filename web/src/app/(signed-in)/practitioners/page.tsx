@@ -1,18 +1,20 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import button from '@/components/button.module.css';
-import fields from '@/components/fields.module.css';
+import { Icon } from '@/components/icon';
+import { PageHead } from '@/components/page-head';
 import { Pager } from '@/components/pager';
 import { ProblemNote } from '@/components/problem-note';
+import { NameStar, toneOf } from '@/components/star';
 import table from '@/components/table.module.css';
-import { specialtyName } from '@/lib/appointments';
 import { answerTo, scheduling } from '@/lib/gateway';
 import { pageNumber } from '@/lib/pages';
+import { allWords, titled } from '@/lib/words';
+import styles from './practitioners.module.css';
 
-export const metadata: Metadata = { title: 'Practitioners' };
+export const generateMetadata = () => titled('practitioners');
 
 export default async function Practitioners({ searchParams }: PageProps<'/practitioners'>) {
-  const { page } = await searchParams;
+  const [{ page }, t] = await Promise.all([searchParams, allWords()]);
   const answer = await answerTo(
     scheduling().GET('/api/v1/practitioners', {
       params: { query: { page: pageNumber(page), size: 20, sort: ['fullName', 'id'] } },
@@ -20,32 +22,47 @@ export default async function Practitioners({ searchParams }: PageProps<'/practi
   );
   return (
     <>
-      <div className={fields.head}>
-        <h1>Practitioners</h1>
+      <PageHead title={t('titles.practitioners')}>
         <Link className={button.main} href="/practitioners/new">
-          Register a practitioner
+          <Icon name="plus" />
+          {t('titles.practitionerNew')}
         </Link>
-      </div>
+      </PageHead>
       {!answer.ok && <ProblemNote problem={answer.problem} />}
-      {answer.ok && answer.data.content.length === 0 && <p>Nobody is registered yet.</p>}
+      {answer.ok && answer.data.content.length === 0 && <p>{t('office.practitioners.none')}</p>}
       {answer.ok && answer.data.content.length > 0 && (
         <div className={table.scroll}>
-          <table className={table.table}>
+          <table className={`${table.table} ${styles.list}`}>
             <thead>
               <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Specialty</th>
-                <th scope="col">Registration number</th>
+                <th scope="col">{t('office.practitioner.name')}</th>
+                <th scope="col">{t('office.practitioner.specialty')}</th>
+                <th scope="col">{t('office.practitioner.npi')}</th>
+                <td />
               </tr>
             </thead>
             <tbody>
               {answer.data.content.map(({ id, fullName, specialty, npi }) => (
                 <tr key={id}>
                   <th scope="row">
-                    <Link href={`/practitioners/${id}`}>{fullName}</Link>
+                    <span className={styles.who}>
+                      <NameStar name={fullName} tone={toneOf(id)} size={48} />
+                      <bdi>{fullName}</bdi>
+                    </span>
                   </th>
-                  <td>{specialtyName(specialty)}</td>
-                  <td>{npi}</td>
+                  <td>{t(`specialty.${specialty}`)}</td>
+                  <td>
+                    <bdi dir="ltr">{npi}</bdi>
+                  </td>
+                  <td>
+                    <Link
+                      className={button.quiet}
+                      href={`/practitioners/${id}`}
+                      aria-label={t('office.practitioners.openFor', { name: fullName })}
+                    >
+                      {t('office.patients.open')}
+                    </Link>
+                  </td>
                 </tr>
               ))}
             </tbody>

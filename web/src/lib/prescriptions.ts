@@ -1,5 +1,6 @@
 import 'server-only';
 import type { components } from '@/api/pharmacy';
+import type { Speak } from '@/words/speak';
 import type { Answer } from './answer';
 import { practitionerNames } from './appointments';
 import { answerTo, pharmacy } from './gateway';
@@ -41,19 +42,15 @@ export async function prescriptionsOf(patientId: string, page: number): Promise<
 }
 
 /** What the patient can do with it now. */
-export function stateInWords({
-  status,
-  timesDispensed,
-  refillsLeft,
-}: Pick<Prescription, 'status' | 'timesDispensed' | 'refillsLeft'>): string {
+export function stateInWords(
+  { status, timesDispensed, refillsLeft }: Pick<Prescription, 'status' | 'timesDispensed' | 'refillsLeft'>,
+  t: Speak,
+): string {
   if (status === 'CANCELLED') {
-    return 'Cancelled';
+    return t('refills.cancelled');
   }
   if (status === 'COMPLETED') {
-    return 'Handed out, no refills left';
+    return t('refills.over');
   }
-  if (timesDispensed === 0) {
-    return 'Ready to pick up at the pharmacy';
-  }
-  return refillsLeft === 1 ? '1 refill left' : `${refillsLeft} refills left`;
+  return timesDispensed === 0 ? t('refills.ready') : t('refills.left', { count: refillsLeft });
 }

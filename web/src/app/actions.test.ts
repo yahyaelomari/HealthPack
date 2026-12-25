@@ -174,11 +174,16 @@ describe('choosing messages', () => {
 describe('finding a patient', () => {
   it('sends the name to the gateway and gives back a short list', async () => {
     gateway = await gatewayWith({ 'GET /api/v1/patients': pageOf([{ id: 'x1', fullName: 'Iris Novak' }]) });
+    vi.stubEnv('CLINIC_TIME_ZONE', 'Pacific/Kiritimati');
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-24T12:00:00Z') });
 
     expect(await searchPatients(null, form({ lastName: ' Novák & co ' }))).toEqual({
       ok: true,
-      data: { patients: [{ id: 'x1', fullName: 'Iris Novak' }], total: 1 },
+      // It is tomorrow there already
+      data: { patients: [{ id: 'x1', fullName: 'Iris Novak' }], total: 1, today: '2026-12-25' },
+      asked: 'Novák & co',
     });
+    vi.useRealTimers();
     expect(new URLSearchParams(gateway.asked()[0]?.split('?')[1]).get('lastName')).toBe('Novák & co');
   });
 });
@@ -197,13 +202,26 @@ describe("the steps of a practitioner's day", () => {
 });
 
 describe('the counter of the pharmacy', () => {
-  it('asks for what can be handed out now', async () => {
-    gateway = await gatewayWith({ 'GET /api/v1/prescriptions': pageOf([{ id: 'r1' }]) });
+  it('asks for what can be handed out now, and who wrote it', async () => {
+    gateway = await gatewayWith({
+      'GET /api/v1/prescriptions': pageOf([
+        { id: 'r1', practitionerId: 'p1' },
+        { id: 'r2', practitionerId: 'gone' },
+      ]),
+      'GET /api/v1/practitioners/p1': { body: { id: 'p1', fullName: 'Dr Lena Moreau' } },
+      'GET /api/v1/practitioners/gone': { status: 404 },
+    });
 
-    expect(await openPrescriptions('x1')).toEqual({ ok: true, data: [{ id: 'r1' }] });
-    expect(gateway.asked()).toEqual([
+    expect(await openPrescriptions('x1')).toEqual({
+      ok: true,
+      data: [
+        { id: 'r1', practitionerId: 'p1', practitionerName: 'Dr Lena Moreau' },
+        { id: 'r2', practitionerId: 'gone', practitionerName: null },
+      ],
+    });
+    expect(gateway.asked()[0]).toBe(
       'GET /api/v1/prescriptions?patientId=x1&status=ACTIVE&size=100&sort=issuedAt&sort=id',
-    ]);
+    );
   });
 
   it('hands out the version that the pharmacist saw, with the key of this try', async () => {

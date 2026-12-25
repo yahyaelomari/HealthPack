@@ -1,0 +1,182 @@
+{
+  "record": {
+    "title": "Your record",
+    "number": "Number {mrn}"
+  },
+  "write": "Write to your practitioner",
+  "home": {
+    "hello": "Hello <bdi>{name}</bdi>",
+    "welcome": "Hello",
+    "next": "Your next appointment",
+    "look": "Look at it",
+    "move": "Move",
+    "another": "Book another",
+    "none": "You have no appointment coming up",
+    "danger": {
+      "title": "A lab value of {date} needs attention quickly.",
+      "text": "The clinic is alerted too. If you feel unwell, phone.",
+      "look": "Look at it"
+    },
+    "everything": "Everything",
+    "book": "Book",
+    "about": {
+      "book": "Find a free time",
+      "results": "What the laboratory found",
+      "prescriptions": "{count, plural, =0 {Your drugs and their refills} one {# to pick up} other {# to pick up}}",
+      "documents": "PDFs from the clinic",
+      "chat": "Write to your practitioner",
+      "assistant": "Ask about your papers",
+      "invoices": "What there is to pay",
+      "settings": "Messages and privacy"
+    }
+  },
+  "book": {
+    "who": "Who would you like to see?",
+    "when": "When suits you?",
+    "other": "Somebody else",
+    "steps": {
+      "label": "Steps",
+      "who": "Who",
+      "when": "When",
+      "why": "Why",
+      "choose": "Choose",
+      "time": "Then a time",
+      "words": "Then a few words"
+    },
+    "times": "See the free times",
+    "timesOf": "See the free times of {name}",
+    "nobody": "Nobody takes appointments online yet. Please call the clinic.",
+    "this": "Book this time"
+  },
+  "appointments": {
+    "past": "Past and cancelled",
+    "none": "You have no appointments yet.",
+    "first": "Book your first one",
+    "look": "Look at it",
+    "move": "Move"
+  },
+  "appointment": {
+    "title": "Your appointment",
+    "all": "All your appointments",
+    "new": "Your appointment is booked",
+    "moved": "Your appointment is moved",
+    "cancelled": "Your appointment is cancelled",
+    "message": "You get a message about it, the way you asked us to, and a reminder the day before.",
+    "messageOnly": "You get a message about it too, the way you asked us to.",
+    "home": "Go home",
+    "move": "Move to another time",
+    "confirmation": "Get the confirmation",
+    "cancel": "Cancel this appointment",
+    "why": "Why can’t you come?",
+    "cancelNow": "Cancel the appointment"
+  },
+  "move": {
+    "title": "Move your appointment",
+    "about": "It stays on {when} with <bdi>{name}</bdi> until you confirm a new time.",
+    "keep": "Keep it as it is",
+    "here": "Move it here",
+    "tooLate": "This appointment can’t be moved any more.",
+    "new": "Book a new one"
+  },
+  "results": {
+    "none": "There is nothing here yet. When a practitioner orders a test for you, you can follow it here.",
+    "ordered": "Ordered on {date}. {status}",
+    "see": "See the values",
+    "seeOf": "See the values of {name}, {date}",
+    "all": "All your lab results"
+  },
+  "result": {
+    "signed": "The signed report",
+    "for": "For <bdi>{name}</bdi>",
+    "forNobody": "For a patient whose name can’t be shown right now",
+    "urgent": "A value here needs attention quickly",
+    "urgentText": "The clinic is alerted about it automatically. If you feel unwell, don’t wait for a call: phone the clinic, or the emergency number.",
+    "values": "Values",
+    "meaning": "A value outside the normal range isn’t always a problem, and a normal one doesn’t rule everything out. Ask your practitioner what yours means for you."
+  },
+  "prescriptions": {
+    "none": "There is nothing here yet. When a practitioner prescribes something, you find it here.",
+    "days": "{days, plural, one {Enough for # day each time} other {Enough for # days each time}}",
+    "stars": "{left, plural, =0 {Can’t be picked up any more} one {Can be picked up # more time} other {Can be picked up # more times}}",
+    "questions": "Questions about a medicine, or side effects? Ask your practitioner or the pharmacist before you stop it."
+  },
+  "documents": {
+    "signed": "Signed by the clinic, so nobody can change them unseen.",
+    "notSigned": "{date}, not signed",
+    "none": "There is nothing here yet. The clinic’s confirmation of an appointment will be the first one.",
+    "download": "Download the PDF: {name}, {date}"
+  },
+  "invoices": {
+    "none": "There is nothing to pay. After a visit, the clinic checks the invoice first, and then you find it here.",
+    "number": "Invoice <bdi>{number}</bdi>",
+    "pay": "Pay",
+    "payIt": "Look at invoice {number} and pay it",
+    "look": "Look at it",
+    "lookAt": "Look at invoice {number}"
+  },
+  "invoice": {
+    "all": "All your invoices",
+    "issued": "Issued on {date}",
+    "notYet": "Nothing was paid yet.",
+    "asked": "We asked <bdi>{insurer}</bdi> what they pay. You can pay the rest here once we have their answer.",
+    "denied": "<bdi>{insurer}</bdi> doesn’t pay for this.",
+    "deniedWhy": "<bdi>{insurer}</bdi> doesn’t pay for this. They say: <bdi>{reason}</bdi>",
+    "toPay": "{amount} to pay",
+    "pay": "Pay {amount}",
+    "goOn": "Go on paying {amount}",
+    "stripe": "You pay by card on a page of Stripe. HealthPack never sees the card number.",
+    "waiting": "Thank you. We are waiting for Stripe to confirm your payment. This only takes a moment.",
+    "longer": "This takes longer than usual. You don’t have to pay again: please look here once more in a few minutes.",
+    "thanks": "Thank you, it’s paid",
+    "receiptIs": "The receipt is with your documents, signed.",
+    "receipt": "Get the receipt"
+  },
+  "pay": {
+    "text": "In the real system you would enter your card on Stripe’s page now. Here no money moves, and no card is needed.",
+    "pretend": "Pretend to pay {amount}",
+    "pretendOnly": "Pretend to pay",
+    "dont": "Don’t pay"
+  },
+  "messages": {
+    "about": "We write to you when an appointment is booked, moved or cancelled, and the day before it.",
+    "how": "How should we reach you?",
+    "email": "By email",
+    "sms": "By text message",
+    "night": "Not at night?",
+    "quiet": "Keep messages back during quiet hours",
+    "from": "From",
+    "until": "Until",
+    "quietUntil": "Quiet until {time}",
+    "quietText": "What arrives at night waits until the morning. Nothing gets lost.",
+    "device": {
+      "title": "On this device",
+      "looking": "Checking this browser…",
+      "impossible": "This browser can’t show them. On an iPhone, first add HealthPack to the home screen and open it from there.",
+      "blocked": "You have blocked messages from HealthPack in this browser. You can allow them again in its settings.",
+      "off": "A short note on this device when something changes. It never says what your appointment is about.",
+      "on": "This browser shows you a short note when something changes.",
+      "show": "Show messages here",
+      "stop": "Stop messages here"
+    }
+  },
+  "privacy": {
+    "about": "You decide who may read your record beyond the people who treat you.",
+    "assistant": "The AI assistant",
+    "allowedSince": "Allowed since {moment}",
+    "notAllowedSince": "Not allowed since {moment}",
+    "never": "Not allowed. It can’t read anything of yours.",
+    "text": "You can ask it about your lab reports and other documents, and it shows where in a document each answer comes from. It is a computer program and can be wrong. It doesn’t replace your practitioner.",
+    "ifAllowed": "If you allow it",
+    "points": {
+      "reads": "It reads the documents the clinic keeps for you, and nobody else’s.",
+      "sent": "Their text and your questions go to the companies that run the AI, Anthropic and Voyage AI. Your name, date of birth and contact details are taken out first. That finds nearly all of them, but it can miss one.",
+      "kept": "Anthropic keeps what it was sent for up to 30 days, to find misuse. Nobody can take that back earlier.",
+      "change": "You can change your mind at any time. It then stops at once and deletes everything it had read and noted. Your documents stay, and so does your conversation with it in the chat. Only you can open that."
+    },
+    "allow": "Allow the assistant",
+    "stop": "Stop allowing it",
+    "before": "What you decided before",
+    "still": "Allowed on {from}, still allowed",
+    "stopped": "Allowed on {from} and stopped on {until}"
+  }
+}

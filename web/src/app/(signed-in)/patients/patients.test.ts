@@ -88,7 +88,10 @@ describe('registering', () => {
       'GET /api/v1/patients': pageOf([]),
       'POST /api/v1/patients': { status: 400, body: { detail: 'phone: not a number' } },
     });
-    expect(await register(null, form(PAT))).toMatchObject({ values: PAT, problem: { detail: 'phone: not a number' } });
+    expect(await register(null, form(PAT))).toMatchObject({
+      values: PAT,
+      problem: { detail: 'Please check the field “Phone”.', original: 'phone: not a number' },
+    });
     await gateway.server.close();
 
     gateway = await gatewayWith({ 'GET /api/v1/patients': { status: 503 } });
@@ -120,7 +123,7 @@ describe('the record itself', () => {
     });
 
     expect(await setActive('x1', false)).toBeNull();
-    expect(await setActive('x1', true)).toMatchObject({ detail: 'only an inactive patient can be reactivated' });
+    expect(await setActive('x1', true)).toMatchObject({ detail: 'Only a closed record can be opened again.' });
     expect(gateway.asked()).toEqual(['POST /api/v1/patients/x1/deactivate', 'POST /api/v1/patients/x1/reactivate']);
   });
 
