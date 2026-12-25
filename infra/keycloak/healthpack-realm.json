@@ -905,6 +905,7 @@
     {
       "id": "24fb5a2e-9bdf-4374-8141-4d2d979640ac",
       "clientId": "healthpack-web",
+      "baseUrl": "http://localhost:3030/",
       "surrogateAuthRequired": false,
       "enabled": true,
       "alwaysDisplayInConsole": false,
@@ -1941,7 +1942,10 @@
       }
     ]
   },
-  "internationalizationEnabled": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["ar", "fr", "en"],
+  "defaultLocale": "ar",
+  "loginTheme": "healthpack",
   "authenticationFlows": [
     {
       "id": "e581e7fb-3d68-40db-9236-c08463518679",

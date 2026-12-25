@@ -51,6 +51,24 @@ kcadm create partialImport -r healthpack -f /tmp/people.json > /dev/null
 END
 }
 
+login_page() { # A realm that exists already doesn't learn from its file anymore, so this says it again every time
+  compose exec -T keycloak bash -s <<'END'
+set -euo pipefail
+kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/page; }
+trap 'rm -f /tmp/page' EXIT
+kcadm config credentials --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" \
+  --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" 2> /dev/null
+kcadm update realms/healthpack -s loginTheme=healthpack -s internationalizationEnabled=true \
+  -s 'supportedLocales=["ar","fr","en"]' -s defaultLocale=ar
+IFS=, read -r client callback _ < <(kcadm get clients -r healthpack -q clientId=healthpack-web --fields id,redirectUris --format csv --noquotes)
+kcadm update "clients/$client" -r healthpack -s "baseUrl=${callback%login/callback}"
+# The login page shows the password that everybody may know
+for language in ar fr en; do
+  echo '{"demoPassword": "healthpack-demo"}' | kcadm create "realms/healthpack/localization/$language" -f - > /dev/null
+done
+END
+}
+
 start_over() { # empty databases, which the services fill with their tables when they start
   local services=("${DATABASES[@]/%/-service}") name
   compose stop "${services[@]}"
@@ -72,4 +90,5 @@ else
   logins
   sql postgres <<< "comment on database postgres is '$MARK'"
 fi
+login_page
 for file in ../demo/*.sql; do sql "$(basename "$file" .sql)" -1 < "$file"; done
