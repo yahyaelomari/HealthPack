@@ -109,7 +109,8 @@ get -d "password-new=$3" -d "password-confirm=$3" "$choose" -w '\nat %{url_effec
 END
 ) || true
 check "the first administrator logs in and has to choose a password" grep -q "at https://$domain/patients 200" <<< "$page"
-check "and gets a page that needs the gateway and a service" grep -q "Find a patient" <<< "$page"
+# The web app writes the role into the page only after identity-service named it, and in every language alike
+check "and gets a page that needs the gateway and a service" grep -q 'data-role="admin"' <<< "$page"
 
 # The administration of Keycloak, like through an SSH tunnel: everything has to stay at that end of it
 tunnel=http://localhost:18581
