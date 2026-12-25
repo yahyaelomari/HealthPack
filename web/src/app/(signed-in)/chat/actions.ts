@@ -21,6 +21,12 @@ export async function history(id: string, before?: string): Promise<Answer<Histo
   );
 }
 
+/** Whether the other side of a room is connected right now, or null when nobody knows. */
+export async function isHere(id: string): Promise<boolean | null> {
+  const answer = await answerTo(chat().GET('/api/v1/chat/rooms', { params: { query: { size: 100 } } }));
+  return (answer.ok && answer.data.content.find((room) => room.id === id)?.online) ?? null;
+}
+
 /** For when there is no live connection. The same `clientId` twice is still one message. */
 export async function send(id: string, body: string, clientId: string): Promise<Answer<Message>> {
   return answerTo(chat().POST('/api/v1/chat/rooms/{id}/messages', { params: { path: { id } }, body: { body, clientId } }));

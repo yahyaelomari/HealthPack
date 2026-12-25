@@ -22,6 +22,7 @@ interface Wishes {
 
 const HEARTBEAT = 10_000;
 const LONGEST_WAIT = 30_000;
+const LISTENING = 'listening';
 /** This login has opened too many connections, and this one was the oldest. */
 const OPENED_ELSEWHERE = 4001;
 
@@ -58,10 +59,17 @@ export function goLive({ address, ticket, listen, onState }: Wishes): Live {
     }
   };
   client.onConnect = () => {
-    Object.entries(listen).forEach(([destination, take]) =>
-      client.subscribe(destination, ({ body }) => take(JSON.parse(body))),
+    // Only when RabbitMQ really listens for us: what is sent before that is lost. It takes the subscriptions one after
+    // the other, so its receipt for the last one counts for all of them
+    client.watchForReceipt(LISTENING, () => onState('live'));
+    const subscriptions = Object.entries(listen);
+    subscriptions.forEach(([destination, take], i) =>
+      client.subscribe(
+        destination,
+        ({ body }) => take(JSON.parse(body)),
+        i === subscriptions.length - 1 ? { receipt: LISTENING } : {},
+      ),
     );
-    onState('live');
   };
   const comeBack = () => {
     if (!document.hidden) {
