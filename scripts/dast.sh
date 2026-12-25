@@ -42,7 +42,7 @@ cleanup() {
 }
 trap cleanup EXIT
 docker network create "$net" >/dev/null
-docker run -d --name "$net-db" --network "$net" --network-alias db -e POSTGRES_USER=healthpack -e POSTGRES_PASSWORD=healthpack -e POSTGRES_DB="$db" pgvector/pgvector:pg17 >/dev/null
+docker run -d --name "$net-db" --network "$net" --network-alias db -e POSTGRES_USER=healthpack -e POSTGRES_PASSWORD=healthpack -e POSTGRES_DB="$db" pgvector/pgvector:pg17-bookworm >/dev/null
 docker run -d --name "$net-kc" --network "$net" --network-alias keycloak -v "$PWD/infra/keycloak:/opt/keycloak/data/import:ro,z" quay.io/keycloak/keycloak:26.4 start-dev --import-realm >/dev/null
 
 web() { docker run --rm -i --network "$net" "$CURL_IMAGE" -s "$@"; }
