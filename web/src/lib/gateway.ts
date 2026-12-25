@@ -12,6 +12,7 @@ import type { paths as NotificationPaths } from '@/api/notification';
 import type { paths as PatientPaths } from '@/api/patient';
 import type { paths as PharmacyPaths } from '@/api/pharmacy';
 import type { paths as SchedulingPaths } from '@/api/scheduling';
+import { personIn } from '@/preview/login';
 import { type Answer, problemOf, unreachable } from './answer';
 import { readSession } from './session';
 import { settings } from './settings';
@@ -45,7 +46,12 @@ export async function patiently(request: Request): Promise<Response> {
 
 /** Nothing is cached: these are patient records. */
 async function send(request: Request, signal: AbortSignal): Promise<Response> {
-  const session = await readSession(await cookies());
+  const jar = await cookies();
+  const session = await readSession(jar);
+  if (settings().preview) {
+    const { previewAnswer } = await import('@/preview/answers');
+    return previewAnswer(request, personIn(session), jar);
+  }
   const headers = new Headers(request.headers);
   if (session) {
     headers.set('Authorization', `Bearer ${session.accessToken}`);

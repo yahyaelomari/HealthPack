@@ -19,6 +19,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 }
 
 async function whereToEnd(session: Parameters<typeof logoutUrl>[0], home: string): Promise<string> {
+  if (settings().preview) {
+    return home;
+  }
   try {
     return (await logoutUrl(session)).href;
   } catch {

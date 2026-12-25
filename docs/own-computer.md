@@ -26,6 +26,8 @@ scripts/computer.sh remove    # also deletes its data and passwords
 
 A visitor first sees a page with the three logins and their password, and chooses whether to be the doctor, the patient or the pharmacist.
 
+For the time when it is off, there is the [preview](preview.md).
+
 ## How it is built
 
 | Address | What answers |

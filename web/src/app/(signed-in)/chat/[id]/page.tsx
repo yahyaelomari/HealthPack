@@ -29,7 +29,7 @@ export default async function ChatRoom({ params }: PageProps<'/chat/[id]'>) {
     notFound();
   }
   const mine = room.patientId === who.data.patientId ? 'PATIENT' : 'PRACTITIONER';
-  const { chatUrl, clinicTimeZone } = settings();
+  const { chatUrl, clinicTimeZone, preview } = settings();
   return (
     <>
       <p>
@@ -46,7 +46,7 @@ export default async function ChatRoom({ params }: PageProps<'/chat/[id]'>) {
         online={room.online}
         answering={room.answering}
         assistant={room.type === 'ASSISTANT'}
-        address={chatUrl}
+        address={preview ? '' : chatUrl}
         timeZone={clinicTimeZone}
       />
       {mine === 'PRACTITIONER' &&

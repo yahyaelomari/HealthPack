@@ -1,0 +1,21 @@
+.dialog {
+  max-width: 32rem;
+  padding: 1.75rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: inherit;
+}
+
+.dialog[open] {
+  display: grid;
+  gap: 1rem;
+}
+
+.dialog::backdrop {
+  background: rgb(23 48 43 / 60%);
+}
+
+.phone {
+  white-space: nowrap;
+}

@@ -180,6 +180,7 @@ to `ghcr.io/yahyaelomari/healthpack/<service>`, after `scripts/e2e.sh` went thro
 [docs/deployment.md](docs/deployment.md) puts all of it on one server, with HTTPS, backups and optionally Vault.
 `scripts/production.sh try` does the same on your own computer, checks it and removes it again.
 `scripts/computer.sh start` opens it to visitors from there, as a demo ([docs](docs/own-computer.md)).
+While it is off, a [preview](docs/preview.md) of the web app with simulated data can take its place.
 
 Every setting is `${ENV_VAR:default}`, so nothing needs editing to run locally and nothing needs
 editing to run in a container either.

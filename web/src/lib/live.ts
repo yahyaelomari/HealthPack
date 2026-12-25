@@ -1,4 +1,5 @@
 import { Client, ReconnectionTimeMode } from '@stomp/stompjs';
+import { askForNews } from '@/preview/live';
 import type { Answer } from './answer';
 
 export type LiveState = 'connecting' | 'live' | 'elsewhere' | 'logged-out';
@@ -10,7 +11,7 @@ export interface Live {
 }
 
 interface Wishes {
-  /** Where the connection goes, such as wss://clinic.example/ws/chat */
+  /** Where the connection goes, such as wss://clinic.example/ws/chat. Empty in the preview, which has none */
   address: string;
   /** Opens one connection. Asked for again each time, because a ticket works once. */
   ticket: () => Promise<Answer<string>>;
@@ -30,6 +31,9 @@ const OPENED_ELSEWHERE = 4001;
  * tab, which would come back too, and so on for ever.
  */
 export function goLive({ address, ticket, listen, onState }: Wishes): Live {
+  if (address === '') {
+    return askForNews(listen, onState);
+  }
   const client = new Client({
     heartbeatIncoming: HEARTBEAT,
     heartbeatOutgoing: HEARTBEAT,

@@ -1,0 +1,25 @@
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  padding: 0.5rem 1.25rem;
+  background: var(--warning-pale);
+  color: var(--warning);
+  font-size: 0.95rem;
+}
+
+.note a,
+.note button {
+  color: inherit;
+}
+
+.note button {
+  padding: 0;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
