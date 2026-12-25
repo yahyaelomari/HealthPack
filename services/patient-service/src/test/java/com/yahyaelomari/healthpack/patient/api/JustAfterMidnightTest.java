@@ -48,7 +48,9 @@ class JustAfterMidnightTest extends AbstractIntegrationTest {
 
     @Test
     void whoWasBornYesterdayCanBeRegisteredAndTodayIsNotInThePast() throws Exception {
-        register("2099-01-04").andExpect(status().isCreated()).andExpect(jsonPath("$.age").value(0));
+        register("2099-01-04")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.age").value(0));
         register("2099-01-05").andExpect(status().isBadRequest());
     }
 
@@ -60,7 +62,8 @@ class JustAfterMidnightTest extends AbstractIntegrationTest {
     }
 
     private ResultActions recordDeath(String patient, String date) throws Exception {
-        return send("PRACTITIONER", "/api/v1/patients/" + patient + "/record-death", "{\"dateOfDeath\": \"" + date + "\"}");
+        return send(
+                "PRACTITIONER", "/api/v1/patients/" + patient + "/record-death", "{\"dateOfDeath\": \"" + date + "\"}");
     }
 
     private ResultActions send(String role, String address, String body) throws Exception {
